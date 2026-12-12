@@ -1,0 +1,896 @@
+// 健身紀錄：畫面與操作流程。資料讀寫在 db.js、照片處理在 image.js、AI 在 ai.js、備份在 backup.js。
+// 安全：所有使用者輸入和 AI 回傳的文字一律用 textContent 放進畫面，不用 innerHTML。
+
+import * as db from './db.js';
+import { BODY_PARTS, allEquipment, findEquipment, normalizeBodyPart } from './equipment.js';
+import { preparePhoto, bufferToUrl, bufferToBase64 } from './image.js';
+import { recognize, describeError, needsKeyFix, checkKey, AI_MODEL } from './ai.js';
+import { buildBackupFile, importBackupFile } from './backup.js';
+
+export const APP_VERSION = '1.0.0'; // 改版時 sw.js 的 VERSION 也要一起改
+const MAX_PHOTOS = 4;
+const NEW_EQUIP = '__new__';
+
+const $ = (id) => document.getElementById(id);
+
+const state = {
+  view: 'list',
+  unit: 'kg',
+  apiKey: '',
+  custom: [],
+  records: [],
+  detailId: null,
+  edit: null,
+  aiAbort: null,
+  settingsReturn: 'list',
+  urls: {},
+};
+
+// ---------- 小工具 ----------
+
+function el(tag, cls, text) {
+  const e = document.createElement(tag);
+  if (cls) e.className = cls;
+  if (text != null) e.textContent = text;
+  return e;
+}
+
+function track(scope, url) {
+  (state.urls[scope] ||= []).push(url);
+  return url;
+}
+
+function revokeScope(scope) {
+  for (const u of state.urls[scope] || []) URL.revokeObjectURL(u);
+  state.urls[scope] = [];
+}
+
+const pad = (n) => String(n).padStart(2, '0');
+
+function localStamp(d) {
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+}
+
+function dayLabel(ymd) {
+  const [y, m, d] = ymd.split('-').map(Number);
+  const dt = new Date(y, m - 1, d);
+  const now = new Date();
+  const today = localStamp(now).slice(0, 10);
+  const yest = localStamp(new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1)).slice(0, 10);
+  let s = `${m}月${d}日 週${'日一二三四五六'[dt.getDay()]}`;
+  if (y !== now.getFullYear()) s = `${y}年${s}`;
+  if (ymd === today) s += '（今天）';
+  else if (ymd === yest) s += '（昨天）';
+  return s;
+}
+
+const trimNum = (n) => String(Math.round(Number(n) * 100) / 100);
+const fmtWeight = (r) => `${trimNum(r.weight)} ${r.unit}`;
+
+let toastTimer = 0;
+function toast(msg) {
+  const t = $('toast');
+  t.textContent = msg;
+  t.hidden = false;
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => { t.hidden = true; }, 2800);
+}
+
+function confirmModal(text, okLabel = '確定') {
+  return new Promise((resolve) => {
+    $('modal-text').textContent = text;
+    $('modal-ok').textContent = okLabel;
+    $('modal').hidden = false;
+    const finish = (v) => {
+      $('modal').hidden = true;
+      $('modal-ok').onclick = null;
+      $('modal-cancel').onclick = null;
+      resolve(v);
+    };
+    $('modal-ok').onclick = () => finish(true);
+    $('modal-cancel').onclick = () => finish(false);
+  });
+}
+
+function openViewer(buf) {
+  revokeScope('viewer');
+  $('viewer-img').src = track('viewer', bufferToUrl(buf));
+  $('viewer').hidden = false;
+}
+
+function closeViewer() {
+  $('viewer').hidden = true;
+  $('viewer-img').removeAttribute('src');
+  revokeScope('viewer');
+}
+
+function show(view, title) {
+  for (const v of ['list', 'form', 'detail', 'settings']) $(`view-${v}`).hidden = v !== view;
+  state.view = view;
+  $('title').textContent = title;
+  $('btn-back').hidden = view === 'list';
+  $('btn-settings').hidden = view !== 'list';
+  window.scrollTo(0, 0);
+}
+
+function setSeg(groupId, unit) {
+  for (const b of $(groupId).querySelectorAll('button')) {
+    const on = b.dataset.unit === unit;
+    b.classList.toggle('on', on);
+    b.setAttribute('aria-checked', String(on));
+  }
+}
+
+function getSeg(groupId) {
+  return $(groupId).querySelector('button.on')?.dataset.unit === 'lb' ? 'lb' : 'kg';
+}
+
+function isIOS() {
+  return /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+}
+
+function isStandalone() {
+  return navigator.standalone === true || window.matchMedia('(display-mode: standalone)').matches;
+}
+
+// ---------- 清單 ----------
+
+async function goList() {
+  show('list', '健身紀錄');
+  await renderList();
+}
+
+async function renderList() {
+  revokeScope('list');
+  state.records = await db.listRecords();
+  const list = $('list');
+  list.replaceChildren();
+  $('list-empty').hidden = state.records.length > 0;
+  let lastDay = '';
+  for (const r of state.records) {
+    const day = r.date.slice(0, 10);
+    if (day !== lastDay) {
+      lastDay = day;
+      list.append(el('div', 'day-head', dayLabel(day)));
+    }
+    const item = el('button', 'item');
+    item.type = 'button';
+    item.dataset.id = r.id;
+    const pic = el('div', 'pic');
+    if (r.photoIds?.length) loadThumb(r.photoIds[0], pic);
+    const info = el('div', 'info');
+    info.append(el('div', 'name', r.equipment));
+    const sub = el('div', 'sub');
+    sub.append(el('span', 'tag', r.bodyPart), document.createTextNode(` ${r.date.slice(11, 16)}${r.sets ? ` · ${r.sets} 組` : ''}`));
+    info.append(sub);
+    item.append(pic, info, el('div', 'w', fmtWeight(r)));
+    item.addEventListener('click', () => openDetail(r.id));
+    list.append(item);
+  }
+  await updateBackupReminder();
+}
+
+async function loadThumb(photoId, box) {
+  try {
+    const p = await db.getPhoto(photoId);
+    if (!p) return;
+    const img = el('img');
+    img.alt = '';
+    img.src = track('list', bufferToUrl(p.thumb));
+    box.append(img);
+  } catch {
+    /* 縮圖讀不到不影響清單 */
+  }
+}
+
+async function updateBackupReminder() {
+  const n = state.records.length;
+  const last = await db.getSetting('lastBackupAt', null);
+  let msg = '';
+  if (n > 0) {
+    if (!last) {
+      if (n >= 3) msg = `已經有 ${n} 筆紀錄，還沒備份過。`;
+    } else {
+      const days = Math.floor((Date.now() - last) / 86400000);
+      const changed = state.records.some((r) => (r.updatedAt || 0) > last);
+      if (days >= 7 && changed) msg = `已經 ${days} 天沒備份了。`;
+    }
+  }
+  $('backup-reminder-text').textContent = msg;
+  $('backup-reminder').hidden = !msg;
+}
+
+// ---------- 新增／修改 ----------
+
+function equipmentList() {
+  return allEquipment(state.custom);
+}
+
+function fillEquipmentSelect(selected) {
+  const sel = $('f-equipment');
+  sel.replaceChildren(new Option('請選擇器材…', ''));
+  const list = equipmentList();
+  if (selected && selected !== NEW_EQUIP && !findEquipment(list, selected)) {
+    list.push({ name: selected, bodyPart: currentBodyPart() || '其他' });
+  }
+  for (const part of BODY_PARTS) {
+    const items = list.filter((e) => e.bodyPart === part);
+    if (!items.length) continue;
+    const og = document.createElement('optgroup');
+    og.label = part;
+    for (const e of items) og.append(new Option(e.name, e.name));
+    sel.append(og);
+  }
+  sel.append(new Option('＋ 新增器材…', NEW_EQUIP));
+  sel.value = selected && selected !== NEW_EQUIP ? selected : '';
+  $('new-equip-row').hidden = true;
+}
+
+function setBodyPart(part) {
+  for (const b of $('f-bodypart').querySelectorAll('button')) {
+    const on = b.dataset.part === part;
+    b.classList.toggle('on', on);
+    b.setAttribute('aria-checked', String(on));
+  }
+}
+
+function currentBodyPart() {
+  return $('f-bodypart').querySelector('button.on')?.dataset.part || '';
+}
+
+async function addCustomEquipment(rawName, bodyPart) {
+  const name = String(rawName || '').trim().replace(/\s+/g, ' ');
+  if (!name) throw new Error('請輸入器材名稱。');
+  if (name.length > 30) throw new Error('器材名稱最多 30 個字。');
+  if (name === NEW_EQUIP) throw new Error('這個名稱不能用。');
+  if (!findEquipment(equipmentList(), name)) {
+    state.custom = [...state.custom, { name, bodyPart: normalizeBodyPart(bodyPart) }];
+    await db.setSetting('customEquipment', state.custom);
+  }
+  return name;
+}
+
+function markDirty() {
+  if (state.edit) state.edit.dirty = true;
+}
+
+async function openForm(recordId = null) {
+  cancelAI();
+  revokeScope('form');
+  const rec = recordId ? await db.getRecord(recordId) : null;
+  state.edit = {
+    id: rec?.id || db.newId(),
+    isNew: !rec,
+    createdAt: rec?.createdAt || Date.now(),
+    photos: [],
+    removed: [],
+    ai: rec?.ai || null,
+    dirty: false,
+  };
+  if (rec) {
+    const stored = await db.getPhotosOf(rec.id);
+    const order = new Map((rec.photoIds || []).map((id, i) => [id, i]));
+    stored.sort((a, b) => (order.get(a.id) ?? 99) - (order.get(b.id) ?? 99));
+    for (const p of stored) {
+      state.edit.photos.push({ id: p.id, isNew: false, data: p.data, thumb: p.thumb, w: p.w, h: p.h, url: track('form', bufferToUrl(p.thumb)) });
+    }
+  }
+  setBodyPart(rec?.bodyPart || '');
+  fillEquipmentSelect(rec?.equipment || '');
+  $('f-weight').value = rec ? trimNum(rec.weight) : '';
+  setSeg('f-unit', rec?.unit || state.unit);
+  $('f-sets').value = rec?.sets ?? '';
+  $('f-date').value = rec?.date || localStamp(new Date());
+  $('f-note').value = rec?.note || '';
+  $('form-error').hidden = true;
+  hideAIStatus();
+  renderPhotoStrip();
+  updateLastTime();
+  show('form', rec ? '修改紀錄' : '新增紀錄');
+}
+
+function backToForm() {
+  const v = $('f-equipment').value;
+  fillEquipmentSelect(v);
+  show('form', state.edit.isNew ? '新增紀錄' : '修改紀錄');
+  if (state.apiKey && $('btn-ai-settings').hidden === false) hideAIStatus();
+  renderPhotoStrip();
+}
+
+async function cancelForm() {
+  if (state.edit?.dirty && !(await confirmModal('還沒儲存，確定要離開嗎？', '離開'))) return;
+  const edit = state.edit;
+  cancelAI();
+  state.edit = null;
+  revokeScope('form');
+  if (edit && !edit.isNew) await openDetail(edit.id);
+  else await goList();
+}
+
+function renderPhotoStrip() {
+  const edit = state.edit;
+  if (!edit) return;
+  const strip = $('photo-strip');
+  strip.replaceChildren();
+  edit.photos.forEach((p, i) => {
+    const box = el('div', 'thumb');
+    const img = el('img');
+    img.src = p.url;
+    img.alt = `照片 ${i + 1}`;
+    img.addEventListener('click', () => openViewer(p.data));
+    const rm = el('button', 'remove', '✕');
+    rm.type = 'button';
+    rm.setAttribute('aria-label', `移除照片 ${i + 1}`);
+    rm.addEventListener('click', () => removePhoto(i));
+    box.append(img, rm);
+    strip.append(box);
+  });
+  const full = edit.photos.length >= MAX_PHOTOS;
+  for (const id of ['camera', 'album']) {
+    $(`in-${id}`).disabled = full;
+    $(`lbl-${id}`).classList.toggle('disabled', full);
+  }
+  $('btn-ai').disabled = edit.photos.length === 0 || !!state.aiAbort;
+}
+
+async function addFiles(fileList) {
+  const edit = state.edit;
+  if (!edit) return;
+  const files = [...(fileList || [])];
+  const room = MAX_PHOTOS - edit.photos.length;
+  if (room <= 0) return toast(`最多 ${MAX_PHOTOS} 張照片`);
+  if (files.length > room) toast(`最多 ${MAX_PHOTOS} 張，只加入前 ${room} 張`);
+  for (const f of files.slice(0, room)) {
+    try {
+      const p = await preparePhoto(f);
+      if (state.edit !== edit) return; // 已經離開這個畫面
+      edit.photos.push({ id: db.newId(), isNew: true, ...p, url: track('form', bufferToUrl(p.thumb)) });
+      edit.dirty = true;
+      renderPhotoStrip();
+    } catch (e) {
+      toast(e?.message || '照片讀取失敗');
+    }
+  }
+}
+
+function removePhoto(i) {
+  const edit = state.edit;
+  const [p] = edit.photos.splice(i, 1);
+  if (p && !p.isNew) edit.removed.push(p.id);
+  edit.dirty = true;
+  renderPhotoStrip();
+}
+
+function updateLastTime() {
+  const name = $('f-equipment').value;
+  const box = $('last-time');
+  const prev = name && name !== NEW_EQUIP
+    ? state.records.find((r) => r.equipment === name && r.id !== state.edit?.id)
+    : null;
+  if (!prev) {
+    box.hidden = true;
+    return;
+  }
+  box.textContent = `上次（${dayLabel(prev.date.slice(0, 10))}）：${fmtWeight(prev)}${prev.sets ? ` × ${prev.sets} 組` : ''}`;
+  box.hidden = false;
+}
+
+async function save() {
+  const edit = state.edit;
+  if (!edit) return;
+  const showErr = (m) => {
+    $('form-error').textContent = m;
+    $('form-error').hidden = false;
+    $('form-error').scrollIntoView({ block: 'center' });
+  };
+  $('form-error').hidden = true;
+
+  const equipment = $('f-equipment').value;
+  if (!equipment || equipment === NEW_EQUIP) return showErr('請選擇器材（或先用 AI 辨識照片）。');
+  const weightStr = $('f-weight').value.trim();
+  const weight = Number(weightStr);
+  if (!weightStr || !Number.isFinite(weight) || weight <= 0) return showErr('請填重量（大於 0 的數字）。');
+  if (weight >= 1000) return showErr('重量超過 1000，請確認有沒有打錯。');
+  const setsStr = $('f-sets').value.trim();
+  let sets = null;
+  if (setsStr) {
+    sets = Number(setsStr);
+    if (!Number.isInteger(sets) || sets < 1 || sets > 99) return showErr('組數要是 1～99 的整數。');
+  }
+  const date = $('f-date').value;
+  if (!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/.test(date)) return showErr('請填日期時間。');
+  const bodyPart = currentBodyPart() || findEquipment(equipmentList(), equipment)?.bodyPart || '其他';
+
+  const now = Date.now();
+  const record = {
+    id: edit.id,
+    date: date.slice(0, 16),
+    equipment,
+    bodyPart,
+    weight: Math.round(weight * 100) / 100,
+    unit: getSeg('f-unit'),
+    sets,
+    note: $('f-note').value.trim().slice(0, 500),
+    photoIds: edit.photos.map((p) => p.id),
+    ai: edit.ai,
+    createdAt: edit.createdAt,
+    updatedAt: now,
+  };
+  const newPhotos = edit.photos
+    .filter((p) => p.isNew)
+    .map((p) => ({ id: p.id, recordId: edit.id, type: 'image/jpeg', data: p.data, thumb: p.thumb, w: p.w, h: p.h, createdAt: now }));
+
+  $('btn-save').disabled = true;
+  try {
+    await db.saveRecord(record, newPhotos, edit.removed);
+  } catch (e) {
+    $('btn-save').disabled = false;
+    return showErr(e?.name === 'QuotaExceededError'
+      ? '手機空間不夠，這筆沒有存進去。請先匯出備份、清出空間再試。'
+      : '這筆沒有存進去，請再試一次。');
+  }
+  $('btn-save').disabled = false;
+  // AI 或手動輸入的新器材，存檔成功後才加進「我的器材」
+  if (!findEquipment(allEquipment(state.custom), equipment)) {
+    try { await addCustomEquipment(equipment, bodyPart); } catch { /* 器材清單沒加到不影響紀錄 */ }
+  }
+  cancelAI();
+  state.edit = null;
+  revokeScope('form');
+  toast('已儲存');
+  if (edit.isNew) await goList();
+  else await openDetail(record.id);
+}
+
+// ---------- AI 辨識 ----------
+
+function showAIStatus(kind, text, { cancel = false, settings = false } = {}) {
+  const box = $('ai-status');
+  box.className = `ai-status ${kind}`;
+  $('ai-status-text').textContent = text;
+  $('btn-ai-cancel').hidden = !cancel;
+  $('btn-ai-settings').hidden = !settings;
+  box.hidden = false;
+}
+
+function hideAIStatus() {
+  $('ai-status').hidden = true;
+  $('btn-ai-settings').hidden = true;
+  $('btn-ai-cancel').hidden = true;
+}
+
+function cancelAI() {
+  if (state.aiAbort) {
+    state.aiAbort.abort();
+    state.aiAbort = null;
+  }
+}
+
+async function runAI() {
+  const edit = state.edit;
+  if (!edit || !edit.photos.length || state.aiAbort) return;
+  if (!state.apiKey) {
+    showAIStatus('err', '還沒設定 Claude API 金鑰，設定好才能用 AI 辨識。也可以直接在下面手動填。', { settings: true });
+    return;
+  }
+  const abort = new AbortController();
+  state.aiAbort = abort;
+  renderPhotoStrip();
+  showAIStatus('loading', `AI 正在看 ${edit.photos.length} 張照片…（通常 10～40 秒）`, { cancel: true });
+  try {
+    const res = await recognize({
+      apiKey: state.apiKey,
+      imagesBase64: edit.photos.map((p) => bufferToBase64(p.data)),
+      equipmentNames: equipmentList().map((e) => e.name),
+      preferredUnit: state.unit,
+      signal: abort.signal,
+    });
+    if (state.edit !== edit) return;
+    applyAI(res);
+  } catch (e) {
+    if (state.edit !== edit) return;
+    showAIStatus('err', describeError(e), { settings: needsKeyFix(e) });
+  } finally {
+    if (state.aiAbort === abort) state.aiAbort = null;
+    if (state.edit === edit) renderPhotoStrip();
+  }
+}
+
+function applyAI(res) {
+  const edit = state.edit;
+  if (res.bodyPart) setBodyPart(res.bodyPart);
+  if (res.equipment) fillEquipmentSelect(res.equipment);
+  if (res.weightFound) {
+    $('f-weight').value = trimNum(res.weight);
+    setSeg('f-unit', res.unit);
+  }
+  edit.ai = {
+    model: res.model,
+    equipment: res.equipment,
+    bodyPart: res.bodyPart,
+    weightFound: res.weightFound,
+    weight: res.weight,
+    unit: res.unit,
+    howRead: res.howRead,
+    confidence: res.confidence,
+    usage: res.usage,
+    costUSD: res.costUSD,
+    at: Date.now(),
+  };
+  edit.dirty = true;
+  updateLastTime();
+  const lines = [
+    `AI 判斷：${res.equipment || '（沒認出器材）'} · ${res.weightFound ? `${trimNum(res.weight)} ${res.unit}` : '（沒看清楚重量）'}`,
+    `把握程度：${res.confidence}`,
+    res.howRead ? `判斷方式：${res.howRead}` : '',
+    res.equipment && !res.equipmentInList ? `「${res.equipment}」不在器材清單裡，儲存後會加進「我新增的器材」。` : '',
+    '已幫你填進下面的欄位，請確認後再儲存。',
+    `這次大約 US$${res.costUSD.toFixed(3)}（估算）`,
+  ];
+  showAIStatus('ok', lines.filter(Boolean).join('\n'));
+}
+
+// ---------- 單筆內容 ----------
+
+async function openDetail(id) {
+  revokeScope('detail');
+  const r = await db.getRecord(id);
+  if (!r) {
+    toast('找不到這筆紀錄');
+    return goList();
+  }
+  state.detailId = id;
+  const photos = await db.getPhotosOf(id);
+  const order = new Map((r.photoIds || []).map((pid, i) => [pid, i]));
+  photos.sort((a, b) => (order.get(a.id) ?? 99) - (order.get(b.id) ?? 99));
+  const g = $('d-photos');
+  g.replaceChildren();
+  for (const p of photos) {
+    const img = el('img');
+    img.alt = '照片';
+    img.src = track('detail', bufferToUrl(p.data));
+    img.addEventListener('click', () => openViewer(p.data));
+    g.append(img);
+  }
+  $('d-equipment').textContent = r.equipment;
+  $('d-meta').textContent = `${r.bodyPart} · ${dayLabel(r.date.slice(0, 10))} ${r.date.slice(11, 16)}`;
+  $('d-weight').textContent = fmtWeight(r);
+  $('d-sets').textContent = r.sets ? `${r.sets} 組` : '';
+  $('d-sets').hidden = !r.sets;
+  $('d-note').textContent = r.note || '';
+  $('d-note').hidden = !r.note;
+  const ai = r.ai;
+  $('d-ai').textContent = ai
+    ? `AI 當時判斷：${ai.equipment || '—'}、${ai.weightFound ? `${trimNum(ai.weight)} ${ai.unit}` : '沒看清楚重量'}（把握：${ai.confidence}）${ai.howRead ? `\n${ai.howRead}` : ''}`
+    : '';
+  $('d-ai').hidden = !ai;
+  show('detail', '紀錄內容');
+}
+
+async function deleteCurrent() {
+  const r = await db.getRecord(state.detailId);
+  if (!r) return;
+  const n = r.photoIds?.length || 0;
+  const ok = await confirmModal(`確定刪除這筆紀錄嗎？\n${r.equipment}　${fmtWeight(r)}${n ? `（含 ${n} 張照片）` : ''}\n刪除後無法復原。`, '刪除');
+  if (!ok) return;
+  try {
+    await db.deleteRecord(r.id);
+    revokeScope('detail');
+    toast('已刪除');
+    await goList();
+  } catch {
+    toast('刪除失敗，請再試一次');
+  }
+}
+
+// ---------- 設定 ----------
+
+function maskKey(k) {
+  return k.length > 12 ? `${k.slice(0, 7)}…${k.slice(-4)}` : '已設定';
+}
+
+function renderKeyStatus() {
+  $('key-status').textContent = state.apiKey
+    ? `目前金鑰：${maskKey(state.apiKey)}`
+    : '還沒設定。到 Claude Console（platform.claude.com）建立 API 金鑰，貼到下面再按「儲存金鑰」。';
+}
+
+function setNote(id, text) {
+  $(id).textContent = text;
+  $(id).hidden = !text;
+}
+
+async function openSettings(from) {
+  state.settingsReturn = from;
+  renderKeyStatus();
+  $('s-key').value = '';
+  setNote('key-check-result', '');
+  setNote('backup-result', '');
+  setSeg('s-unit', state.unit);
+  renderCustomEquip();
+  await renderBackupLast();
+  renderStorage();
+  $('app-version').textContent = `版本 ${APP_VERSION}　AI 模型 ${AI_MODEL}`;
+  show('settings', '設定');
+}
+
+function renderCustomEquip() {
+  const ul = $('s-custom-equip');
+  ul.replaceChildren();
+  for (const e of state.custom) {
+    const li = el('li');
+    const name = el('span', null, `${e.name} `);
+    name.append(el('span', 'tag', e.bodyPart));
+    const del = el('button', 'btn small danger', '刪除');
+    del.type = 'button';
+    del.addEventListener('click', async () => {
+      if (!(await confirmModal(`從清單刪除「${e.name}」？\n已經存的紀錄不受影響。`, '刪除'))) return;
+      state.custom = state.custom.filter((x) => x.name !== e.name);
+      await db.setSetting('customEquipment', state.custom);
+      renderCustomEquip();
+    });
+    li.append(name, del);
+    ul.append(li);
+  }
+  $('s-custom-empty').hidden = state.custom.length > 0;
+}
+
+async function renderBackupLast() {
+  const last = await db.getSetting('lastBackupAt', null);
+  $('backup-last').textContent = last ? `上次匯出：${localStamp(new Date(last)).replace('T', ' ')}` : '還沒匯出過備份。';
+}
+
+async function renderStorage() {
+  const box = $('storage-info');
+  try {
+    const parts = [];
+    if (navigator.storage?.estimate) {
+      const { usage = 0 } = await navigator.storage.estimate();
+      parts.push(`目前大約用了 ${(usage / 1048576).toFixed(1)} MB。`);
+    }
+    if (navigator.storage?.persisted) {
+      parts.push((await navigator.storage.persisted()) ? '已設為持久保存（系統空間不足時比較不會被清掉）。' : '尚未取得持久保存，請定期匯出備份。');
+    }
+    box.textContent = parts.join('') || '這個瀏覽器不提供空間資訊。';
+  } catch {
+    box.textContent = '讀不到空間資訊。';
+  }
+}
+
+async function saveKey() {
+  const v = $('s-key').value.trim();
+  if (!v) return setNote('key-check-result', '請先貼上金鑰。');
+  if (!v.startsWith('sk-ant-')) return setNote('key-check-result', '看起來不是 Claude API 金鑰（應該以 sk-ant- 開頭），沒有儲存。');
+  await db.setSetting('apiKey', v);
+  state.apiKey = v;
+  $('s-key').value = '';
+  renderKeyStatus();
+  setNote('key-check-result', '金鑰已儲存。可以按「檢查金鑰」確認能不能用（不收費）。');
+}
+
+async function testKey() {
+  const k = $('s-key').value.trim() || state.apiKey;
+  if (!k) return setNote('key-check-result', '還沒有金鑰可以檢查。');
+  setNote('key-check-result', '檢查中…');
+  try {
+    await checkKey(k);
+    setNote('key-check-result', '金鑰可以用 ✓');
+  } catch (e) {
+    setNote('key-check-result', describeError(e));
+  }
+}
+
+async function clearKey() {
+  if (!state.apiKey) return setNote('key-check-result', '目前沒有金鑰。');
+  if (!(await confirmModal('清除這支手機上的 API 金鑰？', '清除'))) return;
+  await db.deleteSetting('apiKey');
+  state.apiKey = '';
+  renderKeyStatus();
+  setNote('key-check-result', '已清除。');
+}
+
+async function exportBackup() {
+  const btn = $('btn-export');
+  btn.disabled = true;
+  setNote('backup-result', '產生備份檔中…');
+  try {
+    const { name, blob, count, photoCount } = await buildBackupFile();
+    const file = new File([blob], name, { type: 'application/json' });
+    let shared = false;
+    if (navigator.canShare && navigator.canShare({ files: [file] })) {
+      try {
+        await navigator.share({ files: [file], title: name });
+        shared = true;
+      } catch (e) {
+        if (e?.name === 'AbortError') {
+          setNote('backup-result', '已取消匯出。');
+          return;
+        }
+      }
+    }
+    if (!shared) {
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = name;
+      document.body.append(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+    }
+    await db.setSetting('lastBackupAt', Date.now());
+    await renderBackupLast();
+    setNote('backup-result', `已匯出 ${count} 筆紀錄、${photoCount} 張照片（${(blob.size / 1048576).toFixed(1)} MB）。請確認檔案有存到「檔案」或雲端硬碟。`);
+  } catch {
+    setNote('backup-result', '匯出失敗，請再試一次。');
+  } finally {
+    btn.disabled = false;
+  }
+}
+
+async function importBackup(file) {
+  if (!file) return;
+  const ok = await confirmModal(`要匯入「${file.name}」嗎？\n備份檔裡的紀錄會加進來；同一筆紀錄以備份檔為準，其他現有紀錄保留。`, '匯入');
+  if (!ok) return;
+  setNote('backup-result', '匯入中…');
+  try {
+    const { count, photoCount } = await importBackupFile(file);
+    state.unit = await db.getSetting('unit', state.unit);
+    state.custom = await db.getSetting('customEquipment', state.custom);
+    setSeg('s-unit', state.unit);
+    renderCustomEquip();
+    renderStorage();
+    setNote('backup-result', `匯入完成：${count} 筆紀錄、${photoCount} 張照片。`);
+  } catch (e) {
+    setNote('backup-result', e?.name === 'QuotaExceededError' ? '手機空間不夠，沒有匯入（現有資料沒變）。' : (e?.message || '匯入失敗（現有資料沒變）。'));
+  }
+}
+
+// ---------- 啟動 ----------
+
+function bindEvents() {
+  $('btn-new').addEventListener('click', () => openForm());
+  $('btn-settings').addEventListener('click', () => openSettings('list'));
+  $('btn-go-backup').addEventListener('click', () => openSettings('list'));
+  $('btn-back').addEventListener('click', () => {
+    if (state.view === 'form') return cancelForm();
+    if (state.view === 'settings' && state.settingsReturn === 'form' && state.edit) return backToForm();
+    return goList();
+  });
+
+  // 表單
+  $('view-form').addEventListener('input', markDirty);
+  $('in-camera').addEventListener('change', (e) => { addFiles(e.target.files); e.target.value = ''; });
+  $('in-album').addEventListener('change', (e) => { addFiles(e.target.files); e.target.value = ''; });
+  $('btn-ai').addEventListener('click', runAI);
+  $('btn-ai-cancel').addEventListener('click', cancelAI);
+  $('btn-ai-settings').addEventListener('click', () => openSettings('form'));
+  $('f-equipment').addEventListener('change', () => {
+    markDirty();
+    const v = $('f-equipment').value;
+    if (v === NEW_EQUIP) {
+      $('new-equip-row').hidden = false;
+      $('f-new-equipment').value = '';
+      $('f-new-equipment').focus();
+      $('last-time').hidden = true;
+      return;
+    }
+    $('new-equip-row').hidden = true;
+    const e = findEquipment(equipmentList(), v);
+    if (e) setBodyPart(e.bodyPart);
+    updateLastTime();
+  });
+  $('btn-add-equip').addEventListener('click', async () => {
+    try {
+      const name = await addCustomEquipment($('f-new-equipment').value, currentBodyPart() || '其他');
+      fillEquipmentSelect(name);
+      const e = findEquipment(equipmentList(), name);
+      if (e) setBodyPart(e.bodyPart);
+      updateLastTime();
+    } catch (e) {
+      toast(e.message);
+    }
+  });
+  for (const part of BODY_PARTS) {
+    const b = el('button', null, part);
+    b.type = 'button';
+    b.dataset.part = part;
+    b.setAttribute('role', 'radio');
+    b.addEventListener('click', () => { setBodyPart(part); markDirty(); });
+    $('f-bodypart').append(b);
+  }
+  for (const b of $('f-unit').querySelectorAll('button')) {
+    b.addEventListener('click', () => { setSeg('f-unit', b.dataset.unit); markDirty(); });
+  }
+  $('sets-minus').addEventListener('click', () => {
+    const v = parseInt($('f-sets').value, 10) || 1;
+    $('f-sets').value = Math.max(1, v - 1);
+    markDirty();
+  });
+  $('sets-plus').addEventListener('click', () => {
+    const v = parseInt($('f-sets').value, 10) || 0;
+    $('f-sets').value = Math.min(99, v + 1);
+    markDirty();
+  });
+  $('btn-cancel').addEventListener('click', cancelForm);
+  $('btn-save').addEventListener('click', save);
+
+  // 單筆
+  $('btn-edit').addEventListener('click', () => openForm(state.detailId));
+  $('btn-delete').addEventListener('click', deleteCurrent);
+
+  // 設定
+  $('btn-key-save').addEventListener('click', saveKey);
+  $('btn-key-check').addEventListener('click', testKey);
+  $('btn-key-clear').addEventListener('click', clearKey);
+  for (const b of $('s-unit').querySelectorAll('button')) {
+    b.addEventListener('click', async () => {
+      state.unit = b.dataset.unit === 'lb' ? 'lb' : 'kg';
+      setSeg('s-unit', state.unit);
+      await db.setSetting('unit', state.unit);
+    });
+  }
+  $('btn-export').addEventListener('click', exportBackup);
+  $('in-import').addEventListener('change', (e) => { const f = e.target.files?.[0]; e.target.value = ''; importBackup(f); });
+
+  // 看大圖
+  $('viewer-close').addEventListener('click', closeViewer);
+  $('viewer').addEventListener('click', (e) => { if (e.target === $('viewer')) closeViewer(); });
+}
+
+let userWantsUpdate = false;
+
+async function registerSW() {
+  if (!('serviceWorker' in navigator)) return;
+  try {
+    const reg = await navigator.serviceWorker.register('sw.js');
+    const offer = () => {
+      if (!navigator.serviceWorker.controller) return;
+      $('update-banner').hidden = false;
+    };
+    if (reg.waiting) offer();
+    reg.addEventListener('updatefound', () => {
+      const w = reg.installing;
+      w?.addEventListener('statechange', () => { if (w.state === 'installed') offer(); });
+    });
+    $('btn-update').addEventListener('click', () => {
+      if (state.edit?.dirty) return toast('請先儲存或取消目前的紀錄，再更新');
+      userWantsUpdate = true;
+      reg.waiting?.postMessage('skipWaiting');
+    });
+    navigator.serviceWorker.addEventListener('controllerchange', () => {
+      if (userWantsUpdate) location.reload();
+    });
+  } catch {
+    /* 沒有離線功能也能用 */
+  }
+}
+
+async function requestPersist() {
+  try {
+    if (navigator.storage?.persist && !(await navigator.storage.persisted())) await navigator.storage.persist();
+  } catch {
+    /* 不支援就算了 */
+  }
+}
+
+async function init() {
+  try {
+    await db.openDB();
+    state.unit = (await db.getSetting('unit', 'kg')) === 'lb' ? 'lb' : 'kg';
+    state.apiKey = await db.getSetting('apiKey', '');
+    const custom = await db.getSetting('customEquipment', []);
+    state.custom = Array.isArray(custom) ? custom : [];
+  } catch (e) {
+    $('boot-msg').textContent = `資料庫打不開（${e?.message || '未知原因'}）。如果是在「私密瀏覽」模式，請改用一般模式。`;
+    return;
+  }
+  bindEvents();
+  $('install-hint').hidden = !(isIOS() && !isStandalone());
+  $('boot-msg').hidden = true;
+  await goList();
+  requestPersist();
+  registerSW();
+  window.__fitnessReady = true; // 自動測試用的「啟動完成」記號
+}
+
+init();

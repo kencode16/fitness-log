@@ -1,0 +1,375 @@
+#!/usr/bin/env python3
+"""健身紀錄 端到端自動測試（headless Chrome、iPhone 尺寸、假的 Claude API，不花錢）。
+
+用法（在專案根目錄）：
+    python3 -I tests/make_fixtures.py     # 第一次先產生假照片
+    python3 -I tests/e2e_check.py [--port 9431]
+
+會自己開測試伺服器、跑完自己關。每項印 ✓／✗，有失敗時結束碼 1。截圖放 tests/output/（不進 git）。
+測的是：啟動、加照片、AI 辨識（請求內容、填表、錯誤處理、取消）、驗證、儲存、重開還在、
+修改、刪除、新器材、上次重量提示、備份匯出（不含金鑰）、匯入還原、壞檔不匯入、XSS、離線開啟、版本號一致。
+沒測的：真正的 Claude API（要金鑰、會花錢）、iPhone Safari 實機（加入主畫面、相機、分享選單）。
+"""
+import argparse
+import glob
+import json
+import os
+import re
+import shutil
+import subprocess
+import sys
+import tempfile
+import time
+import urllib.request
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+ROOT = os.path.dirname(HERE)
+sys.path.insert(0, HERE)
+from cdp_util import Page  # noqa: E402
+
+OUT = os.path.join(HERE, "output")
+FIX = os.path.join(HERE, "fixtures")
+KEY = "sk-ant-test-" + "0" * 24
+
+fails, total = [], 0
+
+
+def check(name, ok, info=None):
+    global total
+    total += 1
+    if not ok:
+        fails.append(name)
+    extra = "" if info is None else "  " + json.dumps(info, ensure_ascii=False)[:600]
+    print(("✓ " if ok else "✗ ") + name + extra, flush=True)
+    return ok
+
+
+ap = argparse.ArgumentParser()
+ap.add_argument("--port", type=int, default=9431)
+a = ap.parse_args()
+PORT = a.port
+BASE = f"http://127.0.0.1:{PORT}"
+URL = f"{BASE}/index.html?devapi=/mock-api"
+
+
+def http(method, path, obj=None):
+    data = json.dumps(obj).encode() if obj is not None else None
+    req = urllib.request.Request(BASE + path, data=data, method=method, headers={"Content-Type": "application/json"})
+    with urllib.request.urlopen(req, timeout=10) as r:
+        return json.loads(r.read() or b"{}")
+
+
+def start_server():
+    p = subprocess.Popen([sys.executable, "-I", os.path.join(HERE, "mock_server.py"), str(PORT)],
+                         stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    for _ in range(100):
+        try:
+            urllib.request.urlopen(BASE + "/index.html", timeout=1).read()
+            return p
+        except Exception:
+            time.sleep(0.1)
+    p.kill()
+    raise SystemExit("測試伺服器沒有啟動（埠被占用？換 --port 試試）")
+
+
+def control(mode, reply=None):
+    http("POST", "/mock-api/control", {"mode": mode, **({"reply": reply} if reply is not None else {})})
+
+
+AI_OK = {"equipment": "腿推機", "equipment_in_list": True, "body_part": "腿", "weight_found": True, "weight": 64,
+         "unit": "kg", "how_read": "插銷插在標示 140 LBS / 64 KGS 的那片", "confidence": "中"}
+AI_NEW = {"equipment": "臀部外展機", "equipment_in_list": False, "body_part": "臀", "weight_found": True, "weight": 88,
+          "unit": "lb", "how_read": "插銷在 88 LBS 那片", "confidence": "低"}
+
+# ---------- 前置 ----------
+for f in ("stack.jpg", "label.jpg", "not-backup.json"):
+    if not os.path.exists(os.path.join(FIX, f)):
+        raise SystemExit("缺測試照片，請先跑 python3 -I tests/make_fixtures.py")
+shutil.rmtree(OUT, ignore_errors=True)
+os.makedirs(OUT, exist_ok=True)
+DL = tempfile.mkdtemp(prefix="fitness_dl_")
+
+# 靜態檢查：版本號一致、sw.js 快取清單的檔案都存在、js/ 底下每個檔都有進快取清單
+app_ver = re.search(r"APP_VERSION = '([^']+)'", open(os.path.join(ROOT, "js/app.js"), encoding="utf-8").read()).group(1)
+sw_src = open(os.path.join(ROOT, "sw.js"), encoding="utf-8").read()
+sw_ver = re.search(r"const VERSION = '([^']+)'", sw_src).group(1)
+check("版本號一致（app.js 與 sw.js）", app_ver == sw_ver, [app_ver, sw_ver])
+assets = re.findall(r"^\s+'([^']+)',$", sw_src, re.M)
+missing = [x for x in assets if x != "./" and not os.path.exists(os.path.join(ROOT, x))]
+check("sw.js 快取清單的檔案都存在", not missing, missing)
+not_cached = [f"js/{f}" for f in os.listdir(os.path.join(ROOT, "js")) if f.endswith(".js") and f"js/{f}" not in assets]
+check("js/ 每個檔都在離線快取清單裡", not not_cached, not_cached)
+
+server = start_server()
+pg = Page(390, 844, mobile=True, dpr=3)
+try:
+    # 測試環境沒有 iPhone 的分享選單，拿掉讓匯出走「下載」路線
+    pg.add_init_script("try{delete Navigator.prototype.share;delete Navigator.prototype.canShare;}catch(e){}")
+    pg.allow_downloads(DL)
+
+    def js(expr):
+        return pg.js(expr)
+
+    def q(sel):
+        return json.dumps(sel)
+
+    def click(sel):
+        js(f"(()=>{{const e=document.querySelector({q(sel)}); if(!e) throw new Error('找不到 '+{q(sel)}); e.click(); return 1;}})()")
+
+    def set_val(sel, v):
+        js(f"(()=>{{const e=document.querySelector({q(sel)}); e.value={json.dumps(v)};"
+           f"e.dispatchEvent(new Event('input',{{bubbles:true}})); e.dispatchEvent(new Event('change',{{bubbles:true}})); return 1;}})()")
+
+    def val(sel):
+        return js(f"document.querySelector({q(sel)}).value")
+
+    def text(sel):
+        return js(f"(document.querySelector({q(sel)})||{{}}).textContent||''")
+
+    def shown(sel):
+        return js(f"(()=>{{const e=document.querySelector({q(sel)}); return !!e && !e.closest('[hidden]') && e.getClientRects().length>0;}})()")
+
+    def wait(expr, sec=15):
+        return pg.wait_for(expr, sec)
+
+    def view():
+        return js("[...document.querySelectorAll('.view')].find(v=>!v.hidden)?.id||''")
+
+    def items():
+        return js("document.querySelectorAll('#list .item').length")
+
+    def confirm_ok():
+        wait("!document.getElementById('modal').hidden", 5)
+        click("#modal-ok")
+
+    # ---------- 1. 啟動 ----------
+    pg.open(URL)
+    check("啟動完成", wait("window.__fitnessReady === true", 30))
+    check("一開始是空清單", shown("#list-empty") and items() == 0)
+    pg.shot(os.path.join(OUT, "01_空清單.png"))
+
+    # ---------- 2. 新增：加照片、沒金鑰時按 AI ----------
+    click("#btn-new")
+    check("進入新增畫面", view() == "view-form")
+    check("沒照片時 AI 按鈕不能按", js("document.getElementById('btn-ai').disabled"))
+    pg.set_files("#in-album", [os.path.join(FIX, "label.jpg"), os.path.join(FIX, "stack.jpg")])
+    check("加入 2 張照片", wait("document.querySelectorAll('#photo-strip .thumb').length === 2"))
+    check("有照片後 AI 按鈕可以按", not js("document.getElementById('btn-ai').disabled"))
+    click("#btn-ai")
+    check("沒金鑰按 AI：提示去設定", wait("!document.getElementById('ai-status').hidden") and "金鑰" in text("#ai-status-text")
+          and shown("#btn-ai-settings"), text("#ai-status-text"))
+    http_count0 = http("GET", "/mock-api/last")["count"]
+    check("沒金鑰時沒有送出請求", http_count0 == 0)
+
+    # ---------- 3. 設定金鑰（從表單過去，回來表單還在） ----------
+    click("#btn-ai-settings")
+    check("進入設定", view() == "view-settings")
+    set_val("#s-key", "abc123")
+    click("#btn-key-save")
+    check("不是 sk-ant- 開頭的金鑰不收", "不是 Claude API 金鑰" in text("#key-check-result"))
+    set_val("#s-key", KEY)
+    click("#btn-key-save")
+    check("金鑰已儲存（畫面只顯示遮住的金鑰）", wait("document.getElementById('key-status').textContent.includes('…')")
+          and KEY not in text("#key-status"), text("#key-status"))
+    click("#btn-key-check")
+    check("檢查金鑰（假 API）", wait("document.getElementById('key-check-result').textContent.includes('可以用')"), text("#key-check-result"))
+    click("#btn-back")
+    check("回到表單、照片還在", view() == "view-form" and js("document.querySelectorAll('#photo-strip .thumb').length") == 2)
+
+    # ---------- 4. AI 辨識成功 ----------
+    control("ok", AI_OK)
+    click("#btn-ai")
+    ok_ai = wait("document.getElementById('ai-status').classList.contains('ok')", 30)
+    check("AI 辨識完成", ok_ai, text("#ai-status-text"))
+    last = http("GET", "/mock-api/last")["last"] or {}
+    body, hdr = last.get("body", {}), last.get("headers", {})
+    content = (body.get("messages") or [{}])[0].get("content", [])
+    imgs = [c for c in content if c.get("type") == "image"]
+    check("請求：模型 claude-opus-5-5", body.get("model") == "claude-opus-5-5", body.get("model"))
+    check("請求：2 張照片、JPEG、base64", len(imgs) == 2 and all(i["source"]["media_type"] == "image/jpeg" and len(i["source"]["data"]) > 1000 for i in imgs))
+    check("請求：結構化輸出 json_schema＋effort medium",
+          body.get("output_config", {}).get("format", {}).get("type") == "json_schema" and body.get("output_config", {}).get("effort") == "medium")
+    check("請求：拒答備援 fallbacks=default＋beta 標頭", body.get("fallbacks") == "default"
+          and "server-side-fallback-2026-07-01" in hdr.get("anthropic-beta", ""), hdr.get("anthropic-beta"))
+    # SDK 1.x（API 版本 2026-10-21）把金鑰放在 Authorization: Bearer；舊版 SDK 用 x-api-key，兩種都算對
+    check("請求：金鑰有帶、瀏覽器直連標頭", (hdr.get("authorization") == f"Bearer {KEY}" or hdr.get("x-api-key") == KEY)
+          and hdr.get("anthropic-dangerous-direct-browser-access") == "true",
+          {k: ("(金鑰)" if KEY in v else v) for k, v in hdr.items() if k.startswith(("x-", "anthropic", "authorization"))})
+    check("請求：器材清單和偏好單位有送", any("器材清單" in c.get("text", "") and "kg" in c.get("text", "") for c in content if c.get("type") == "text"))
+    check("AI 結果填進表單", val("#f-equipment") == "腿推機" and val("#f-weight") == "64"
+          and text("#f-bodypart button.on") == "腿" and text("#f-unit button.on") == "kg",
+          [val("#f-equipment"), val("#f-weight"), text("#f-bodypart button.on"), text("#f-unit button.on")])
+    check("顯示判斷方式和費用估算", "140 LBS" in text("#ai-status-text") and "US$" in text("#ai-status-text"))
+    pg.shot(os.path.join(OUT, "02_AI填好.png"))
+
+    # ---------- 5. 儲存、清單、重開還在 ----------
+    click("#sets-plus"); click("#sets-plus"); click("#sets-plus"); click("#sets-plus")
+    set_val("#f-note", "<img src=x onerror=\"window.__xss=1\">最後一組很吃力")
+    click("#btn-save")
+    check("儲存後回到清單、1 筆", wait("document.querySelectorAll('#list .item').length === 1") and view() == "view-list")
+    row = text("#list .item")
+    check("清單顯示器材、重量、組數", "腿推機" in row and "64 kg" in row and "4 組" in row, row)
+    check("清單縮圖有載入", wait("!!document.querySelector('#list .item .pic img')"))
+    pg.shot(os.path.join(OUT, "03_清單.png"))
+    pg.open(URL)
+    wait("window.__fitnessReady === true", 30)
+    check("重新整理後紀錄還在", items() == 1)
+
+    # ---------- 6. 單筆內容、XSS ----------
+    click("#list .item")
+    check("單筆內容", wait("document.getElementById('view-detail').hidden === false", 5)
+          and text("#d-equipment") == "腿推機" and text("#d-weight") == "64 kg", [view(), text("#d-equipment"), text("#d-weight")])
+    check("單筆有 2 張照片", wait("document.querySelectorAll('#d-photos img').length === 2"))
+    check("備註當純文字顯示（沒有被當成程式執行）", "<img" in text("#d-note") and js("!document.querySelector('#d-note img') && !window.__xss"))
+    check("顯示 AI 當時的判斷", "AI 當時判斷" in text("#d-ai"))
+    pg.shot(os.path.join(OUT, "04_單筆內容.png"))
+
+    # ---------- 7. 修改 ----------
+    click("#btn-edit")
+    wait("document.getElementById('view-form').hidden === false && document.querySelectorAll('#photo-strip .thumb').length === 2", 5)
+    check("修改畫面帶入原資料", view() == "view-form" and val("#f-weight") == "64" and val("#f-sets") == "4"
+          and js("document.querySelectorAll('#photo-strip .thumb').length") == 2)
+    click("#photo-strip .thumb .remove")
+    set_val("#f-weight", "70")
+    click("#btn-save")
+    check("修改後重量 70 kg、照片剩 1 張", wait("document.getElementById('d-weight').textContent === '70 kg'")
+          and wait("document.querySelectorAll('#d-photos img').length === 1"))
+    click("#btn-back")
+
+    # ---------- 8. 驗證、部位自動帶、上次重量提示 ----------
+    click("#btn-new")
+    click("#btn-save")
+    check("沒選器材不能存", "器材" in text("#form-error"), text("#form-error"))
+    set_val("#f-equipment", "腿推機")
+    check("選器材自動帶部位", text("#f-bodypart button.on") == "腿")
+    check("顯示上次同器材的重量", shown("#last-time") and "70 kg × 4 組" in text("#last-time"), text("#last-time"))
+    set_val("#f-equipment", "胸推機")
+    check("換器材部位跟著換", text("#f-bodypart button.on") == "胸")
+    click("#btn-save")
+    check("沒填重量不能存", "重量" in text("#form-error"), text("#form-error"))
+    set_val("#f-weight", "30")
+    set_val("#f-sets", "0")
+    click("#btn-save")
+    check("組數 0 不能存", "組數" in text("#form-error"), text("#form-error"))
+    set_val("#f-sets", "")
+    click("#f-unit button[data-unit=lb]")
+    click("#btn-save")
+    check("胸推機 30 lb 存好（2 筆）", wait("document.querySelectorAll('#list .item').length === 2") and "30 lb" in text("#list"))
+
+    # ---------- 9. AI 認出清單外的新器材 ----------
+    click("#btn-new")
+    pg.set_files("#in-camera", [os.path.join(FIX, "stack.jpg")])
+    wait("document.querySelectorAll('#photo-strip .thumb').length === 1")
+    control("ok", AI_NEW)
+    click("#btn-ai")
+    wait("document.getElementById('ai-status').classList.contains('ok')", 30)
+    check("新器材：選單選到它、單位 lb、部位臀", val("#f-equipment") == "臀部外展機" and val("#f-weight") == "88"
+          and text("#f-unit button.on") == "lb" and text("#f-bodypart button.on") == "臀")
+    check("新器材：提示會加進清單", "不在器材清單" in text("#ai-status-text"))
+    click("#btn-save")
+    wait("document.querySelectorAll('#list .item').length === 3")
+    click("#btn-settings")
+    check("新器材存檔後加進「我新增的器材」", "臀部外展機" in text("#s-custom-equip"), text("#s-custom-equip"))
+    click("#btn-back")
+
+    # ---------- 10. AI 錯誤處理 ----------
+    click("#btn-new")
+    pg.set_files("#in-album", [os.path.join(FIX, "stack.jpg")])
+    wait("document.querySelectorAll('#photo-strip .thumb').length === 1")
+    control("401")
+    click("#btn-ai")
+    check("金鑰錯誤：提示並給去設定按鈕", wait("document.getElementById('ai-status').classList.contains('err')", 30)
+          and "金鑰" in text("#ai-status-text") and shown("#btn-ai-settings"), text("#ai-status-text"))
+    check("金鑰錯誤：表單沒被清掉", js("document.querySelectorAll('#photo-strip .thumb').length") == 1)
+    control("refusal", AI_OK)
+    click("#btn-ai")
+    check("AI 拒答：請手動填", wait("document.getElementById('ai-status-text').textContent.includes('安全機制')", 30), text("#ai-status-text"))
+    control("slow", AI_OK)
+    click("#btn-ai")
+    wait("document.getElementById('ai-status').classList.contains('loading')", 5)
+    click("#btn-ai-cancel")
+    check("辨識中可以取消", wait("document.getElementById('ai-status-text').textContent.includes('已取消')", 10), text("#ai-status-text"))
+    check("取消後欄位沒被亂填", val("#f-weight") == "")
+    control("ok", AI_OK)
+    click("#btn-cancel")
+    confirm_ok()
+    check("取消新增（有改過要先確認）回到清單", wait("document.getElementById('view-list').hidden === false", 5))
+
+    # ---------- 11. 刪除 ----------
+    js("[...document.querySelectorAll('#list .item')].find(e=>e.textContent.includes('胸推機')).click()")
+    wait("document.getElementById('view-detail').hidden === false", 5)
+    click("#btn-delete")
+    check("刪除前要確認", wait("!document.getElementById('modal').hidden", 5) and "無法復原" in text("#modal-text"))
+    click("#modal-cancel")
+    check("按取消不刪", view() == "view-detail")
+    click("#btn-delete")
+    confirm_ok()
+    check("刪除後剩 2 筆", wait("document.querySelectorAll('#list .item').length === 2") and "胸推機" not in text("#list"))
+
+    # ---------- 12. 匯出備份 ----------
+    click("#btn-settings")
+    click("#btn-export")
+    wait("document.getElementById('backup-result').textContent.includes('已匯出')", 20)
+    files = []
+    for _ in range(100):
+        files = [f for f in glob.glob(os.path.join(DL, "*.json"))]
+        if files:
+            break
+        time.sleep(0.1)
+    check("匯出備份檔", len(files) == 1, text("#backup-result"))
+    backup_path = files[0] if files else None
+    if backup_path:
+        raw = open(backup_path, encoding="utf-8").read()
+        data = json.loads(raw)
+        # 腿推機修改時刪了 1 張（剩 1）＋臀部外展機 1 張；胸推機已刪 → 2 筆、2 張
+        check("備份檔：2 筆紀錄、2 張照片", data.get("format") == "fitness-log-backup" and len(data["records"]) == 2 and len(data["photos"]) == 2,
+              [len(data.get("records", [])), len(data.get("photos", []))])
+        check("備份檔裡沒有 API 金鑰", KEY not in raw and "apiKey" not in raw)
+        check("備份檔有自訂器材", "臀部外展機" in json.dumps(data["settings"], ensure_ascii=False))
+        shutil.copy(backup_path, os.path.join(DL, "backup_copy.json.bak"))
+
+    # ---------- 13. 清空後匯入還原 ----------
+    pg.clear_indexeddb(BASE)
+    pg.open(URL)
+    wait("window.__fitnessReady === true", 30)
+    check("清空資料後是空清單", items() == 0)
+    click("#btn-settings")
+    pg.set_files("#in-import", [os.path.join(FIX, "not-backup.json")])
+    confirm_ok()
+    check("不是備份檔：拒絕匯入", wait("document.getElementById('backup-result').textContent.includes('不是健身紀錄的備份檔')", 10), text("#backup-result"))
+    if backup_path:
+        pg.set_files("#in-import", [backup_path])
+        confirm_ok()
+        check("匯入備份", wait("document.getElementById('backup-result').textContent.includes('匯入完成')", 20), text("#backup-result"))
+        check("匯入後自訂器材回來", "臀部外展機" in text("#s-custom-equip"))
+        check("匯入不會帶回金鑰（要重新輸入）", "還沒設定" in text("#key-status"))
+        click("#btn-back")
+        check("匯入後清單 2 筆、縮圖有載入", wait("document.querySelectorAll('#list .item').length === 2")
+              and wait("document.querySelectorAll('#list .item .pic img').length === 2"))
+
+    errors_online = [e for e in pg.errors if "/mock-api/" not in e and "status of 401" not in e]
+    check("過程中沒有其他錯誤（含 CSP 阻擋）", not errors_online, errors_online[:5])
+    pg.shot(os.path.join(OUT, "05_匯入後清單.png"))
+    click("#btn-settings")
+    pg.shot(os.path.join(OUT, "06_設定.png"))
+
+    # ---------- 14. 離線開啟 ----------
+    pg.open(URL)
+    wait("window.__fitnessReady === true", 30)
+    has_sw = wait("navigator.serviceWorker && !!navigator.serviceWorker.controller", 20)
+    check("Service Worker 已接管（離線用）", has_sw)
+    server.terminate()
+    server.wait(5)
+    pg.open(URL)
+    check("伺服器關掉後仍能開啟 App", wait("window.__fitnessReady === true", 30))
+    check("離線時資料照常顯示", items() == 2)
+finally:
+    pg.close()
+    try:
+        server.terminate()
+    except Exception:
+        pass
+    shutil.rmtree(DL, ignore_errors=True)
+
+print(f"\n共 {total} 項，失敗 {len(fails)} 項" + (f"：{fails}" if fails else ""))
+sys.exit(1 if fails else 0)

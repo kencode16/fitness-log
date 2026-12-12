@@ -1,0 +1,13 @@
+{
+  "name": "fitness-log",
+  "version": "1.0.0",
+  "private": true,
+  "description": "健身紀錄（手機加入主畫面用的網頁）",
+  "scripts": {
+    "build:vendor": "esbuild tools/vendor-entry.js --bundle --format=esm --platform=browser --minify --legal-comments=eof --banner:js=\"/* @anthropic-ai/sdk（Anthropic 官方 SDK）打包檔，Apache-2.0 授權，全文見 vendor/LICENSE-anthropic-sdk.txt。由 npm run build:vendor 產生，請勿手改。 */\" --outfile=vendor/anthropic-sdk.mjs"
+  },
+  "devDependencies": {
+    "@anthropic-ai/sdk": "1.20.0",
+    "esbuild": "0.28.2"
+  }
+}

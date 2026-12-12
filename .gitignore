@@ -1,0 +1,6 @@
+node_modules/
+tests/output/
+# 使用者的真實照片（背景有其他會員）和讀數，只留本機，絕不進公開 repo
+測試照片/
+.DS_Store
+__pycache__/
