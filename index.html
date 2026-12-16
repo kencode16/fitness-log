@@ -63,6 +63,9 @@
     </div>
 
     <div class="card">
+      <div class="label-row"><span class="label">部位</span><span class="hint">先點部位，器材選單只列那個部位</span></div>
+      <div id="f-bodypart" class="chips" role="radiogroup" aria-label="部位"></div>
+
       <label class="label" for="f-equipment">器材</label>
       <select id="f-equipment"></select>
       <div id="new-equip-row" class="row gap" hidden>
@@ -70,9 +73,6 @@
         <button id="btn-add-equip" class="btn">加入</button>
       </div>
       <p id="last-time" class="hint" hidden></p>
-
-      <span class="label">部位</span>
-      <div id="f-bodypart" class="chips" role="radiogroup" aria-label="部位"></div>
 
       <label class="label" for="f-weight">重量</label>
       <div class="row gap">

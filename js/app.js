@@ -7,7 +7,7 @@ import { preparePhoto, bufferToUrl, bufferToBase64 } from './image.js';
 import { recognize, describeError, needsKeyFix, checkKey, AI_MODEL } from './ai.js';
 import { buildBackupFile, importBackupFile } from './backup.js';
 
-export const APP_VERSION = '1.0.0'; // 改版時 sw.js 的 VERSION 也要一起改
+export const APP_VERSION = '1.1.0'; // 改版時 sw.js 的 VERSION 也要一起改
 const MAX_PHOTOS = 4;
 const NEW_EQUIP = '__new__';
 
@@ -206,15 +206,21 @@ function equipmentList() {
   return allEquipment(state.custom);
 }
 
+/**
+ * 重畫器材選單。有選部位就只列那個部位的器材；選「全部」（部位＝''）列全部。
+ * 已選的器材就算不屬於這個部位（例如 AI 判斷的部位跟清單分類不同）也留在選單裡，不會被藏掉。
+ */
 function fillEquipmentSelect(selected) {
   const sel = $('f-equipment');
-  sel.replaceChildren(new Option('請選擇器材…', ''));
+  const filter = currentBodyPart();
+  sel.replaceChildren(new Option(filter ? `請選擇器材（${filter}）…` : '請選擇器材…', ''));
   const list = equipmentList();
   if (selected && selected !== NEW_EQUIP && !findEquipment(list, selected)) {
-    list.push({ name: selected, bodyPart: currentBodyPart() || '其他' });
+    list.push({ name: selected, bodyPart: filter || '其他' });
   }
+  const shown = filter ? list.filter((e) => e.bodyPart === filter || e.name === selected) : list;
   for (const part of BODY_PARTS) {
-    const items = list.filter((e) => e.bodyPart === part);
+    const items = shown.filter((e) => e.bodyPart === part);
     if (!items.length) continue;
     const og = document.createElement('optgroup');
     og.label = part;
@@ -234,8 +240,33 @@ function setBodyPart(part) {
   }
 }
 
+/** 目前選的部位；選「全部」或都沒選時是 ''。 */
 function currentBodyPart() {
   return $('f-bodypart').querySelector('button.on')?.dataset.part || '';
+}
+
+/** 這個器材算不算這個部位的（沒選器材、選「全部」、清單裡找不到的器材都算符合）。 */
+function fitsPart(name, part) {
+  if (!name || !part) return true;
+  const e = findEquipment(equipmentList(), name);
+  return !e || e.bodyPart === part;
+}
+
+/** 點部位按鈕：選單換成只列這個部位；已選的器材不是這個部位的就清掉重選。 */
+function choosePart(part) {
+  if (part === currentBodyPart()) return;
+  setBodyPart(part);
+  markDirty();
+  const v = $('f-equipment').value;
+  if (v === NEW_EQUIP) {
+    // 正在輸入新器材名稱：只換選單內容，輸入框留著（新器材會歸到剛點的部位）
+    fillEquipmentSelect('');
+    $('f-equipment').value = NEW_EQUIP;
+    $('new-equip-row').hidden = false;
+    return;
+  }
+  fillEquipmentSelect(fitsPart(v, part) ? v : '');
+  updateLastTime();
 }
 
 async function addCustomEquipment(rawName, bodyPart) {
@@ -499,7 +530,13 @@ async function runAI() {
 function applyAI(res) {
   const edit = state.edit;
   if (res.bodyPart) setBodyPart(res.bodyPart);
-  if (res.equipment) fillEquipmentSelect(res.equipment);
+  if (res.equipment) {
+    fillEquipmentSelect(res.equipment);
+  } else if (res.bodyPart) {
+    // 只認出部位：選單換成那個部位，原本選的器材不符合就清掉
+    const v = $('f-equipment').value;
+    fillEquipmentSelect(fitsPart(v, res.bodyPart) ? v : '');
+  }
   if (res.weightFound) {
     $('f-weight').value = trimNum(res.weight);
     setSeg('f-unit', res.unit);
@@ -776,26 +813,31 @@ function bindEvents() {
     }
     $('new-equip-row').hidden = true;
     const e = findEquipment(equipmentList(), v);
-    if (e) setBodyPart(e.bodyPart);
+    if (e && e.bodyPart !== currentBodyPart()) {
+      // 在「全部」直接挑器材：部位自動帶好，選單也跟著只列這個部位
+      setBodyPart(e.bodyPart);
+      fillEquipmentSelect(v);
+    }
     updateLastTime();
   });
   $('btn-add-equip').addEventListener('click', async () => {
     try {
       const name = await addCustomEquipment($('f-new-equipment').value, currentBodyPart() || '其他');
-      fillEquipmentSelect(name);
       const e = findEquipment(equipmentList(), name);
       if (e) setBodyPart(e.bodyPart);
+      fillEquipmentSelect(name);
       updateLastTime();
     } catch (e) {
       toast(e.message);
     }
   });
-  for (const part of BODY_PARTS) {
-    const b = el('button', null, part);
+  // 最前面的「全部」＝不篩選（部位存 ''，存檔時用器材本身的部位）
+  for (const part of ['', ...BODY_PARTS]) {
+    const b = el('button', null, part || '全部');
     b.type = 'button';
     b.dataset.part = part;
     b.setAttribute('role', 'radio');
-    b.addEventListener('click', () => { setBodyPart(part); markDirty(); });
+    b.addEventListener('click', () => choosePart(part));
     $('f-bodypart').append(b);
   }
   for (const b of $('f-unit').querySelectorAll('button')) {

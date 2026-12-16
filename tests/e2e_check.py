@@ -7,7 +7,7 @@
 
 會自己開測試伺服器、跑完自己關。每項印 ✓／✗，有失敗時結束碼 1。截圖放 tests/output/（不進 git）。
 測的是：啟動、加照片、AI 辨識（請求內容、填表、錯誤處理、取消）、驗證、儲存、重開還在、
-修改、刪除、新器材、上次重量提示、備份匯出（不含金鑰）、匯入還原、壞檔不匯入、XSS、離線開啟、版本號一致。
+修改、刪除、部位篩選器材、新器材、上次重量提示、備份匯出（不含金鑰）、匯入還原、壞檔不匯入、XSS、離線開啟、版本號一致。
 沒測的：真正的 Claude API（要金鑰、會花錢）、iPhone Safari 實機（加入主畫面、相機、分享選單）。
 """
 import argparse
@@ -78,6 +78,18 @@ def control(mode, reply=None):
 
 AI_OK = {"equipment": "腿推機", "equipment_in_list": True, "body_part": "腿", "weight_found": True, "weight": 64,
          "unit": "kg", "how_read": "插銷插在標示 140 LBS / 64 KGS 的那片", "confidence": "中"}
+# AI 說是「臀」，但這台器材在清單裡歸「腿」：選單要只列臀、卻不能把它藏掉
+AI_MISMATCH = {"equipment": "髖外展訓練機", "equipment_in_list": True, "body_part": "臀", "weight_found": True, "weight": 40,
+               "unit": "kg", "how_read": "插銷在 40 KGS 那片", "confidence": "中"}
+# 內建器材清單（從 js/equipment.js 讀，清單改了測試不用跟著改數字）
+PRESET = re.findall(r"\{ name: '([^']+)', bodyPart: '([^']+)' \}",
+                    open(os.path.join(ROOT, "js/equipment.js"), encoding="utf-8").read())
+
+
+def part_of(p):
+    return [n for n, b in PRESET if b == p]
+
+
 AI_NEW = {"equipment": "臀部外展機", "equipment_in_list": False, "body_part": "臀", "weight_found": True, "weight": 88,
           "unit": "lb", "how_read": "插銷在 88 LBS 那片", "confidence": "低"}
 
@@ -142,6 +154,10 @@ try:
         wait("!document.getElementById('modal').hidden", 5)
         click("#modal-ok")
 
+    def opts():
+        """器材選單目前列出的器材（不含「請選擇」和「新增器材」）。"""
+        return js("[...document.querySelectorAll('#f-equipment option')].map(o=>o.value).filter(v=>v && v!=='__new__')")
+
     # ---------- 1. 啟動 ----------
     pg.open(URL)
     check("啟動完成", wait("window.__fitnessReady === true", 30))
@@ -163,7 +179,8 @@ try:
 
     # ---------- 3. 設定金鑰（從表單過去，回來表單還在） ----------
     click("#btn-ai-settings")
-    check("進入設定", view() == "view-settings")
+    # 開設定要先讀資料庫（非同步），等畫面切過去再檢查
+    check("進入設定", wait("document.getElementById('view-settings').hidden === false", 5))
     set_val("#s-key", "abc123")
     click("#btn-key-save")
     check("不是 sk-ant- 開頭的金鑰不收", "不是 Claude API 金鑰" in text("#key-check-result"))
@@ -236,15 +253,42 @@ try:
           and wait("document.querySelectorAll('#d-photos img').length === 1"))
     click("#btn-back")
 
-    # ---------- 8. 驗證、部位自動帶、上次重量提示 ----------
+    # ---------- 8. 驗證、部位篩選器材、部位自動帶、上次重量提示 ----------
     click("#btn-new")
     click("#btn-save")
     check("沒選器材不能存", "器材" in text("#form-error"), text("#form-error"))
+    check("部位排在器材上面", js("!!(document.getElementById('f-bodypart').compareDocumentPosition("
+                                 "document.getElementById('f-equipment')) & Node.DOCUMENT_POSITION_FOLLOWING)"))
+    check("新增時部位是「全部」、選單列全部內建器材", text("#f-bodypart button.on") == "全部"
+          and sorted(opts()) == sorted(n for n, _ in PRESET), [text("#f-bodypart button.on"), len(opts())])
+    click("#f-bodypart button[data-part='腿']")
+    check("點「腿」：選單只列腿的器材、還保留「新增器材」", sorted(opts()) == sorted(part_of("腿")) and val("#f-equipment") == ""
+          and js("!!document.querySelector('#f-equipment option[value=\"__new__\"]')"), opts())
+    pg.shot(os.path.join(OUT, "02b_部位篩選器材.png"))
     set_val("#f-equipment", "腿推機")
-    check("選器材自動帶部位", text("#f-bodypart button.on") == "腿")
+    check("在「腿」選到腿推機", val("#f-equipment") == "腿推機" and text("#f-bodypart button.on") == "腿")
     check("顯示上次同器材的重量", shown("#last-time") and "70 kg × 4 組" in text("#last-time"), text("#last-time"))
+    click("#f-bodypart button[data-part='胸']")
+    check("改點「胸」：腿推機被清掉、選單只列胸、上次重量提示收起", val("#f-equipment") == ""
+          and sorted(opts()) == sorted(part_of("胸")) and not shown("#last-time"), [val("#f-equipment"), opts()])
+    click("#f-bodypart button[data-part='']")
+    check("點「全部」：選單列回全部器材", sorted(opts()) == sorted(n for n, _ in PRESET), len(opts()))
+    set_val("#f-equipment", "腿推機")
+    check("在「全部」直接選器材：部位自動帶「腿」、選單跟著只列腿", text("#f-bodypart button.on") == "腿"
+          and val("#f-equipment") == "腿推機" and sorted(opts()) == sorted(part_of("腿")), [text("#f-bodypart button.on"), opts()])
+    # 新增器材時再點部位：輸入框留著，新器材歸到剛點的部位
+    set_val("#f-equipment", "__new__")
+    set_val("#f-new-equipment", "臀橋架")
+    click("#f-bodypart button[data-part='臀']")
+    check("輸入新器材時點部位：輸入框和字都還在", shown("#new-equip-row") and val("#f-new-equipment") == "臀橋架"
+          and val("#f-equipment") == "__new__" and sorted(opts()) == sorted(part_of("臀")), opts())
+    click("#btn-add-equip")
+    wait("document.getElementById('f-equipment').value === '臀橋架'", 5)  # 加入要先存資料庫（非同步）
+    check("新器材加進「臀」並選到它", val("#f-equipment") == "臀橋架" and text("#f-bodypart button.on") == "臀"
+          and sorted(opts()) == sorted(part_of("臀") + ["臀橋架"]), [val("#f-equipment"), opts()])
+    click("#f-bodypart button[data-part='胸']")
     set_val("#f-equipment", "胸推機")
-    check("換器材部位跟著換", text("#f-bodypart button.on") == "胸")
+    check("改點「胸」後選胸推機", val("#f-equipment") == "胸推機" and text("#f-bodypart button.on") == "胸")
     click("#btn-save")
     check("沒填重量不能存", "重量" in text("#form-error"), text("#form-error"))
     set_val("#f-weight", "30")
@@ -290,6 +334,13 @@ try:
     click("#btn-ai-cancel")
     check("辨識中可以取消", wait("document.getElementById('ai-status-text').textContent.includes('已取消')", 10), text("#ai-status-text"))
     check("取消後欄位沒被亂填", val("#f-weight") == "")
+    control("ok", AI_MISMATCH)
+    click("#btn-ai")
+    wait("document.getElementById('ai-status-text').textContent.includes('髖外展訓練機')", 30)
+    check("AI 部位跟清單分類不同：部位用 AI 的、器材還在選單裡", text("#f-bodypart button.on") == "臀"
+          and val("#f-equipment") == "髖外展訓練機" and "髖外展訓練機" in opts()
+          and set(part_of("臀")) <= set(opts()) and not set(part_of("胸")) & set(opts()),
+          [text("#f-bodypart button.on"), val("#f-equipment"), opts()])
     control("ok", AI_OK)
     click("#btn-cancel")
     confirm_ok()
