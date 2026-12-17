@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' blob: data:; connect-src 'self' https://api.anthropic.com; worker-src 'self'; manifest-src 'self'; base-uri 'self'; form-action 'none'; object-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' blob: data:; connect-src 'self' https://api.anthropic.com; frame-src https://www.youtube-nocookie.com; worker-src 'self'; manifest-src 'self'; base-uri 'self'; form-action 'none'; object-src 'none'">
 <meta name="theme-color" content="#14161a">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -73,6 +73,19 @@
         <button id="btn-add-equip" class="btn">加入</button>
       </div>
       <p id="last-time" class="hint" hidden></p>
+
+      <details id="guide" class="guide" open hidden>
+        <summary>怎麼操作：<span id="guide-title"></span></summary>
+        <img id="guide-img" class="guide-img" width="320" height="200" alt="" hidden>
+        <ol id="guide-tips" class="guide-tips" hidden></ol>
+        <p id="guide-note" class="hint" hidden>一般動作要點；座椅、靠墊怎麼調以機台上的說明為準。</p>
+        <div id="guide-video" hidden>
+          <button id="btn-guide-video" class="btn full" type="button">▶ 播放教學影片（需要網路）</button>
+          <p id="guide-video-info" class="hint"></p>
+          <div id="guide-video-box" class="guide-video-box"></div>
+        </div>
+        <a id="guide-yt" class="btn full" target="_blank" rel="noopener noreferrer">在 YouTube 搜尋教學影片 ↗</a>
+      </details>
 
       <label class="label" for="f-weight">重量</label>
       <div class="row gap">

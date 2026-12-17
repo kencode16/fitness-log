@@ -88,6 +88,12 @@ _eq = json.loads(subprocess.run(
      "import * as m from './js/equipment.js'; console.log(JSON.stringify(m.PRESET_EQUIPMENT))"],
     cwd=ROOT, capture_output=True, text=True, check=True).stdout)
 PRESET = [(e["name"], e["bodyPart"]) for e in _eq]
+# 器材操作說明（js/guides.js）：動作類型→示意圖＋要點；常用器材挑好的影片
+_gd = json.loads(subprocess.run(
+    ["node", "--no-warnings", "--input-type=module", "-e",
+     "import * as g from './js/guides.js'; console.log(JSON.stringify({motions: g.MOTIONS, videos: g.VIDEOS}))"],
+    cwd=ROOT, capture_output=True, text=True, check=True).stdout)
+MOTIONS, VIDEOS = _gd["motions"], _gd["videos"]
 # AI 回傳改名前的舊名稱（例如舊紀錄、或 AI 照舊習慣回答）
 AI_OLD = {**AI_OK, "equipment": "腿推機", "weight": 50, "how_read": "插銷在 50 KGS 那片"}
 
@@ -117,6 +123,29 @@ missing = [x for x in assets if x != "./" and not os.path.exists(os.path.join(RO
 check("sw.js 快取清單的檔案都存在", not missing, missing)
 not_cached = [f"js/{f}" for f in os.listdir(os.path.join(ROOT, "js")) if f.endswith(".js") and f"js/{f}" not in assets]
 check("js/ 每個檔都在離線快取清單裡", not not_cached, not_cached)
+# 示意圖：每種動作都有圖、有 4 點要點、有進離線快取；沒有用不到的圖
+used = {e["motion"] for e in _eq if e.get("motion")}
+svgs = {f[:-4] for f in os.listdir(os.path.join(ROOT, "illus")) if f.endswith(".svg")}
+check("每種動作都有示意圖、沒有多餘的圖", used == svgs, [sorted(used - svgs), sorted(svgs - used)])
+bad_tips = [m for m in used if m not in MOTIONS or len(MOTIONS[m].get("tips", [])) != 4
+            or not MOTIONS[m].get("title") or not MOTIONS[m].get("alt")]
+check("每種動作都有標題、圖說、4 點操作要點", not bad_tips and set(MOTIONS) == used, [bad_tips, sorted(set(MOTIONS) - used)])
+not_cached_svg = sorted(f"illus/{m}.svg" for m in svgs if f"illus/{m}.svg" not in assets)
+check("示意圖都在離線快取清單裡", not not_cached_svg, not_cached_svg)
+unsafe = []
+for m in sorted(svgs):
+    src = open(os.path.join(ROOT, "illus", f"{m}.svg"), encoding="utf-8").read()
+    if (re.search(r"<script|href\s*=|\son\w+\s*=|url\(|<foreignObject|<image|@import", src, re.I)
+            or 'viewBox="0 0 320 200"' not in src or "<svg xmlns=\"http://www.w3.org/2000/svg\"" not in src):
+        unsafe.append(m)
+check("示意圖都是純線條（沒有程式、外部連結）、尺寸一致", not unsafe, unsafe)
+names = {n for n, _ in PRESET}
+bad_vid = [k for k, v in VIDEOS.items() if k not in names or not re.fullmatch(r"[\w-]{11}", v.get("id", ""))
+           or not v.get("title") or not v.get("channel")]
+check("挑好的影片：器材名稱對得上、影片 ID 格式正確", bool(VIDEOS) and not bad_vid, bad_vid or f"{len(VIDEOS)} 支")
+csp = re.search(r'Content-Security-Policy" content="([^"]+)"', open(os.path.join(ROOT, "index.html"), encoding="utf-8").read()).group(1)
+check("CSP：只開放 youtube-nocookie 的影片框", "frame-src https://www.youtube-nocookie.com;" in csp
+      and csp.count("youtube") == 1, csp)
 
 server = start_server()
 pg = Page(390, 844, mobile=True, dpr=3)
@@ -278,9 +307,22 @@ try:
     set_val("#f-equipment", LEG)
     check("在「腿」選到腿推機", val("#f-equipment") == LEG and text("#f-bodypart button.on") == "腿")
     check("顯示上次同器材的重量", shown("#last-time") and "70 kg × 4 組" in text("#last-time"), text("#last-time"))
+    check("選器材後顯示操作說明：示意圖、4 點要點、註明以機台為準", wait(
+        "(()=>{const i=document.getElementById('guide-img'); return !document.getElementById('guide').hidden"
+        " && !i.hidden && i.complete && i.naturalWidth>0 && i.getAttribute('src')==='illus/leg_press.svg'})()", 5)
+          and text("#guide-title") == "腿推" and js("document.querySelectorAll('#guide-tips li').length") == 4
+          and shown("#guide-note") and js("document.getElementById('guide-img').alt").startswith("腿推機示意圖"),
+          [text("#guide-title"), js("document.getElementById('guide-img').getAttribute('src')")])
+    yt = js("(()=>{const a=document.getElementById('guide-yt'); return [a.href, a.target, a.rel]})()")
+    check("YouTube 搜尋連結：用品牌＋英文名稱、另開新頁", yt[0].startswith("https://www.youtube.com/results?search_query=")
+          and "HOIST%20Leg%20Press" in yt[0] and yt[1] == "_blank" and "noopener" in yt[2], yt)
+    js("document.getElementById('guide').scrollIntoView({block:'center'})")
+    pg.shot(os.path.join(OUT, "02c_操作說明.png"))
+    js("window.scrollTo(0,0)")
     click("#f-bodypart button[data-part='胸']")
     check("改點「胸」：腿推機被清掉、選單只列胸、上次重量提示收起", val("#f-equipment") == ""
           and sorted(opts()) == sorted(part_of("胸")) and not shown("#last-time"), [val("#f-equipment"), opts()])
+    check("器材清掉後操作說明收起", not shown("#guide"))
     click("#f-bodypart button[data-part='']")
     check("點「全部」：選單列回全部器材", sorted(opts()) == sorted(n for n, _ in PRESET), len(opts()))
     set_val("#f-equipment", LEG)
@@ -292,10 +334,15 @@ try:
     click("#f-bodypart button[data-part='臀']")
     check("輸入新器材時點部位：輸入框和字都還在", shown("#new-equip-row") and val("#f-new-equipment") == "臀橋架"
           and val("#f-equipment") == "__new__" and sorted(opts()) == sorted(part_of("臀")), opts())
+    check("選「新增器材」時不顯示操作說明", not shown("#guide"))
     click("#btn-add-equip")
     wait("document.getElementById('f-equipment').value === '臀橋架'", 5)  # 加入要先存資料庫（非同步）
     check("新器材加進「臀」並選到它", val("#f-equipment") == "臀橋架" and text("#f-bodypart button.on") == "臀"
           and sorted(opts()) == sorted(part_of("臀") + ["臀橋架"]), [val("#f-equipment"), opts()])
+    check("自己新增的器材：沒有示意圖，只給 YouTube 搜尋（用中文名稱）", shown("#guide") and not shown("#guide-img")
+          and not shown("#guide-tips") and not shown("#guide-video")
+          and "%E8%87%80%E6%A9%8B%E6%9E%B6" in js("document.getElementById('guide-yt').href"),
+          js("document.getElementById('guide-yt').href"))
     click("#f-bodypart button[data-part='胸']")
     set_val("#f-equipment", "胸推機")
     check("改點「胸」後選胸推機", val("#f-equipment") == "胸推機" and text("#f-bodypart button.on") == "胸")
@@ -309,6 +356,42 @@ try:
     click("#f-unit button[data-unit=lb]")
     click("#btn-save")
     check("胸推機 30 lb 存好（2 筆）", wait("document.querySelectorAll('#list .item').length === 2") and "30 lb" in text("#list"))
+
+    # ---------- 8b. 常用器材的教學影片（點了才載入；測試裡擋掉 YouTube，不真的連出去） ----------
+    if VIDEOS:
+        vname = next(iter(VIDEOS))
+        vid = VIDEOS[vname]["id"]
+        vpart = dict(PRESET)[vname]
+        pg.cmd("Network.enable")
+        pg.cmd("Network.setBlockedURLs", urls=["*youtube*", "*ytimg*", "*googlevideo*", "*google*", "*doubleclick*", "*gstatic*"])
+        js("window.__csp=[]; document.addEventListener('securitypolicyviolation', e => window.__csp.push(e.violatedDirective+' '+e.blockedURI)); 1")
+        click("#btn-new")
+        click(f"#f-bodypart button[data-part='{vpart}']")
+        set_val("#f-equipment", vname)
+        check("常用器材：有「播放教學影片」按鈕和影片來源，還沒載入影片", shown("#btn-guide-video")
+              and VIDEOS[vname]["channel"] in text("#guide-video-info")
+              and js("document.querySelectorAll('iframe').length") == 0, text("#guide-video-info"))
+        pg.cmd("Network.emulateNetworkConditions", offline=True, latency=0, downloadThroughput=-1, uploadThroughput=-1)
+        click("#btn-guide-video")
+        check("沒網路按播放：提示、不載入影片", wait("document.getElementById('toast').textContent.includes('沒有網路')", 5)
+              and js("document.querySelectorAll('iframe').length") == 0, text("#toast"))
+        pg.cmd("Network.emulateNetworkConditions", offline=False, latency=0, downloadThroughput=-1, uploadThroughput=-1)
+        click("#btn-guide-video")
+        src = js("document.querySelector('#guide-video-box iframe')?.src || ''")
+        check("按播放：用 youtube-nocookie 嵌入這支影片", src.startswith(f"https://www.youtube-nocookie.com/embed/{vid}?")
+              and not shown("#btn-guide-video"), src)
+        pg.pump(1)
+        check("影片框沒有被 CSP 擋", js("window.__csp.length") == 0, js("window.__csp"))
+        click(f"#f-bodypart button[data-part='{'胸' if vpart != '胸' else '背'}']")
+        check("換部位（器材清掉）：影片關掉", js("document.querySelectorAll('iframe').length") == 0)
+        click(f"#f-bodypart button[data-part='{vpart}']")
+        set_val("#f-equipment", vname)
+        click("#btn-guide-video")
+        click("#btn-cancel")
+        confirm_ok()
+        check("離開表單：影片關掉", wait("document.getElementById('view-list').hidden === false", 5)
+              and js("document.querySelectorAll('iframe').length") == 0)
+        pg.cmd("Network.setBlockedURLs", urls=[])
 
     # ---------- 9. AI 認出清單外的新器材 ----------
     click("#btn-new")
@@ -365,6 +448,7 @@ try:
           and js("document.querySelector('#f-equipment option[value=\"腿推機\"]').parentElement.label") == "腿・這筆紀錄的器材",
           [val("#f-equipment"), js("document.querySelector('#f-equipment option:checked')?.parentElement?.label")])
     check("舊名稱：上次重量接得上新名稱的紀錄", shown("#last-time") and "70 kg × 4 組" in text("#last-time"), text("#last-time"))
+    check("舊名稱：操作說明照樣找得到", text("#guide-title") == "腿推" and shown("#guide-img"), text("#guide-title"))
     set_val("#f-date", "2030-01-01T10:00")  # 讓這筆排在最新，下面才看得出「上次」有接到它
     click("#btn-save")
     check("舊名稱紀錄存好（4 筆）", wait("document.querySelectorAll('#list .item').length === 4"))
@@ -431,7 +515,9 @@ try:
         check("匯入後清單 3 筆、縮圖有載入", wait("document.querySelectorAll('#list .item').length === 3")
               and wait("document.querySelectorAll('#list .item .pic img').length === 3"))
 
-    errors_online = [e for e in pg.errors if "/mock-api/" not in e and "status of 401" not in e]
+    # 8b 測試故意擋掉 YouTube（ERR_BLOCKED_BY_CLIENT）、模擬斷網（ERR_INTERNET_DISCONNECTED），這兩種不算錯
+    errors_online = [e for e in pg.errors if "/mock-api/" not in e and "status of 401" not in e
+                     and "ERR_BLOCKED_BY_CLIENT" not in e and "ERR_INTERNET_DISCONNECTED" not in e]
     check("過程中沒有其他錯誤（含 CSP 阻擋）", not errors_online, errors_online[:5])
     pg.shot(os.path.join(OUT, "05_匯入後清單.png"))
     click("#btn-settings")

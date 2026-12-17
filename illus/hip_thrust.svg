@@ -1,0 +1,30 @@
+<!-- 健身紀錄 器材示意圖（原創線條圖，Claude 繪製） -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 200" width="320" height="200" aria-label="臀推機示意圖：上背靠在墊上，臀部頂住壓墊往上推">
+<style>
+.m{stroke:#5b6470;stroke-width:9;stroke-linecap:round;fill:none}
+.f{stroke:#3a414b;stroke-width:4;stroke-linecap:round;fill:none}
+.p{stroke:#eef0f3;stroke-width:7;stroke-linecap:round;stroke-linejoin:round;fill:none}
+.h{fill:#eef0f3}
+.j{fill:#5b6470}
+.t{stroke:#ffc928;stroke-width:7;stroke-linecap:round;fill:none}
+.a{stroke:#ffc928;stroke-width:3.5;stroke-linecap:round;stroke-linejoin:round;fill:none}
+.ah{fill:#ffc928}
+.tx{fill:#ffc928;font-size:15px;font-weight:700;font-family:-apple-system,'PingFang TC','Noto Sans TC',sans-serif}
+</style>
+      <line class="f" x1="25" y1="182" x2="300" y2="182"/>
+      <line class="f" x1="66" y1="124" x2="66" y2="182"/>
+      <line class="m" x1="40" y1="120" x2="100" y2="120"/>
+      <line class="f" x1="118" y1="166" x2="118" y2="182"/>
+      <circle cx="118" cy="166" r="6" class="j"/>
+      <line class="f" x1="118" y1="166" x2="156" y2="112"/>
+      <line class="m" x1="150" y1="112" x2="180" y2="112"/>
+      <circle class="h" cx="80" cy="98" r="13"/>
+      <polyline class="p" points="96,110 166,126"/>
+      <polyline class="p" points="100,112 124,98 150,106"/>
+      <line class="t" x1="166" y1="126" x2="222" y2="108"/>
+      <path class="t" d="M150 130 Q164 142 180 130"/>
+      <polyline class="p" points="222,108 224,172 244,175"/>
+      <path class="a" d="M166 98 L166 64"/>
+      <polygon class="ah" points="166,56 172,68 160,68"/>
+      <text class="tx" x="180" y="76">往上推</text>
+    </svg>

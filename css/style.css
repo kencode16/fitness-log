@@ -198,3 +198,14 @@ textarea { resize: vertical; }
   z-index: 60; max-width: 90%; padding: 10px 16px; border-radius: 12px;
   background: #2a2f37; border: 1px solid var(--line); color: var(--text); font-size: 15px;
 }
+
+/* 器材操作說明（示意圖、要點、影片） */
+.guide { background: #181b20; border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; margin-top: 4px; }
+.guide summary { font-weight: 600; color: var(--muted); font-size: 15px; cursor: pointer; }
+.guide[open] summary { margin-bottom: 8px; }
+.guide-img { display: block; width: 100%; height: auto; border-radius: 8px; }
+.guide-tips { margin: 8px 0 4px; padding-left: 22px; font-size: 15px; }
+.guide-tips li { margin: 2px 0; }
+.guide .btn.full { margin-top: 8px; }
+.guide a.btn { display: flex; text-decoration: none; }
+.guide-video-box iframe { display: block; width: 100%; aspect-ratio: 16 / 9; border: 0; border-radius: 8px; margin-top: 8px; }

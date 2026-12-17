@@ -9,12 +9,14 @@ export const BODY_PARTS = ['胸', '背', '肩', '手臂', '腿', '臀', '核心'
 /** 品牌（下拉選單的分組順序）。沒有 brand 的是通用名稱。 */
 export const BRANDS = ['HOIST', 'Matrix', 'Hammer Strength'];
 
-// 每筆：[中文, 英文, 部位, 舊名稱（可省略）]
+// 每筆：[中文, 英文, 部位, 動作類型（對應 illus/<動作>.svg 示意圖和 js/guides.js 的操作要點；null＝沒有示意圖）, 舊名稱（可省略）]
 function brandItems(brand, token, rows) {
-  return rows.map(([zh, en, bodyPart, oldNames]) => ({
+  return rows.map(([zh, en, bodyPart, motion, oldNames]) => ({
     name: `${zh}（${token} ${en}）`,
     bodyPart,
     brand,
+    en,
+    ...(motion ? { motion } : {}),
     ...(oldNames ? { oldNames } : {}),
   }));
 }
@@ -23,154 +25,154 @@ function brandItems(brand, token, rows) {
 // 中文是 Claude 依英文翻的（查不到官方中文）。
 const HOIST = [
   // 插銷式（ROC-IT Selectorized，RS-1xxx／RS-2xxx）
-  ['胸推機', 'Chest Press', '胸'],
-  ['蝴蝶機', 'Pec Fly', '胸'],
-  ['滑輪下拉', 'Lat Pulldown', '背'],
-  ['坐姿划船', 'Seated Mid Row', '背'],
-  ['下背伸展', 'Low Back', '背'],
-  ['輔助引體向上／撐體', 'Chin/Dip Assist', '背'],
-  ['肩推機', 'Shoulder Press', '肩'],
-  ['側平舉', 'Lateral Raise', '肩'],
-  ['二頭彎舉', 'Biceps Curl', '手臂'],
-  ['三頭伸展', 'Triceps Extension', '手臂'],
-  ['坐姿撐體', 'Seated Dip', '手臂'],
-  ['腿推機', 'Leg Press', '腿', ['腿推機']], // 12-12 照片上的機台
-  ['腿伸展', 'Leg Extension', '腿'],
-  ['腿彎舉', 'Leg Curl', '腿'],
-  ['俯臥腿彎舉', 'Prone Leg Curl', '腿'],
-  ['大腿內側（內收）', 'Inner Thigh', '腿'],
-  ['大腿外側（外展）', 'Outer Thigh', '腿'],
-  ['旋轉提踵', 'Rotary Calf', '腿'],
-  ['臀部訓練機', 'Glute Master', '臀', ['臀部訓練機（後踢臀）']], // 12-12 照片上的機台
-  ['腹部訓練機', 'Abdominals', '核心'],
-  ['轉體機', 'Rotary Torso', '核心'],
+  ['胸推機', 'Chest Press', '胸', 'chest_press'],
+  ['蝴蝶機', 'Pec Fly', '胸', 'pec_fly'],
+  ['滑輪下拉', 'Lat Pulldown', '背', 'lat_pulldown'],
+  ['坐姿划船', 'Seated Mid Row', '背', 'seated_row'],
+  ['下背伸展', 'Low Back', '背', 'back_ext'],
+  ['輔助引體向上／撐體', 'Chin/Dip Assist', '背', 'assist_pullup'],
+  ['肩推機', 'Shoulder Press', '肩', 'shoulder_press'],
+  ['側平舉', 'Lateral Raise', '肩', 'lateral_raise'],
+  ['二頭彎舉', 'Biceps Curl', '手臂', 'biceps_curl'],
+  ['三頭伸展', 'Triceps Extension', '手臂', 'triceps_ext'],
+  ['坐姿撐體', 'Seated Dip', '手臂', 'seated_dip'],
+  ['腿推機', 'Leg Press', '腿', 'leg_press', ['腿推機']], // 12-12 照片上的機台
+  ['腿伸展', 'Leg Extension', '腿', 'leg_ext'],
+  ['腿彎舉', 'Leg Curl', '腿', 'seated_leg_curl'],
+  ['俯臥腿彎舉', 'Prone Leg Curl', '腿', 'prone_leg_curl'],
+  ['大腿內側（內收）', 'Inner Thigh', '腿', 'adductor'],
+  ['大腿外側（外展）', 'Outer Thigh', '腿', 'abductor'],
+  ['旋轉提踵', 'Rotary Calf', '腿', 'calf'],
+  ['臀部訓練機', 'Glute Master', '臀', 'glute_kickback', ['臀部訓練機（後踢臀）']], // 12-12 照片上的機台
+  ['腹部訓練機', 'Abdominals', '核心', 'ab_crunch'],
+  ['轉體機', 'Rotary Torso', '核心', 'rotary_torso'],
   // 掛片式（ROC-IT Plate Loaded，RPL-xxxx；HOIST 2013 型錄＋經銷商目前品項一致）
-  ['掛片式胸推', 'Chest Press', '胸'],
-  ['掛片式上斜胸推', 'Incline Press', '胸'],
-  ['掛片式下斜胸推', 'Decline Press', '胸'],
-  ['掛片式滑輪下拉', 'Lat Pulldown', '背'],
-  ['掛片式坐姿划船', 'Seated Mid Row', '背'],
-  ['掛片式肩推', 'Shoulder Press', '肩'],
-  ['掛片式二頭彎舉', 'Biceps Curl', '手臂'],
-  ['掛片式坐姿撐體', 'Seated Dip', '手臂'],
-  ['掛片式雙動作腿推', 'Dual Action Leg Press', '腿'],
-  ['掛片式哈克深蹲／硬舉', 'Hack Squat/Dead Lift', '腿'],
-  ['掛片式坐姿提踵', 'Seated Calf Raise', '腿'],
-  ['掛片式站姿提踵', 'Standing Calf Raise', '腿'],
-  ['掛片式腹部訓練機', 'Abdominals', '核心'],
+  ['掛片式胸推', 'Chest Press', '胸', 'chest_press'],
+  ['掛片式上斜胸推', 'Incline Press', '胸', 'incline_press'],
+  ['掛片式下斜胸推', 'Decline Press', '胸', 'decline_press'],
+  ['掛片式滑輪下拉', 'Lat Pulldown', '背', 'lat_pulldown'],
+  ['掛片式坐姿划船', 'Seated Mid Row', '背', 'seated_row'],
+  ['掛片式肩推', 'Shoulder Press', '肩', 'shoulder_press'],
+  ['掛片式二頭彎舉', 'Biceps Curl', '手臂', 'biceps_curl'],
+  ['掛片式坐姿撐體', 'Seated Dip', '手臂', 'seated_dip'],
+  ['掛片式雙動作腿推', 'Dual Action Leg Press', '腿', 'leg_press'],
+  ['掛片式哈克深蹲／硬舉', 'Hack Squat/Dead Lift', '腿', 'squat_machine'],
+  ['掛片式坐姿提踵', 'Seated Calf Raise', '腿', 'calf'],
+  ['掛片式站姿提踵', 'Standing Calf Raise', '腿', 'calf'],
+  ['掛片式腹部訓練機', 'Abdominals', '核心', 'ab_crunch'],
 ];
 
 // Matrix 插銷式。台灣官網（tw.matrixfitness.com）分 Ultra、Aura、Versa、Go 系列，各系列名稱不同；
 // 使用者健身房是哪個系列查不到，所以用官方中文名最齊全的 Ultra 系列（去掉系列名），再補 Aura 才有的 2 種。
 // 中文：Ultra 是官方台灣中文名；照片上看過的 3 台用機台貼紙上的中文；臀推、Aura 的 2 種是 Claude 翻的。
 const MATRIX = [
-  ['合式胸推訓練機', 'Converging Chest Press', '胸'],
-  ['蝴蝶機及後三角訓練機', 'Pec Fly Rear Delt', '胸'],
-  ['高拉划船機', 'Diverging Lat Pulldown', '背'],
-  ['低拉划船機', 'Diverging Seated Row', '背'],
-  ['背部訓練機', 'Back Extension', '背'],
-  ['輔助引體向上機', 'Dip Chin Assist', '背'], // Aura
-  ['合式肩推訓練機', 'Converging Shoulder Press', '肩'],
-  ['肩側平舉訓練機', 'Lateral Raise', '肩'],
-  ['二頭彎舉訓練機', 'Biceps Curl', '手臂', ['二頭彎舉訓練機']], // 12-12 照片上的機台
-  ['臂部彎舉訓練器', 'Dependent Arm Curl', '手臂'],
-  ['三頭肌訓練機', 'Triceps Press', '手臂'],
-  ['三頭肌伸展訓練機', 'Triceps Extension', '手臂'],
-  ['腿推蹬訓練機', 'Leg Press', '腿'],
-  ['大腿伸展訓練機', 'Leg Extension', '腿'],
-  ['坐式大腿屈曲訓練機', 'Seated Leg Curl', '腿'],
-  ['臥式大腿屈曲訓練機', 'Prone Leg Curl', '腿'],
-  ['髖內收訓練機', 'Hip Adductor', '腿', ['髖內收訓練機']], // 12-12 照片上的機台
-  ['腿外展訓練機', 'Hip Abductor', '腿'],
-  ['小腿伸展訓練機', 'Calf Extension', '腿'],
-  ['臀部訓練機', 'Glute', '臀'],
-  ['臀推訓練機', 'Hip Thrust', '臀'],
-  ['髖部旋轉訓練機', 'Rotary Hip', '臀'], // Aura
-  ['腹部訓練機', 'Abdominal Crunch', '核心', ['腹部訓練機']], // 12-12 照片上的機台
-  ['腰部轉轉機', 'Rotary Torso', '核心'],
+  ['合式胸推訓練機', 'Converging Chest Press', '胸', 'chest_press'],
+  ['蝴蝶機及後三角訓練機', 'Pec Fly Rear Delt', '胸', 'pec_fly'],
+  ['高拉划船機', 'Diverging Lat Pulldown', '背', 'lat_pulldown'],
+  ['低拉划船機', 'Diverging Seated Row', '背', 'seated_row'],
+  ['背部訓練機', 'Back Extension', '背', 'back_ext'],
+  ['輔助引體向上機', 'Dip Chin Assist', '背', 'assist_pullup'], // Aura
+  ['合式肩推訓練機', 'Converging Shoulder Press', '肩', 'shoulder_press'],
+  ['肩側平舉訓練機', 'Lateral Raise', '肩', 'lateral_raise'],
+  ['二頭彎舉訓練機', 'Biceps Curl', '手臂', 'biceps_curl', ['二頭彎舉訓練機']], // 12-12 照片上的機台
+  ['臂部彎舉訓練器', 'Dependent Arm Curl', '手臂', 'biceps_curl'],
+  ['三頭肌訓練機', 'Triceps Press', '手臂', 'seated_dip'],
+  ['三頭肌伸展訓練機', 'Triceps Extension', '手臂', 'triceps_ext'],
+  ['腿推蹬訓練機', 'Leg Press', '腿', 'leg_press'],
+  ['大腿伸展訓練機', 'Leg Extension', '腿', 'leg_ext'],
+  ['坐式大腿屈曲訓練機', 'Seated Leg Curl', '腿', 'seated_leg_curl'],
+  ['臥式大腿屈曲訓練機', 'Prone Leg Curl', '腿', 'prone_leg_curl'],
+  ['髖內收訓練機', 'Hip Adductor', '腿', 'adductor', ['髖內收訓練機']], // 12-12 照片上的機台
+  ['腿外展訓練機', 'Hip Abductor', '腿', 'abductor'],
+  ['小腿伸展訓練機', 'Calf Extension', '腿', 'calf'],
+  ['臀部訓練機', 'Glute', '臀', 'glute_kickback'],
+  ['臀推訓練機', 'Hip Thrust', '臀', 'hip_thrust'],
+  ['髖部旋轉訓練機', 'Rotary Hip', '臀', null], // Aura
+  ['腹部訓練機', 'Abdominal Crunch', '核心', 'ab_crunch', ['腹部訓練機']], // 12-12 照片上的機台
+  ['腰部轉轉機', 'Rotary Torso', '核心', 'rotary_torso'],
 ];
 
 // Hammer Strength 掛片式（Plate-Loaded）。英文名取自 Life Fitness 官方目錄（43 台，省略「Plate Loaded」字首和 ®）；
 // 官方只有香港用語的中文名，這裡的中文是 Claude 參考它改成台灣常用說法。
 const HAMMER = [
-  ['臥推機', 'Iso-Lateral Bench Press', '胸'],
-  ['平推胸推', 'Iso-Lateral Horizontal Bench Press', '胸'],
-  ['上斜胸推', 'Iso-Lateral Incline Press', '胸'],
-  ['超級上斜胸推', 'Iso-Lateral Super Incline Press', '胸'],
-  ['下斜胸推', 'Iso-Lateral Decline Chest Press', '胸'],
-  ['寬胸推', 'Iso-Lateral Wide Chest', '胸'],
-  ['胸推／划船兩用', 'Iso-Lateral Chest / Back', '胸'],
-  ['超級夾胸', 'Super Fly', '胸'],
-  ['前下拉', 'Iso-Lateral Front Lat Pulldown', '背'],
-  ['寬握下拉', 'Iso-Lateral Wide Pulldown', '背'],
-  ['高位划船', 'Iso-Lateral High Row', '背'],
-  ['低位划船', 'Iso-Lateral Low Row', '背'],
-  ['划船機', 'Iso-Lateral Row', '背'],
-  ['D.Y. 划船', 'Iso-Lateral D.Y. Row', '背'],
-  ['T 槓划船', 'T-Bar Row', '背'],
-  ['獨立式 T 槓划船', 'Iso-Lateral T-Bar Row', '背'],
-  ['仰臥拉舉機', 'Pullover', '背'],
-  ['肩推', 'Iso-Lateral Shoulder Press', '肩'],
-  ['側平舉', 'Lateral Raise', '肩'],
-  ['聳肩機', 'Seated / Standing Shrug', '肩'],
-  ['坐姿二頭彎舉', 'Seated Biceps', '手臂'],
-  ['坐姿撐體', 'Seated Dip', '手臂'],
-  ['握力訓練機', 'Gripper', '手臂'],
-  ['腿推機', 'Linear Leg Press', '腿'],
-  ['哈克深蹲', 'Hack Squat', '腿'],
-  ['反向 V 深蹲', 'Reverse V-Squat', '腿'],
-  ['超級深蹲', 'Super Squat Press', '腿'],
-  ['鐘擺深蹲', 'Pendulum-X Squat', '腿'],
-  ['腰帶深蹲', 'Belt Squat', '腿'],
-  ['站地式多功能深蹲', 'Ground Base Multi-Squat', '腿'],
-  ['腿伸展', 'Iso-Lateral Leg Extension', '腿'],
-  ['腿彎舉', 'Iso-Lateral Leg Curl', '腿'],
-  ['跪姿腿彎舉', 'Iso-Lateral Kneeling Leg Curl', '腿'],
-  ['輔助北歐腿彎舉', 'Assisted Nordic Ham', '腿'],
-  ['坐姿提踵', 'Seated Calf Raise', '腿'],
-  ['脛前肌訓練機', 'Tibia Dorsi-Flexion', '腿'],
-  ['臀推機', 'Glute Drive', '臀'],
-  ['臀腿／反向挺髖', 'Glute Ham / Reverse Hyper', '臀'],
-  ['腹斜肌訓練機', 'Abdominal / Oblique Crunch', '核心'],
-  ['站地式轉體', 'Ground Base Combo Twist', '核心'],
-  ['站地式推舉', 'Ground Base Jammer', '其他'],
-  ['站地式深蹲高拉', 'Ground Base Squat / High Pull', '其他'],
-  ['四向頸部訓練機', '4-Way Neck', '其他'],
+  ['臥推機', 'Iso-Lateral Bench Press', '胸', 'bench_press'],
+  ['平推胸推', 'Iso-Lateral Horizontal Bench Press', '胸', 'chest_press'],
+  ['上斜胸推', 'Iso-Lateral Incline Press', '胸', 'incline_press'],
+  ['超級上斜胸推', 'Iso-Lateral Super Incline Press', '胸', 'incline_press'],
+  ['下斜胸推', 'Iso-Lateral Decline Chest Press', '胸', 'decline_press'],
+  ['寬胸推', 'Iso-Lateral Wide Chest', '胸', 'chest_press'],
+  ['胸推／划船兩用', 'Iso-Lateral Chest / Back', '胸', 'chest_press'],
+  ['超級夾胸', 'Super Fly', '胸', 'pec_fly'],
+  ['前下拉', 'Iso-Lateral Front Lat Pulldown', '背', 'lat_pulldown'],
+  ['寬握下拉', 'Iso-Lateral Wide Pulldown', '背', 'lat_pulldown'],
+  ['高位划船', 'Iso-Lateral High Row', '背', 'seated_row'],
+  ['低位划船', 'Iso-Lateral Low Row', '背', 'seated_row'],
+  ['划船機', 'Iso-Lateral Row', '背', 'seated_row'],
+  ['D.Y. 划船', 'Iso-Lateral D.Y. Row', '背', 'seated_row'],
+  ['T 槓划船', 'T-Bar Row', '背', 'tbar_row'],
+  ['獨立式 T 槓划船', 'Iso-Lateral T-Bar Row', '背', 'tbar_row'],
+  ['仰臥拉舉機', 'Pullover', '背', 'pullover'],
+  ['肩推', 'Iso-Lateral Shoulder Press', '肩', 'shoulder_press'],
+  ['側平舉', 'Lateral Raise', '肩', 'lateral_raise'],
+  ['聳肩機', 'Seated / Standing Shrug', '肩', 'shrug'],
+  ['坐姿二頭彎舉', 'Seated Biceps', '手臂', 'biceps_curl'],
+  ['坐姿撐體', 'Seated Dip', '手臂', 'seated_dip'],
+  ['握力訓練機', 'Gripper', '手臂', null],
+  ['腿推機', 'Linear Leg Press', '腿', 'leg_press'],
+  ['哈克深蹲', 'Hack Squat', '腿', 'squat_machine'],
+  ['反向 V 深蹲', 'Reverse V-Squat', '腿', 'squat_machine'],
+  ['超級深蹲', 'Super Squat Press', '腿', 'squat_machine'],
+  ['鐘擺深蹲', 'Pendulum-X Squat', '腿', 'squat_machine'],
+  ['腰帶深蹲', 'Belt Squat', '腿', 'squat_machine'],
+  ['站地式多功能深蹲', 'Ground Base Multi-Squat', '腿', 'squat_machine'],
+  ['腿伸展', 'Iso-Lateral Leg Extension', '腿', 'leg_ext'],
+  ['腿彎舉', 'Iso-Lateral Leg Curl', '腿', 'seated_leg_curl'],
+  ['跪姿腿彎舉', 'Iso-Lateral Kneeling Leg Curl', '腿', 'prone_leg_curl'],
+  ['輔助北歐腿彎舉', 'Assisted Nordic Ham', '腿', null],
+  ['坐姿提踵', 'Seated Calf Raise', '腿', 'calf'],
+  ['脛前肌訓練機', 'Tibia Dorsi-Flexion', '腿', null],
+  ['臀推機', 'Glute Drive', '臀', 'hip_thrust'],
+  ['臀腿／反向挺髖', 'Glute Ham / Reverse Hyper', '臀', null],
+  ['腹斜肌訓練機', 'Abdominal / Oblique Crunch', '核心', 'ab_crunch'],
+  ['站地式轉體', 'Ground Base Combo Twist', '核心', null],
+  ['站地式推舉', 'Ground Base Jammer', '其他', null],
+  ['站地式深蹲高拉', 'Ground Base Squat / High Pull', '其他', null],
+  ['四向頸部訓練機', '4-Way Neck', '其他', null],
 ];
 
 // 通用名稱（沒有品牌：自由重量、看不出品牌的機台）。原本的「腿推機」「臀部訓練機（後踢臀）」「二頭彎舉訓練機」
 // 「髖內收訓練機」「腹部訓練機」在 v1.2.0 改成上面有品牌的名稱（使用者 12-17 決定）。
 const GENERIC = [
-  { name: '胸推機', bodyPart: '胸' },
-  { name: '上斜胸推機', bodyPart: '胸' },
-  { name: '蝴蝶機（夾胸機）', bodyPart: '胸' },
+  { name: '胸推機', bodyPart: '胸', motion: 'chest_press' },
+  { name: '上斜胸推機', bodyPart: '胸', motion: 'incline_press' },
+  { name: '蝴蝶機（夾胸機）', bodyPart: '胸', motion: 'pec_fly' },
   { name: '槓鈴臥推', bodyPart: '胸' },
   { name: '啞鈴臥推', bodyPart: '胸' },
 
-  { name: '滑輪下拉（高位下拉）', bodyPart: '背' },
-  { name: '坐姿划船機', bodyPart: '背' },
-  { name: 'T 槓划船', bodyPart: '背' },
-  { name: '輔助引體向上機', bodyPart: '背' },
-  { name: '背部伸展機', bodyPart: '背' },
+  { name: '滑輪下拉（高位下拉）', bodyPart: '背', motion: 'lat_pulldown' },
+  { name: '坐姿划船機', bodyPart: '背', motion: 'seated_row' },
+  { name: 'T 槓划船', bodyPart: '背', motion: 'tbar_row' },
+  { name: '輔助引體向上機', bodyPart: '背', motion: 'assist_pullup' },
+  { name: '背部伸展機', bodyPart: '背', motion: 'back_ext' },
 
-  { name: '肩推機', bodyPart: '肩' },
-  { name: '側平舉機', bodyPart: '肩' },
-  { name: '反向飛鳥機', bodyPart: '肩' },
+  { name: '肩推機', bodyPart: '肩', motion: 'shoulder_press' },
+  { name: '側平舉機', bodyPart: '肩', motion: 'lateral_raise' },
+  { name: '反向飛鳥機', bodyPart: '肩', motion: 'rear_delt' },
 
-  { name: '三頭伸展機', bodyPart: '手臂' },
+  { name: '三頭伸展機', bodyPart: '手臂', motion: 'triceps_ext' },
   { name: '繩索三頭下壓', bodyPart: '手臂' },
   { name: '啞鈴彎舉', bodyPart: '手臂' },
 
-  { name: '腿伸展機', bodyPart: '腿' },
-  { name: '腿彎舉機', bodyPart: '腿' },
-  { name: '髖外展訓練機', bodyPart: '腿' },
-  { name: '小腿提踵機', bodyPart: '腿' },
+  { name: '腿伸展機', bodyPart: '腿', motion: 'leg_ext' },
+  { name: '腿彎舉機', bodyPart: '腿', motion: 'seated_leg_curl' },
+  { name: '髖外展訓練機', bodyPart: '腿', motion: 'abductor' },
+  { name: '小腿提踵機', bodyPart: '腿', motion: 'calf' },
   { name: '深蹲（槓鈴）', bodyPart: '腿' },
   { name: '史密斯機', bodyPart: '腿' },
 
-  { name: '臀推機', bodyPart: '臀' },
+  { name: '臀推機', bodyPart: '臀', motion: 'hip_thrust' },
 
-  { name: '轉體機', bodyPart: '核心' },
+  { name: '轉體機', bodyPart: '核心', motion: 'rotary_torso' },
 
   { name: '繩索滑輪機', bodyPart: '其他' },
   { name: '壺鈴', bodyPart: '其他' },
@@ -205,6 +207,12 @@ export function findByOldName(name) {
 export function sameMachineNames(name) {
   const e = PRESET_EQUIPMENT.find((x) => x.name === name) || findByOldName(name);
   return e ? [e.name, ...(e.oldNames || [])] : [name];
+}
+
+/** YouTube 搜尋教學影片用的關鍵字：有品牌的用「品牌 英文名」，其他用中文名稱。 */
+export function searchQuery(e, name) {
+  if (e?.brand && e.en) return `${e.brand} ${e.en} how to use`;
+  return `${e?.name || name} 器材 教學`;
 }
 
 export function normalizeBodyPart(part) {

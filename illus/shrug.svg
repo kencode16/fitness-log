@@ -1,0 +1,34 @@
+<!-- 健身紀錄 器材示意圖（原創線條圖，Claude 繪製） -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 200" width="320" height="200" aria-label="聳肩機示意圖：站著雙手垂直握住兩側握把，肩膀往上聳（正面圖）">
+<style>
+.m{stroke:#5b6470;stroke-width:9;stroke-linecap:round;fill:none}
+.f{stroke:#3a414b;stroke-width:4;stroke-linecap:round;fill:none}
+.p{stroke:#eef0f3;stroke-width:7;stroke-linecap:round;stroke-linejoin:round;fill:none}
+.h{fill:#eef0f3}
+.j{fill:#5b6470}
+.t{stroke:#ffc928;stroke-width:7;stroke-linecap:round;fill:none}
+.a{stroke:#ffc928;stroke-width:3.5;stroke-linecap:round;stroke-linejoin:round;fill:none}
+.ah{fill:#ffc928}
+.tx{fill:#ffc928;font-size:15px;font-weight:700;font-family:-apple-system,'PingFang TC','Noto Sans TC',sans-serif}
+</style>
+      <line class="f" x1="25" y1="182" x2="300" y2="182"/>
+      <line class="f" x1="96" y1="182" x2="96" y2="100"/>
+      <line class="f" x1="224" y1="182" x2="224" y2="100"/>
+      <line class="f" x1="96" y1="100" x2="130" y2="128"/>
+      <line class="f" x1="224" y1="100" x2="190" y2="128"/>
+      <circle cx="96" cy="100" r="6" class="j"/>
+      <circle cx="224" cy="100" r="6" class="j"/>
+      <line class="m" x1="130" y1="116" x2="130" y2="136"/>
+      <line class="m" x1="190" y1="116" x2="190" y2="136"/>
+      <circle class="h" cx="160" cy="30" r="13"/>
+      <line class="p" x1="160" y1="54" x2="160" y2="116"/>
+      <polyline class="p" points="146,178 160,116 174,178"/>
+      <line class="p" x1="134" y1="62" x2="130" y2="124"/>
+      <line class="p" x1="186" y1="62" x2="190" y2="124"/>
+      <polyline class="t" points="134,62 148,50 172,50 186,62"/>
+      <path class="a" d="M112 88 L112 46"/>
+      <polygon class="ah" points="112,36 105,49 119,49"/>
+      <path class="a" d="M208 88 L208 46"/>
+      <polygon class="ah" points="208,36 201,49 215,49"/>
+      <text class="tx" x="234" y="62">往上聳</text>
+    </svg>

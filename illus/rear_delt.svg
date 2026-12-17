@@ -1,0 +1,33 @@
+<!-- 健身紀錄 器材示意圖（原創線條圖，Claude 繪製） -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 200" width="320" height="200" aria-label="反向飛鳥機示意圖：面向機器坐著、胸口貼靠墊，雙臂伸直往後打開">
+<style>
+.m{stroke:#5b6470;stroke-width:9;stroke-linecap:round;fill:none}
+.f{stroke:#3a414b;stroke-width:4;stroke-linecap:round;fill:none}
+.p{stroke:#eef0f3;stroke-width:7;stroke-linecap:round;stroke-linejoin:round;fill:none}
+.h{fill:#eef0f3}
+.j{fill:#5b6470}
+.t{stroke:#ffc928;stroke-width:7;stroke-linecap:round;fill:none}
+.a{stroke:#ffc928;stroke-width:3.5;stroke-linecap:round;stroke-linejoin:round;fill:none}
+.ah{fill:#ffc928}
+.tx{fill:#ffc928;font-size:15px;font-weight:700;font-family:-apple-system,'PingFang TC','Noto Sans TC',sans-serif}
+</style>
+      <line class="f" x1="25" y1="182" x2="300" y2="182"/>
+      <line class="f" x1="94" y1="152" x2="94" y2="182"/>
+      <line class="f" x1="232" y1="22" x2="232" y2="182"/>
+      <line class="m" x1="66" y1="148" x2="126" y2="148"/>
+      <line class="m" x1="118" y1="64" x2="120" y2="122"/>
+      <line class="f" x1="120" y1="98" x2="232" y2="98"/>
+      <line class="f" x1="198" y1="22" x2="232" y2="22"/>
+      <circle cx="198" cy="22" r="5" class="j"/>
+      <line class="f" x1="198" y1="22" x2="198" y2="62"/>
+      <line class="m" x1="198" y1="62" x2="198" y2="88"/>
+      <circle class="h" cx="102" cy="46" r="13"/>
+      <polyline class="p" points="104,66 98,142"/>
+      <polyline class="p" points="98,142 146,142 150,180"/>
+      <line class="t" x1="106" y1="74" x2="152" y2="75"/>
+      <polyline class="p" points="152,75 196,75"/>
+      <path class="t" d="M98 64 Q86 72 96 88"/>
+      <path class="a" d="M188 48 L135 48"/>
+      <polygon class="ah" points="126,48 140,41 140,55"/>
+      <text class="tx" x="130" y="34">往後開</text>
+    </svg>

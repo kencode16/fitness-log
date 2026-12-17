@@ -2,12 +2,13 @@
 // 安全：所有使用者輸入和 AI 回傳的文字一律用 textContent 放進畫面，不用 innerHTML。
 
 import * as db from './db.js';
-import { BODY_PARTS, BRANDS, allEquipment, findEquipment, findByOldName, sameMachineNames, normalizeBodyPart } from './equipment.js';
+import { BODY_PARTS, BRANDS, allEquipment, findEquipment, findByOldName, sameMachineNames, searchQuery, normalizeBodyPart } from './equipment.js';
+import { motionGuide, VIDEOS, isVideoId } from './guides.js';
 import { preparePhoto, bufferToUrl, bufferToBase64 } from './image.js';
 import { recognize, describeError, needsKeyFix, checkKey, AI_MODEL } from './ai.js';
 import { buildBackupFile, importBackupFile } from './backup.js';
 
-export const APP_VERSION = '1.2.0'; // 改版時 sw.js 的 VERSION 也要一起改
+export const APP_VERSION = '1.3.0'; // 改版時 sw.js 的 VERSION 也要一起改
 const MAX_PHOTOS = 4;
 const NEW_EQUIP = '__new__';
 
@@ -106,6 +107,7 @@ function closeViewer() {
 
 function show(view, title) {
   for (const v of ['list', 'form', 'detail', 'settings']) $(`view-${v}`).hidden = v !== view;
+  if (view !== 'form') stopGuideVideo();
   state.view = view;
   $('title').textContent = title;
   $('btn-back').hidden = view === 'list';
@@ -274,6 +276,7 @@ function choosePart(part) {
     fillEquipmentSelect('');
     $('f-equipment').value = NEW_EQUIP;
     $('new-equip-row').hidden = false;
+    renderGuide();
     return;
   }
   fillEquipmentSelect(fitsPart(v, part) ? v : '');
@@ -411,12 +414,69 @@ function updateLastTime() {
   const prev = names.length
     ? state.records.find((r) => names.includes(r.equipment) && r.id !== state.edit?.id)
     : null;
+  renderGuide();
   if (!prev) {
     box.hidden = true;
     return;
   }
   box.textContent = `上次（${dayLabel(prev.date.slice(0, 10))}）：${fmtWeight(prev)}${prev.sets ? ` × ${prev.sets} 組` : ''}`;
   box.hidden = false;
+}
+
+/** 選到的器材的操作說明：示意圖、操作要點、挑好的影片（點了才載入）、YouTube 搜尋連結。 */
+function renderGuide() {
+  const name = $('f-equipment').value;
+  const box = $('guide');
+  stopGuideVideo();
+  if (!name || name === NEW_EQUIP) {
+    box.hidden = true;
+    return;
+  }
+  const e = findEquipment(equipmentList(), name) || findByOldName(name);
+  const g = motionGuide(e?.motion);
+  $('guide-title').textContent = g ? g.title : (e?.name || name);
+  const img = $('guide-img');
+  if (g) {
+    img.src = `illus/${g.id}.svg`;
+    img.alt = g.alt;
+  } else {
+    img.removeAttribute('src');
+  }
+  img.hidden = !g;
+  $('guide-tips').replaceChildren(...(g ? g.tips.map((t) => el('li', null, t)) : []));
+  $('guide-tips').hidden = !g;
+  $('guide-note').hidden = !g;
+  const v = VIDEOS[e?.name || name];
+  $('guide-video').hidden = !(v && isVideoId(v.id));
+  if (v && isVideoId(v.id)) {
+    $('btn-guide-video').dataset.video = v.id;
+    $('guide-video-info').textContent = `影片：${v.title}（${v.channel}）`;
+  }
+  $('guide-yt').href = `https://www.youtube.com/results?search_query=${encodeURIComponent(searchQuery(e, name))}`;
+  box.hidden = false;
+}
+
+/** 收掉嵌入的影片（換器材、離開表單時），免得在背景繼續播。 */
+function stopGuideVideo() {
+  $('guide-video-box').replaceChildren();
+  $('btn-guide-video').hidden = false;
+}
+
+function playGuideVideo() {
+  const id = $('btn-guide-video').dataset.video;
+  if (!isVideoId(id)) return;
+  if (!navigator.onLine) {
+    toast('沒有網路，影片播不了。');
+    return;
+  }
+  const f = document.createElement('iframe');
+  f.src = `https://www.youtube-nocookie.com/embed/${id}?rel=0&playsinline=1`;
+  f.title = '教學影片';
+  f.allow = 'encrypted-media; picture-in-picture; fullscreen';
+  f.allowFullscreen = true;
+  f.referrerPolicy = 'strict-origin-when-cross-origin';
+  $('guide-video-box').replaceChildren(f);
+  $('btn-guide-video').hidden = true;
 }
 
 async function save() {
@@ -815,6 +875,7 @@ function bindEvents() {
   $('btn-ai').addEventListener('click', runAI);
   $('btn-ai-cancel').addEventListener('click', cancelAI);
   $('btn-ai-settings').addEventListener('click', () => openSettings('form'));
+  $('btn-guide-video').addEventListener('click', playGuideVideo);
   $('f-equipment').addEventListener('change', () => {
     markDirty();
     const v = $('f-equipment').value;
@@ -823,6 +884,7 @@ function bindEvents() {
       $('f-new-equipment').value = '';
       $('f-new-equipment').focus();
       $('last-time').hidden = true;
+      renderGuide();
       return;
     }
     $('new-equip-row').hidden = true;

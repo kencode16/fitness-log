@@ -1,0 +1,27 @@
+<!-- 健身紀錄 器材示意圖（原創線條圖，Claude 繪製） -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 200" width="320" height="200" aria-label="仰臥拉舉機示意圖：坐著手肘靠在墊上，手臂從頭上往前下方壓">
+<style>
+.m{stroke:#5b6470;stroke-width:9;stroke-linecap:round;fill:none}
+.f{stroke:#3a414b;stroke-width:4;stroke-linecap:round;fill:none}
+.p{stroke:#eef0f3;stroke-width:7;stroke-linecap:round;stroke-linejoin:round;fill:none}
+.h{fill:#eef0f3}
+.j{fill:#5b6470}
+.t{stroke:#ffc928;stroke-width:7;stroke-linecap:round;fill:none}
+.a{stroke:#ffc928;stroke-width:3.5;stroke-linecap:round;stroke-linejoin:round;fill:none}
+.ah{fill:#ffc928}
+.tx{fill:#ffc928;font-size:15px;font-weight:700;font-family:-apple-system,'PingFang TC','Noto Sans TC',sans-serif}
+</style>
+      <line class="f" x1="25" y1="182" x2="300" y2="182"/>
+      <line class="f" x1="140" y1="148" x2="140" y2="182"/>
+      <line class="m" x1="112" y1="148" x2="166" y2="148"/>
+      <line class="m" x1="119" y1="134" x2="111" y2="80"/>
+      <line class="m" x1="142" y1="62" x2="161" y2="46"/>
+      <circle class="h" cx="115" cy="51" r="13"/>
+      <line class="t" x1="128" y1="140" x2="118" y2="72"/>
+      <polyline class="p" points="128,140 178,134 182,178"/>
+      <line class="m" x1="168" y1="12" x2="182" y2="22"/>
+      <polyline class="p" points="118,72 156,40 174,16"/>
+      <path class="a" d="M192 32 Q216 60 194 100"/>
+      <polygon class="ah" points="190,107 203,98 191,91"/>
+      <text class="tx" x="220" y="62">往下壓</text>
+    </svg>

@@ -1,0 +1,28 @@
+<!-- 健身紀錄 器材示意圖（原創線條圖，Claude 繪製） -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 200" width="320" height="200" aria-label="機械式深蹲示意圖：背靠斜板、肩膀頂住肩墊，雙腳踩踏板往上站起">
+<style>
+.m{stroke:#5b6470;stroke-width:9;stroke-linecap:round;fill:none}
+.f{stroke:#3a414b;stroke-width:4;stroke-linecap:round;fill:none}
+.p{stroke:#eef0f3;stroke-width:7;stroke-linecap:round;stroke-linejoin:round;fill:none}
+.h{fill:#eef0f3}
+.j{fill:#5b6470}
+.t{stroke:#ffc928;stroke-width:7;stroke-linecap:round;fill:none}
+.a{stroke:#ffc928;stroke-width:3.5;stroke-linecap:round;stroke-linejoin:round;fill:none}
+.ah{fill:#ffc928}
+.tx{fill:#ffc928;font-size:15px;font-weight:700;font-family:-apple-system,'PingFang TC','Noto Sans TC',sans-serif}
+</style>
+      <line class="f" x1="25" y1="182" x2="300" y2="182"/>
+      <line class="f" x1="166" y1="182" x2="52" y2="68"/>
+      <line class="f" x1="236" y1="164" x2="236" y2="182"/>
+      <line class="m" x1="150" y1="152" x2="102" y2="104"/>
+      <line class="m" x1="102" y1="92" x2="118" y2="76"/>
+      <line class="m" x1="206" y1="172" x2="264" y2="152"/>
+      <circle class="h" cx="90" cy="80" r="13"/>
+      <polyline class="p" points="104,94 152,140"/>
+      <polyline class="p" points="108,98 128,100 120,80"/>
+      <line class="t" x1="152" y1="140" x2="216" y2="102"/>
+      <polyline class="p" points="216,102 224,154 246,147"/>
+      <path class="a" d="M186 92 L150 56"/>
+      <polygon class="ah" points="144,50 157,54 148,63"/>
+      <text class="tx" x="178" y="50">往上站起</text>
+    </svg>

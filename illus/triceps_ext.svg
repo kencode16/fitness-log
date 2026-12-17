@@ -1,0 +1,31 @@
+<!-- 健身紀錄 器材示意圖（原創線條圖，Claude 繪製） -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 200" width="320" height="200" aria-label="三頭伸展機示意圖：上臂靠在斜墊上，前臂往前下方伸直">
+<style>
+.m{stroke:#5b6470;stroke-width:9;stroke-linecap:round;fill:none}
+.f{stroke:#3a414b;stroke-width:4;stroke-linecap:round;fill:none}
+.p{stroke:#eef0f3;stroke-width:7;stroke-linecap:round;stroke-linejoin:round;fill:none}
+.h{fill:#eef0f3}
+.j{fill:#5b6470}
+.t{stroke:#ffc928;stroke-width:7;stroke-linecap:round;fill:none}
+.a{stroke:#ffc928;stroke-width:3.5;stroke-linecap:round;stroke-linejoin:round;fill:none}
+.ah{fill:#ffc928}
+.tx{fill:#ffc928;font-size:15px;font-weight:700;font-family:-apple-system,'PingFang TC','Noto Sans TC',sans-serif}
+</style>
+      <line class="f" x1="25" y1="182" x2="300" y2="182"/>
+      <line class="f" x1="112" y1="152" x2="112" y2="182"/>
+      <polyline class="f" points="160,110 196,132 196,182"/>
+      <line class="f" x1="172" y1="110" x2="216" y2="106"/>
+      <circle cx="172" cy="110" r="6" class="j"/>
+      <line class="m" x1="84" y1="152" x2="140" y2="152"/>
+      <line class="m" x1="102" y1="138" x2="104" y2="86"/>
+      <line class="m" x1="128" y1="92" x2="163" y2="107"/>
+      <circle class="h" cx="112" cy="53" r="13"/>
+      <line class="p" x1="110" y1="144" x2="112" y2="74"/>
+      <polyline class="p" points="110,144 160,146 164,180"/>
+      <line class="t" x1="112" y1="76" x2="166" y2="100"/>
+      <polyline class="p" points="166,100 212,94"/>
+      <line class="p" x1="210" y1="86" x2="214" y2="106"/>
+      <path class="a" d="M223 60 Q252 100 223 140"/>
+      <polygon class="ah" points="218,146 232,139 221,131"/>
+      <text class="tx" x="244" y="72">往下伸直</text>
+    </svg>

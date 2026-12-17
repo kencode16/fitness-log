@@ -2,7 +2,7 @@
 // 改版時把 VERSION 改掉（要跟 js/app.js 的 APP_VERSION 一樣），手機打開 App 會出現「有新版本」。
 // 只處理這個 App 自己的檔案；送到 api.anthropic.com 的 AI 請求不經過這裡的快取。
 
-const VERSION = '1.2.0';
+const VERSION = '1.3.0';
 const CACHE = `fitness-log-${VERSION}`;
 const ASSETS = [
   './',
@@ -15,6 +15,38 @@ const ASSETS = [
   'js/ai.js',
   'js/backup.js',
   'js/equipment.js',
+  'js/guides.js',
+  // 器材示意圖（js/guides.js 的動作類型，一種一張）
+  'illus/ab_crunch.svg',
+  'illus/abductor.svg',
+  'illus/adductor.svg',
+  'illus/assist_pullup.svg',
+  'illus/back_ext.svg',
+  'illus/bench_press.svg',
+  'illus/biceps_curl.svg',
+  'illus/calf.svg',
+  'illus/chest_press.svg',
+  'illus/decline_press.svg',
+  'illus/glute_kickback.svg',
+  'illus/hip_thrust.svg',
+  'illus/incline_press.svg',
+  'illus/lat_pulldown.svg',
+  'illus/lateral_raise.svg',
+  'illus/leg_ext.svg',
+  'illus/leg_press.svg',
+  'illus/pec_fly.svg',
+  'illus/prone_leg_curl.svg',
+  'illus/pullover.svg',
+  'illus/rear_delt.svg',
+  'illus/rotary_torso.svg',
+  'illus/seated_dip.svg',
+  'illus/seated_leg_curl.svg',
+  'illus/seated_row.svg',
+  'illus/shoulder_press.svg',
+  'illus/shrug.svg',
+  'illus/squat_machine.svg',
+  'illus/tbar_row.svg',
+  'illus/triceps_ext.svg',
   'vendor/anthropic-sdk.mjs',
   'icons/icon-180.png',
   'icons/icon-192.png',

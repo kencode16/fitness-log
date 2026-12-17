@@ -1,0 +1,30 @@
+<!-- 健身紀錄 器材示意圖（原創線條圖，Claude 繪製） -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 200" width="320" height="200" aria-label="二頭彎舉示意圖：手臂靠在斜墊上，把握把往上彎">
+<style>
+.m{stroke:#5b6470;stroke-width:9;stroke-linecap:round;fill:none}
+.f{stroke:#3a414b;stroke-width:4;stroke-linecap:round;fill:none}
+.p{stroke:#eef0f3;stroke-width:7;stroke-linecap:round;stroke-linejoin:round;fill:none}
+.h{fill:#eef0f3}
+.j{fill:#5b6470}
+.t{stroke:#ffc928;stroke-width:7;stroke-linecap:round;fill:none}
+.a{stroke:#ffc928;stroke-width:3.5;stroke-linecap:round;stroke-linejoin:round;fill:none}
+.ah{fill:#ffc928}
+.tx{fill:#ffc928;font-size:15px;font-weight:700;font-family:-apple-system,'PingFang TC','Noto Sans TC',sans-serif}
+</style>
+      <line class="f" x1="25" y1="182" x2="300" y2="182"/>
+      <line class="f" x1="120" y1="156" x2="120" y2="182"/>
+      <line class="f" x1="236" y1="140" x2="236" y2="182"/>
+      <line class="m" x1="90" y1="152" x2="150" y2="152"/>
+      <line class="m" x1="160" y1="86" x2="222" y2="128"/>
+      <circle cx="226" cy="128" r="6" class="j"/>
+      <line class="f" x1="226" y1="128" x2="238" y2="78"/>
+      <circle class="h" cx="118" cy="50" r="13"/>
+      <polyline class="p" points="122,68 118,144"/>
+      <polyline class="p" points="118,144 166,150 168,180"/>
+      <line class="t" x1="128" y1="76" x2="214" y2="118"/>
+      <polyline class="p" points="214,118 232,74"/>
+      <line class="p" x1="226" y1="70" x2="242" y2="76"/>
+      <path class="a" d="M262 128 Q284 100 266 66"/>
+      <polygon class="ah" points="262,58 260,73 272,68"/>
+      <text class="tx" x="246" y="44">往上彎</text>
+    </svg>

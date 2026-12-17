@@ -6,13 +6,14 @@
 - 網址：https://kencode16.github.io/fitness-log/
 - 原始碼：https://github.com/kencode16/fitness-log（公開；裡面只有程式，沒有任何個人紀錄或照片）
 
-## 功能（v1.2.0）
+## 功能（v1.3.0）
 
 - 新增紀錄：拍照或從相簿選，一筆最多 4 張（例如一張拍器材名稱、一張拍配重片插銷）
 - AI 辨識照片：自動填器材、部位、重量（kg／lb），並說明它怎麼判斷；結果一定要自己確認再存
 - 手動填寫：部位、器材（內建清單＋自己新增）、重量、組數、日期時間、備註
 - 先點部位，器材選單就只列那個部位的器材；點「全部」列回全部（v1.1.0）
 - 內建 127 台器材：HOIST、Matrix、Hammer Strength 三個品牌＋通用名稱，名稱寫成「中文（品牌 機台英文名）」，選單按品牌分組（v1.2.0）
+- 選了器材會顯示「怎麼操作」：示意圖（原創線條圖，30 種動作）、4 點操作要點、YouTube 搜尋連結；常用的 5 台可以直接在 App 裡播廠商官方教學影片（要網路）（v1.3.0）
 - 清單依日期排列；選器材時會顯示「上次同器材的重量和組數」
 - 修改、刪除（刪除前會確認）
 - 備份匯出／匯入（一個 JSON 檔，含照片；不含 API 金鑰）
@@ -47,14 +48,16 @@
 ### 檔案結構
 
 ```
-index.html              畫面骨架（含 CSP 安全設定：只能連自己和 api.anthropic.com）
+index.html              畫面骨架（含 CSP 安全設定：只能連自己和 api.anthropic.com；影片框只能嵌 youtube-nocookie.com）
 css/style.css           樣式（手機優先、深色）
 js/app.js               畫面流程（清單、新增／修改、單筆內容、設定）
 js/db.js                手機本機資料庫（IndexedDB），寫入都用單一交易
 js/ai.js                AI 辨識（Claude API）：提示詞、回傳格式、錯誤訊息
 js/image.js             照片縮圖、轉檔
 js/backup.js            備份匯出／匯入與檢查
-js/equipment.js         內建器材清單、部位
+js/equipment.js         內建器材清單、部位、每台的動作類型
+js/guides.js            操作說明：動作類型→示意圖、操作要點；常用器材的教學影片
+illus/                  器材示意圖（SVG，Claude 畫的原創線條圖，一種動作一張）
 sw.js                   離線快取（Service Worker）
 manifest.webmanifest    加入主畫面的設定
 icons/                  App 圖示（tools/make_icons.py 產生）
@@ -71,6 +74,8 @@ tests/                  自動測試（假的 AI 伺服器＋headless Chrome）
 python3 -I tests/make_fixtures.py   # 第一次：產生假照片
 python3 -I tests/e2e_check.py       # 跑整套（約 1 分鐘），全部 ✓ 才算過
 ```
+
+看示意圖：`python3 -I tests/illus_sheet.py --port 9471 --out tests/output/illus.png [動作名稱…]`（不給名稱＝全部排成一張圖）。
 
 手動看畫面：`python3 -I tests/mock_server.py 9431`，瀏覽器開 `http://127.0.0.1:9431/index.html?devapi=/mock-api`（AI 會打到假伺服器，不花錢）。控制假 AI 的回答見 `tests/mock_server.py` 開頭說明。
 

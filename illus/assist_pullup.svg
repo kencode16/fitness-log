@@ -1,0 +1,28 @@
+<!-- 健身紀錄 器材示意圖（原創線條圖，Claude 繪製） -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 200" width="320" height="200" aria-label="輔助引體向上機示意圖：膝蓋跪在輔助墊上，握住上方握把把身體往上拉">
+<style>
+.m{stroke:#5b6470;stroke-width:9;stroke-linecap:round;fill:none}
+.f{stroke:#3a414b;stroke-width:4;stroke-linecap:round;fill:none}
+.p{stroke:#eef0f3;stroke-width:7;stroke-linecap:round;stroke-linejoin:round;fill:none}
+.h{fill:#eef0f3}
+.j{fill:#5b6470}
+.t{stroke:#ffc928;stroke-width:7;stroke-linecap:round;fill:none}
+.a{stroke:#ffc928;stroke-width:3.5;stroke-linecap:round;stroke-linejoin:round;fill:none}
+.ah{fill:#ffc928}
+.tx{fill:#ffc928;font-size:15px;font-weight:700;font-family:-apple-system,'PingFang TC','Noto Sans TC',sans-serif}
+</style>
+      <line class="f" x1="25" y1="182" x2="300" y2="182"/>
+      <line class="f" x1="232" y1="16" x2="232" y2="182"/>
+      <line class="f" x1="192" y1="16" x2="232" y2="16"/>
+      <line class="f" x1="164" y1="170" x2="232" y2="144"/>
+      <circle cx="232" cy="144" r="6" class="j"/>
+      <line class="m" x1="146" y1="16" x2="192" y2="16"/>
+      <line class="m" x1="104" y1="170" x2="164" y2="170"/>
+      <circle class="h" cx="149" cy="42" r="13"/>
+      <line class="t" x1="152" y1="124" x2="150" y2="64"/>
+      <polyline class="p" points="152,124 154,160 108,162"/>
+      <polyline class="p" points="150,64 180,48 170,18"/>
+      <path class="a" d="M108 116 L108 66"/>
+      <polygon class="ah" points="108,56 101,69 115,69"/>
+      <text class="tx" x="40" y="96">往上拉</text>
+    </svg>

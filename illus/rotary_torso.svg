@@ -1,0 +1,29 @@
+<!-- 健身紀錄 器材示意圖（原創線條圖，Claude 繪製） -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 200" width="320" height="200" aria-label="轉體機示意圖（正面）：坐著抱住胸前握把，上身左右轉">
+<style>
+.m{stroke:#5b6470;stroke-width:9;stroke-linecap:round;fill:none}
+.f{stroke:#3a414b;stroke-width:4;stroke-linecap:round;fill:none}
+.p{stroke:#eef0f3;stroke-width:7;stroke-linecap:round;stroke-linejoin:round;fill:none}
+.h{fill:#eef0f3}
+.j{fill:#5b6470}
+.t{stroke:#ffc928;stroke-width:7;stroke-linecap:round;fill:none}
+.a{stroke:#ffc928;stroke-width:3.5;stroke-linecap:round;stroke-linejoin:round;fill:none}
+.ah{fill:#ffc928}
+.tx{fill:#ffc928;font-size:15px;font-weight:700;font-family:-apple-system,'PingFang TC','Noto Sans TC',sans-serif}
+</style>
+      <line class="f" x1="25" y1="182" x2="300" y2="182"/>
+      <line class="f" x1="160" y1="140" x2="160" y2="182"/>
+      <line class="m" x1="126" y1="136" x2="194" y2="136"/>
+      <line class="m" x1="140" y1="96" x2="180" y2="96"/>
+      <circle class="h" cx="160" cy="36" r="13"/>
+      <polyline class="p" points="160,60 136,66 128,92 152,96"/>
+      <polyline class="p" points="160,60 184,66 192,92 168,96"/>
+      <line class="t" x1="160" y1="56" x2="160" y2="130"/>
+      <polyline class="p" points="148,132 172,132"/>
+      <polyline class="p" points="148,132 138,146 136,176"/>
+      <polyline class="p" points="172,132 182,146 184,176"/>
+      <path class="a" d="M115 113 A48 14 0 0 0 205 113"/>
+      <polygon class="ah" points="211,108 206,120 198,110"/>
+      <polygon class="ah" points="109,108 122,110 114,120"/>
+      <text class="tx" x="218" y="72">左右轉</text>
+    </svg>

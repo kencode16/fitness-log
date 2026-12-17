@@ -1,0 +1,36 @@
+<!-- 健身紀錄 器材示意圖（原創線條圖，Claude 繪製） -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 200" width="320" height="200" aria-label="髖內收機示意圖（正面）：坐著，膝蓋內側頂住墊子，雙腿往內夾">
+<style>
+.m{stroke:#5b6470;stroke-width:9;stroke-linecap:round;fill:none}
+.f{stroke:#3a414b;stroke-width:4;stroke-linecap:round;fill:none}
+.p{stroke:#eef0f3;stroke-width:7;stroke-linecap:round;stroke-linejoin:round;fill:none}
+.h{fill:#eef0f3}
+.j{fill:#5b6470}
+.t{stroke:#ffc928;stroke-width:7;stroke-linecap:round;fill:none}
+.a{stroke:#ffc928;stroke-width:3.5;stroke-linecap:round;stroke-linejoin:round;fill:none}
+.ah{fill:#ffc928}
+.tx{fill:#ffc928;font-size:15px;font-weight:700;font-family:-apple-system,'PingFang TC','Noto Sans TC',sans-serif}
+</style>
+      <line class="f" x1="25" y1="182" x2="300" y2="182"/>
+      <line class="f" x1="160" y1="132" x2="160" y2="182"/>
+      <line class="m" x1="124" y1="128" x2="196" y2="128"/>
+      <line class="m" x1="108" y1="132" x2="108" y2="152"/>
+      <line class="m" x1="212" y1="132" x2="212" y2="152"/>
+      <line class="m" x1="78" y1="174" x2="98" y2="174"/>
+      <line class="m" x1="222" y1="174" x2="242" y2="174"/>
+      <circle class="h" cx="160" cy="40" r="13"/>
+      <polyline class="p" points="160,56 160,118"/>
+      <polyline class="p" points="138,66 182,66"/>
+      <polyline class="p" points="138,66 128,94 124,118"/>
+      <polyline class="p" points="182,66 192,94 196,118"/>
+      <polyline class="p" points="146,121 174,121"/>
+      <line class="t" x1="146" y1="122" x2="98" y2="118"/>
+      <line class="t" x1="174" y1="122" x2="222" y2="118"/>
+      <polyline class="p" points="98,118 90,166"/>
+      <polyline class="p" points="222,118 230,166"/>
+      <path class="a" d="M120 146 L140 146"/>
+      <polygon class="ah" points="148,146 136,152 136,140"/>
+      <path class="a" d="M200 146 L180 146"/>
+      <polygon class="ah" points="172,146 184,140 184,152"/>
+      <text class="tx" x="234" y="60">往內夾</text>
+    </svg>

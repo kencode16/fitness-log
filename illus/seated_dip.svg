@@ -1,0 +1,30 @@
+<!-- 健身紀錄 器材示意圖（原創線條圖，Claude 繪製） -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 200" width="320" height="200" aria-label="坐姿撐體機示意圖：坐著背貼靠墊，雙手握住身體兩側的握把往下推">
+<style>
+.m{stroke:#5b6470;stroke-width:9;stroke-linecap:round;fill:none}
+.f{stroke:#3a414b;stroke-width:4;stroke-linecap:round;fill:none}
+.p{stroke:#eef0f3;stroke-width:7;stroke-linecap:round;stroke-linejoin:round;fill:none}
+.h{fill:#eef0f3}
+.j{fill:#5b6470}
+.t{stroke:#ffc928;stroke-width:7;stroke-linecap:round;fill:none}
+.a{stroke:#ffc928;stroke-width:3.5;stroke-linecap:round;stroke-linejoin:round;fill:none}
+.ah{fill:#ffc928}
+.tx{fill:#ffc928;font-size:15px;font-weight:700;font-family:-apple-system,'PingFang TC','Noto Sans TC',sans-serif}
+</style>
+      <line class="f" x1="25" y1="182" x2="300" y2="182"/>
+      <line class="f" x1="110" y1="148" x2="110" y2="182"/>
+      <line class="f" x1="186" y1="116" x2="186" y2="182"/>
+      <line class="m" x1="80" y1="144" x2="140" y2="144"/>
+      <line class="m" x1="76" y1="62" x2="77" y2="138"/>
+      <circle cx="186" cy="116" r="5" class="j"/>
+      <line class="f" x1="186" y1="116" x2="124" y2="116"/>
+      <line class="m" x1="124" y1="104" x2="124" y2="126"/>
+      <circle class="h" cx="102" cy="44" r="13"/>
+      <polyline class="p" points="101,64 99,138"/>
+      <polyline class="p" points="99,138 152,138 156,180"/>
+      <line class="t" x1="101" y1="72" x2="88" y2="106"/>
+      <polyline class="p" points="88,106 122,116"/>
+      <path class="a" d="M152 66 L152 97"/>
+      <polygon class="ah" points="152,106 145,92 159,92"/>
+      <text class="tx" x="164" y="84">往下推</text>
+    </svg>
