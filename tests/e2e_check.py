@@ -60,6 +60,12 @@ def http(method, path, obj=None):
 
 
 def start_server():
+    # 埠上已經有別的伺服器（例如手動開的預覽）時，測試會默默連到它、計數對不上，先擋下來
+    try:
+        urllib.request.urlopen(BASE + "/index.html", timeout=1).read()
+        raise SystemExit(f"埠 {PORT} 已經有別的伺服器在跑，換 --port 試試")
+    except urllib.error.URLError:
+        pass
     p = subprocess.Popen([sys.executable, "-I", os.path.join(HERE, "mock_server.py"), str(PORT)],
                          stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     for _ in range(100):

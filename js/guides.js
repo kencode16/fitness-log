@@ -316,11 +316,12 @@ export const MOTIONS = {
  * 常用器材挑好的教學影片（使用者 12-17 指定：照片裡那 5 台）。key 是器材名稱（js/equipment.js 的 name）。
  * 影片放在 YouTube，點了才載入（用 youtube-nocookie.com），沒點就不會連到 Google。
  */
-// 12-17 挑的都是廠商官方 YouTube 頻道的影片，用 YouTube oEmbed 確認過存在、允許嵌入（標題、頻道照 oEmbed 原文）。
-// 影片內容 Claude 沒有看過；Matrix 健身房用的是哪個系列不確定（二頭、腹部用 Ultra，髖內收官方英文只有 Aura）。
+// 12-17 用 YouTube oEmbed 確認過存在、允許嵌入（標題、頻道照 oEmbed 原文）。影片內容 Claude 沒有看過。
+// HOIST 兩台：使用者選用個人教練 Darryl Mayo 的「How To Use It」教學影片（非官方；官方的是產品影片 Utd1AwuAT8s、0qEfszqNjCI）。
+// Matrix 三台：廠商官方「Setup & Movements」；健身房是哪個系列不確定（二頭、腹部用 Ultra，髖內收官方英文只有 Aura）。
 export const VIDEOS = {
-  '腿推機（HOIST Leg Press）': { id: 'Utd1AwuAT8s', title: 'HOIST Fitness RS-1403 Leg Press', channel: 'HOIST Fitness 官方' },
-  '臀部訓練機（HOIST Glute Master）': { id: '0qEfszqNjCI', title: 'HOIST Fitness RS-1412 Glute Master®', channel: 'HOIST Fitness 官方' },
+  '腿推機（HOIST Leg Press）': { id: '7IdK1aTEHLA', title: 'Hoist Roc It Leg Press (How To Use It)', channel: 'Darryl Mayo，非官方' },
+  '臀部訓練機（HOIST Glute Master）': { id: '4nLXDogESf0', title: 'Hoist Roc It Glute Master (How To Use It)', channel: 'Darryl Mayo，非官方' },
   '二頭彎舉訓練機（Matrix Biceps Curl）': { id: 'h4I1-rrnBDs', title: 'Ultra Series | Biceps Curl | Setup & Movements', channel: 'Matrix Fitness 官方' },
   '髖內收訓練機（Matrix Hip Adductor）': { id: 'xUA4tNze-B0', title: 'Aura Series | Hip Adductor | Setup & Movements', channel: 'Matrix Fitness 官方' },
   '腹部訓練機（Matrix Abdominal Crunch）': { id: 'zhi_dzfDLl4', title: 'Ultra Series | Abdominal Crunch | Setup & Movements', channel: 'Matrix Fitness 官方' },
