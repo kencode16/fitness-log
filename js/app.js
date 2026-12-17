@@ -2,12 +2,12 @@
 // 安全：所有使用者輸入和 AI 回傳的文字一律用 textContent 放進畫面，不用 innerHTML。
 
 import * as db from './db.js';
-import { BODY_PARTS, allEquipment, findEquipment, normalizeBodyPart } from './equipment.js';
+import { BODY_PARTS, BRANDS, allEquipment, findEquipment, findByOldName, sameMachineNames, normalizeBodyPart } from './equipment.js';
 import { preparePhoto, bufferToUrl, bufferToBase64 } from './image.js';
 import { recognize, describeError, needsKeyFix, checkKey, AI_MODEL } from './ai.js';
 import { buildBackupFile, importBackupFile } from './backup.js';
 
-export const APP_VERSION = '1.1.0'; // 改版時 sw.js 的 VERSION 也要一起改
+export const APP_VERSION = '1.2.0'; // 改版時 sw.js 的 VERSION 也要一起改
 const MAX_PHOTOS = 4;
 const NEW_EQUIP = '__new__';
 
@@ -206,9 +206,17 @@ function equipmentList() {
   return allEquipment(state.custom);
 }
 
+// 選單裡同一個部位再按品牌分組，順序照這個
+const GROUP_ORDER = [...BRANDS, '通用', '我新增的', '這筆紀錄的器材'];
+
+function groupOf(e) {
+  return e.group || e.brand || (e.custom ? '我新增的' : '通用');
+}
+
 /**
- * 重畫器材選單。有選部位就只列那個部位的器材；選「全部」（部位＝''）列全部。
- * 已選的器材就算不屬於這個部位（例如 AI 判斷的部位跟清單分類不同）也留在選單裡，不會被藏掉。
+ * 重畫器材選單。有選部位就只列那個部位的器材；選「全部」（部位＝''）列全部。同一個部位再按品牌分組。
+ * 已選的器材就算不屬於這個部位（例如 AI 判斷的部位跟清單分類不同）也留在選單裡，不會被藏掉；
+ * 清單裡沒有的名稱（例如舊紀錄用的舊名稱）放在「這筆紀錄的器材」。
  */
 function fillEquipmentSelect(selected) {
   const sel = $('f-equipment');
@@ -216,16 +224,19 @@ function fillEquipmentSelect(selected) {
   sel.replaceChildren(new Option(filter ? `請選擇器材（${filter}）…` : '請選擇器材…', ''));
   const list = equipmentList();
   if (selected && selected !== NEW_EQUIP && !findEquipment(list, selected)) {
-    list.push({ name: selected, bodyPart: filter || '其他' });
+    list.push({ name: selected, bodyPart: filter || findByOldName(selected)?.bodyPart || '其他', group: '這筆紀錄的器材' });
   }
   const shown = filter ? list.filter((e) => e.bodyPart === filter || e.name === selected) : list;
   for (const part of BODY_PARTS) {
     const items = shown.filter((e) => e.bodyPart === part);
-    if (!items.length) continue;
-    const og = document.createElement('optgroup');
-    og.label = part;
-    for (const e of items) og.append(new Option(e.name, e.name));
-    sel.append(og);
+    for (const group of GROUP_ORDER) {
+      const inGroup = items.filter((e) => groupOf(e) === group);
+      if (!inGroup.length) continue;
+      const og = document.createElement('optgroup');
+      og.label = `${part}・${group}`;
+      for (const e of inGroup) og.append(new Option(e.name, e.name));
+      sel.append(og);
+    }
   }
   sel.append(new Option('＋ 新增器材…', NEW_EQUIP));
   sel.value = selected && selected !== NEW_EQUIP ? selected : '';
@@ -395,8 +406,10 @@ function removePhoto(i) {
 function updateLastTime() {
   const name = $('f-equipment').value;
   const box = $('last-time');
-  const prev = name && name !== NEW_EQUIP
-    ? state.records.find((r) => r.equipment === name && r.id !== state.edit?.id)
+  // 改過名的器材，舊名稱的紀錄也算同一台
+  const names = name && name !== NEW_EQUIP ? sameMachineNames(name) : [];
+  const prev = names.length
+    ? state.records.find((r) => names.includes(r.equipment) && r.id !== state.edit?.id)
     : null;
   if (!prev) {
     box.hidden = true;
@@ -430,7 +443,8 @@ async function save() {
   }
   const date = $('f-date').value;
   if (!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/.test(date)) return showErr('請填日期時間。');
-  const bodyPart = currentBodyPart() || findEquipment(equipmentList(), equipment)?.bodyPart || '其他';
+  const bodyPart = currentBodyPart() || findEquipment(equipmentList(), equipment)?.bodyPart
+    || findByOldName(equipment)?.bodyPart || '其他';
 
   const now = Date.now();
   const record = {
@@ -461,8 +475,8 @@ async function save() {
       : '這筆沒有存進去，請再試一次。');
   }
   $('btn-save').disabled = false;
-  // AI 或手動輸入的新器材，存檔成功後才加進「我的器材」
-  if (!findEquipment(allEquipment(state.custom), equipment)) {
+  // AI 或手動輸入的新器材，存檔成功後才加進「我的器材」（內建器材改名前的舊名稱不算新器材）
+  if (!findEquipment(allEquipment(state.custom), equipment) && !findByOldName(equipment)) {
     try { await addCustomEquipment(equipment, bodyPart); } catch { /* 器材清單沒加到不影響紀錄 */ }
   }
   cancelAI();

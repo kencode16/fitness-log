@@ -2,7 +2,7 @@
 // 改版時把 VERSION 改掉（要跟 js/app.js 的 APP_VERSION 一樣），手機打開 App 會出現「有新版本」。
 // 只處理這個 App 自己的檔案；送到 api.anthropic.com 的 AI 請求不經過這裡的快取。
 
-const VERSION = '1.1.0';
+const VERSION = '1.2.0';
 const CACHE = `fitness-log-${VERSION}`;
 const ASSETS = [
   './',

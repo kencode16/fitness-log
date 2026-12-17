@@ -76,14 +76,20 @@ def control(mode, reply=None):
     http("POST", "/mock-api/control", {"mode": mode, **({"reply": reply} if reply is not None else {})})
 
 
-AI_OK = {"equipment": "腿推機", "equipment_in_list": True, "body_part": "腿", "weight_found": True, "weight": 64,
+LEG = "腿推機（HOIST Leg Press）"  # 內建的 HOIST 腿推機（v1.2.0 前叫「腿推機」）
+AI_OK = {"equipment": LEG, "equipment_in_list": True, "body_part": "腿", "weight_found": True, "weight": 64,
          "unit": "kg", "how_read": "插銷插在標示 140 LBS / 64 KGS 的那片", "confidence": "中"}
 # AI 說是「臀」，但這台器材在清單裡歸「腿」：選單要只列臀、卻不能把它藏掉
 AI_MISMATCH = {"equipment": "髖外展訓練機", "equipment_in_list": True, "body_part": "臀", "weight_found": True, "weight": 40,
                "unit": "kg", "how_read": "插銷在 40 KGS 那片", "confidence": "中"}
 # 內建器材清單（從 js/equipment.js 讀，清單改了測試不用跟著改數字）
-PRESET = re.findall(r"\{ name: '([^']+)', bodyPart: '([^']+)' \}",
-                    open(os.path.join(ROOT, "js/equipment.js"), encoding="utf-8").read())
+_eq = json.loads(subprocess.run(
+    ["node", "--no-warnings", "--input-type=module", "-e",
+     "import * as m from './js/equipment.js'; console.log(JSON.stringify(m.PRESET_EQUIPMENT))"],
+    cwd=ROOT, capture_output=True, text=True, check=True).stdout)
+PRESET = [(e["name"], e["bodyPart"]) for e in _eq]
+# AI 回傳改名前的舊名稱（例如舊紀錄、或 AI 照舊習慣回答）
+AI_OLD = {**AI_OK, "equipment": "腿推機", "weight": 50, "how_read": "插銷在 50 KGS 那片"}
 
 
 def part_of(p):
@@ -213,7 +219,7 @@ try:
           and hdr.get("anthropic-dangerous-direct-browser-access") == "true",
           {k: ("(金鑰)" if KEY in v else v) for k, v in hdr.items() if k.startswith(("x-", "anthropic", "authorization"))})
     check("請求：器材清單和偏好單位有送", any("器材清單" in c.get("text", "") and "kg" in c.get("text", "") for c in content if c.get("type") == "text"))
-    check("AI 結果填進表單", val("#f-equipment") == "腿推機" and val("#f-weight") == "64"
+    check("AI 結果填進表單", val("#f-equipment") == LEG and val("#f-weight") == "64"
           and text("#f-bodypart button.on") == "腿" and text("#f-unit button.on") == "kg",
           [val("#f-equipment"), val("#f-weight"), text("#f-bodypart button.on"), text("#f-unit button.on")])
     check("顯示判斷方式和費用估算", "140 LBS" in text("#ai-status-text") and "US$" in text("#ai-status-text"))
@@ -235,7 +241,7 @@ try:
     # ---------- 6. 單筆內容、XSS ----------
     click("#list .item")
     check("單筆內容", wait("document.getElementById('view-detail').hidden === false", 5)
-          and text("#d-equipment") == "腿推機" and text("#d-weight") == "64 kg", [view(), text("#d-equipment"), text("#d-weight")])
+          and text("#d-equipment") == LEG and text("#d-weight") == "64 kg", [view(), text("#d-equipment"), text("#d-weight")])
     check("單筆有 2 張照片", wait("document.querySelectorAll('#d-photos img').length === 2"))
     check("備註當純文字顯示（沒有被當成程式執行）", "<img" in text("#d-note") and js("!document.querySelector('#d-note img') && !window.__xss"))
     check("顯示 AI 當時的判斷", "AI 當時判斷" in text("#d-ai"))
@@ -265,17 +271,21 @@ try:
     check("點「腿」：選單只列腿的器材、還保留「新增器材」", sorted(opts()) == sorted(part_of("腿")) and val("#f-equipment") == ""
           and js("!!document.querySelector('#f-equipment option[value=\"__new__\"]')"), opts())
     pg.shot(os.path.join(OUT, "02b_部位篩選器材.png"))
-    set_val("#f-equipment", "腿推機")
-    check("在「腿」選到腿推機", val("#f-equipment") == "腿推機" and text("#f-bodypart button.on") == "腿")
+    check("選單按品牌分組（腿・HOIST／Matrix／Hammer Strength／通用）",
+          js("[...document.querySelectorAll('#f-equipment optgroup')].map(g=>g.label).join('|')")
+          == "腿・HOIST|腿・Matrix|腿・Hammer Strength|腿・通用",
+          js("[...document.querySelectorAll('#f-equipment optgroup')].map(g=>g.label)"))
+    set_val("#f-equipment", LEG)
+    check("在「腿」選到腿推機", val("#f-equipment") == LEG and text("#f-bodypart button.on") == "腿")
     check("顯示上次同器材的重量", shown("#last-time") and "70 kg × 4 組" in text("#last-time"), text("#last-time"))
     click("#f-bodypart button[data-part='胸']")
     check("改點「胸」：腿推機被清掉、選單只列胸、上次重量提示收起", val("#f-equipment") == ""
           and sorted(opts()) == sorted(part_of("胸")) and not shown("#last-time"), [val("#f-equipment"), opts()])
     click("#f-bodypart button[data-part='']")
     check("點「全部」：選單列回全部器材", sorted(opts()) == sorted(n for n, _ in PRESET), len(opts()))
-    set_val("#f-equipment", "腿推機")
+    set_val("#f-equipment", LEG)
     check("在「全部」直接選器材：部位自動帶「腿」、選單跟著只列腿", text("#f-bodypart button.on") == "腿"
-          and val("#f-equipment") == "腿推機" and sorted(opts()) == sorted(part_of("腿")), [text("#f-bodypart button.on"), opts()])
+          and val("#f-equipment") == LEG and sorted(opts()) == sorted(part_of("腿")), [text("#f-bodypart button.on"), opts()])
     # 新增器材時再點部位：輸入框留著，新器材歸到剛點的部位
     set_val("#f-equipment", "__new__")
     set_val("#f-new-equipment", "臀橋架")
@@ -345,6 +355,29 @@ try:
     click("#btn-cancel")
     confirm_ok()
     check("取消新增（有改過要先確認）回到清單", wait("document.getElementById('view-list').hidden === false", 5))
+    click("#btn-new")
+    pg.set_files("#in-album", [os.path.join(FIX, "stack.jpg")])
+    wait("document.querySelectorAll('#photo-strip .thumb').length === 1")
+    control("ok", AI_OLD)
+    click("#btn-ai")
+    wait("document.getElementById('ai-status').classList.contains('ok') && document.getElementById('f-weight').value === '50'", 30)
+    check("舊名稱：選單裡留著、放在「這筆紀錄的器材」", val("#f-equipment") == "腿推機"
+          and js("document.querySelector('#f-equipment option[value=\"腿推機\"]').parentElement.label") == "腿・這筆紀錄的器材",
+          [val("#f-equipment"), js("document.querySelector('#f-equipment option:checked')?.parentElement?.label")])
+    check("舊名稱：上次重量接得上新名稱的紀錄", shown("#last-time") and "70 kg × 4 組" in text("#last-time"), text("#last-time"))
+    set_val("#f-date", "2030-01-01T10:00")  # 讓這筆排在最新，下面才看得出「上次」有接到它
+    click("#btn-save")
+    check("舊名稱紀錄存好（4 筆）", wait("document.querySelectorAll('#list .item').length === 4"))
+    click("#btn-settings")
+    check("舊名稱沒有被當成新器材加進「我新增的器材」", "腿推機" not in text("#s-custom-equip"), text("#s-custom-equip"))
+    click("#btn-back")
+    click("#btn-new")
+    click("#f-bodypart button[data-part='腿']")
+    set_val("#f-equipment", LEG)
+    check("新名稱：上次重量接得上舊名稱的紀錄", "50 kg" in text("#last-time"), text("#last-time"))
+    click("#btn-cancel")
+    confirm_ok()
+    wait("document.getElementById('view-list').hidden === false", 5)
 
     # ---------- 11. 刪除 ----------
     js("[...document.querySelectorAll('#list .item')].find(e=>e.textContent.includes('胸推機')).click()")
@@ -355,7 +388,7 @@ try:
     check("按取消不刪", view() == "view-detail")
     click("#btn-delete")
     confirm_ok()
-    check("刪除後剩 2 筆", wait("document.querySelectorAll('#list .item').length === 2") and "胸推機" not in text("#list"))
+    check("刪除後剩 3 筆", wait("document.querySelectorAll('#list .item').length === 3") and "胸推機" not in text("#list"))
 
     # ---------- 12. 匯出備份 ----------
     click("#btn-settings")
@@ -372,8 +405,8 @@ try:
     if backup_path:
         raw = open(backup_path, encoding="utf-8").read()
         data = json.loads(raw)
-        # 腿推機修改時刪了 1 張（剩 1）＋臀部外展機 1 張；胸推機已刪 → 2 筆、2 張
-        check("備份檔：2 筆紀錄、2 張照片", data.get("format") == "fitness-log-backup" and len(data["records"]) == 2 and len(data["photos"]) == 2,
+        # 腿推機修改時刪了 1 張（剩 1）＋臀部外展機 1 張＋舊名稱腿推機 1 張；胸推機已刪 → 3 筆、3 張
+        check("備份檔：3 筆紀錄、3 張照片", data.get("format") == "fitness-log-backup" and len(data["records"]) == 3 and len(data["photos"]) == 3,
               [len(data.get("records", [])), len(data.get("photos", []))])
         check("備份檔裡沒有 API 金鑰", KEY not in raw and "apiKey" not in raw)
         check("備份檔有自訂器材", "臀部外展機" in json.dumps(data["settings"], ensure_ascii=False))
@@ -395,8 +428,8 @@ try:
         check("匯入後自訂器材回來", "臀部外展機" in text("#s-custom-equip"))
         check("匯入不會帶回金鑰（要重新輸入）", "還沒設定" in text("#key-status"))
         click("#btn-back")
-        check("匯入後清單 2 筆、縮圖有載入", wait("document.querySelectorAll('#list .item').length === 2")
-              and wait("document.querySelectorAll('#list .item .pic img').length === 2"))
+        check("匯入後清單 3 筆、縮圖有載入", wait("document.querySelectorAll('#list .item').length === 3")
+              and wait("document.querySelectorAll('#list .item .pic img').length === 3"))
 
     errors_online = [e for e in pg.errors if "/mock-api/" not in e and "status of 401" not in e]
     check("過程中沒有其他錯誤（含 CSP 阻擋）", not errors_online, errors_online[:5])
@@ -413,7 +446,7 @@ try:
     server.wait(5)
     pg.open(URL)
     check("伺服器關掉後仍能開啟 App", wait("window.__fitnessReady === true", 30))
-    check("離線時資料照常顯示", items() == 2)
+    check("離線時資料照常顯示", items() == 3)
 finally:
     pg.close()
     try:
