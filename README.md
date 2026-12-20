@@ -91,7 +91,7 @@ python3 -I tests/e2e_check.py
 
 1. 改 `js/app.js` 的 `APP_VERSION` 和 `sw.js` 的 `VERSION`（兩個要一樣；測試會檢查）。
 2. 跑 `python3 -I tests/e2e_check.py` 全過。
-3. commit、打標籤（例如 `git tag v1.1.0`），**問過使用者後**再 `git push origin main --tags`。
+3. commit、打標籤（例如 `git tag -a release-v1.4.0-2026-12-20`，命名照全域規則「版本更新命名規則」），**問過使用者後**再 `git push origin main --tags`。
 4. GitHub Pages 約 1～2 分鐘更新；手機打開 App 會出現「有新版本」→「更新」。
 5. 舊版：用 git 標籤保留，另外在本機留一份備份資料夾（`../健身工具_備份/<版本>`）。
 
