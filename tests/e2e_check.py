@@ -97,9 +97,16 @@ PRESET = [(e["name"], e["bodyPart"]) for e in _eq]
 # 器材操作說明（js/guides.js）：動作類型→示意圖＋要點；常用器材挑好的影片
 _gd = json.loads(subprocess.run(
     ["node", "--no-warnings", "--input-type=module", "-e",
-     "import * as g from './js/guides.js'; console.log(JSON.stringify({motions: g.MOTIONS, videos: g.VIDEOS}))"],
+     "import * as g from './js/guides.js'; console.log(JSON.stringify({motions: g.MOTIONS, videos: g.VIDEOS,"
+     " sources: g.SOURCES, general: g.GENERAL_SOURCES, orgs: g.ORGS}))"],
     cwd=ROOT, capture_output=True, text=True, check=True).stdout)
 MOTIONS, VIDEOS = _gd["motions"], _gd["videos"]
+SOURCES, GENERAL_SOURCES, ORGS = _gd["sources"], _gd["general"], _gd["orgs"]
+ANIM = sorted(m for m, v in MOTIONS.items() if v.get("anim"))  # 有動畫＋常見錯誤的動作
+BY_MOTION = {}  # 動作 → 用這個動作的第一台內建器材
+for _e in _eq:
+    if _e.get("motion"):
+        BY_MOTION.setdefault(_e["motion"], _e["name"])
 # AI 回傳改名前的舊名稱（例如舊紀錄、或 AI 照舊習慣回答）
 AI_OLD = {**AI_OK, "equipment": "腿推機", "weight": 50, "how_read": "插銷在 50 KGS 那片"}
 
@@ -145,6 +152,42 @@ for m in sorted(svgs):
             or 'viewBox="0 0 320 200"' not in src or "<svg xmlns=\"http://www.w3.org/2000/svg\"" not in src):
         unsafe.append(m)
 check("示意圖都是純線條（沒有程式、外部連結）、尺寸一致", not unsafe, unsafe)
+# 動畫示意圖＋常見錯誤（v1.4.0）：每種有動畫的動作都有正確動畫和錯誤示範（找不到來源的那個沒有），都進離線快取、都是純線條
+anim_dir = os.path.join(ROOT, "illus", "anim")
+want_anim = sorted([f"{m}.svg" for m in ANIM] + [f"{m}-{i + 1}.svg" for m in ANIM
+                    for i, x in enumerate(MOTIONS[m]["mistakes"]) if x.get("anim")])
+have_anim = sorted(f for f in os.listdir(anim_dir) if f.endswith(".svg")) if os.path.isdir(anim_dir) else []
+check("動畫示意圖：正確動畫和錯誤示範的檔案剛好齊全", bool(ANIM) and want_anim == have_anim,
+      [sorted(set(want_anim) - set(have_anim)), sorted(set(have_anim) - set(want_anim))])
+not_cached_anim = [f"illus/anim/{f}" for f in have_anim if f"illus/anim/{f}" not in assets]
+check("動畫示意圖都在離線快取清單裡", not not_cached_anim, not_cached_anim)
+bad_anim = []
+for f in have_anim:
+    src = open(os.path.join(anim_dir, f), encoding="utf-8").read()
+    names_ = set(re.findall(r'attributeName="([^"]+)"', src))
+    if (re.search(r"<script|href\s*=|\son\w+\s*=|url\(|<foreignObject|<image|@import|<style|\sstyle\s*=|\sclass\s*=", src, re.I)
+            or 'viewBox="0 0 320 200"' not in src or "<svg xmlns=\"http://www.w3.org/2000/svg\"" not in src
+            or "<animate " not in src or not re.search(r'data-still="[\d.]+"', src)
+            or not names_ <= {"points", "cx", "cy", "r", "x", "y", "opacity"}):
+        bad_anim.append(f)
+check("動畫示意圖都是純線條＋動畫（沒有程式、連結、內嵌樣式），有暫停時要停的那一格", not bad_anim, bad_anim)
+bad_mk = []
+for m in ANIM:
+    mk = MOTIONS[m].get("mistakes", [])
+    if len(mk) != 2:
+        bad_mk.append([m, "不是 2 個"])
+    for x in mk:
+        b = x.get("basis")
+        if not x.get("what") or not x.get("why") or b not in ("source", "general", "none"):
+            bad_mk.append([m, x.get("what"), "缺欄位"])
+        if b == "source" and (not x.get("src") or any(i not in SOURCES for i in x["src"])):
+            bad_mk.append([m, x.get("what"), "出處代號查不到"])
+        if b == "none" and x.get("anim"):
+            bad_mk.append([m, x.get("what"), "找不到來源卻有錯誤動畫"])
+check("常見錯誤：每種 2 個（受傷、效果），出處查得到、找不到來源的不畫動畫", not bad_mk, bad_mk)
+bad_src = [k for k, v in SOURCES.items() if v.get("org") not in ORGS or not v.get("title")
+           or not re.match(r"https://(www\.acefitness\.org|www\.nsca\.com|doi\.org|digitalcommons\.sacredheart\.edu)/", v.get("url", ""))]
+check("出處：機構是 ACE／NSCA／ACSM、網址是這幾個機構的網站", not bad_src and all(g in SOURCES for g in GENERAL_SOURCES), bad_src)
 names = {n for n, _ in PRESET}
 bad_vid = [k for k, v in VIDEOS.items() if k not in names or not re.fullmatch(r"[\w-]{11}", v.get("id", ""))
            or not v.get("title") or not v.get("channel")]
@@ -322,12 +365,89 @@ try:
     pg.cmd("Emulation.setEmulatedMedia", features=[{"name": "prefers-reduced-motion", "value": "reduce"}])
     check("手機開「減少動態效果」時不閃", js("getComputedStyle(document.getElementById('last-time')).animationName") == "none")
     pg.cmd("Emulation.setEmulatedMedia", features=[])
-    check("選器材後顯示操作說明：示意圖、4 點要點、註明以機台為準", wait(
-        "(()=>{const i=document.getElementById('guide-img'); return !document.getElementById('guide').hidden"
-        " && !i.hidden && i.complete && i.naturalWidth>0 && i.getAttribute('src')==='illus/leg_press.svg'})()", 5)
+    js("window.__csp=[]; document.addEventListener('securitypolicyviolation', e => window.__csp.push(e.violatedDirective+' '+e.blockedURI)); 1")
+    check("選器材後顯示操作說明：動畫示意圖、4 點要點、註明以機台為準", wait(
+        "!document.getElementById('guide').hidden && !!document.querySelector('#guide-stage svg animate')", 5)
+          and not shown("#guide-img") and shown("#guide-stage svg")
           and text("#guide-title") == "腿推" and js("document.querySelectorAll('#guide-tips li').length") == 4
-          and shown("#guide-note") and js("document.getElementById('guide-img').alt").startswith("腿推機示意圖"),
-          [text("#guide-title"), js("document.getElementById('guide-img').getAttribute('src')")])
+          and shown("#guide-note") and js("document.getElementById('guide-stage').getAttribute('aria-label')").startswith("腿推機示意圖")
+          and "動畫" in js("document.getElementById('guide-stage').getAttribute('aria-label')"),
+          [text("#guide-title"), js("document.getElementById('guide-stage').innerHTML.slice(0,80)")])
+    t0 = js("document.querySelector('#guide-stage svg').getCurrentTime()")
+    pg.pump(0.6)
+    t1 = js("document.querySelector('#guide-stage svg').getCurrentTime()")
+    check("動畫會動（一直循環播）", not js("document.querySelector('#guide-stage svg').animationsPaused()") and t1 > t0, [t0, t1])
+    check("放進畫面的動畫沒有程式、連結、內嵌樣式", js(
+        "(()=>{const s=document.getElementById('guide-anim'); return !s.querySelector('svg script, svg foreignObject, svg image, svg style, svg a')"
+        " && ![...s.querySelectorAll('svg, svg *')].some(n=>[...n.attributes].some(a=>/^on|href$|^style$|^class$/i.test(a.name)))})()"))
+    js("document.getElementById('guide').scrollIntoView({block:'start'})")
+    pg.shot(os.path.join(OUT, "02c_操作說明_動畫.png"))
+    click("#btn-guide-pause")
+    ta = js("document.querySelector('#guide-stage svg').getCurrentTime()")
+    pg.pump(0.5)
+    tb = js("document.querySelector('#guide-stage svg').getCurrentTime()")
+    check("按「暫停」：動畫停在當下那一格、按鈕變「▶ 播放」", js("document.querySelector('#guide-stage svg').animationsPaused()")
+          and abs(tb - ta) < 0.01 and text("#btn-guide-pause") == "▶ 播放", [ta, tb, text("#btn-guide-pause")])
+    click("#btn-guide-pause")
+    check("再按「播放」：繼續動", not js("document.querySelector('#guide-stage svg').animationsPaused()")
+          and text("#btn-guide-pause") == "⏸ 暫停")
+    click("#btn-guide-mistakes")
+    mk = js("(()=>[...document.querySelectorAll('#guide-mistakes .mistake')].map(s=>({head:s.querySelector('.mk-head').textContent,"
+            "what:s.querySelector('.mk-what').textContent, svg:!!s.querySelector('.mk-stage svg animate'),"
+            "src:(s.querySelector('.mk-src')||{}).textContent||'', links:[...s.querySelectorAll('.mk-src a')].map(a=>[a.href,a.target,a.rel])})))()")
+    check("按「⚠ 常見錯誤」：正確動畫收起、出現 2 個錯誤示範（① 受傷、② 效果），按鈕變「看正確動作」",
+          wait("document.querySelectorAll('#guide-mistakes .mk-stage svg').length === 2", 5)
+          and not shown("#guide-stage") and shown("#guide-mistakes") and len(mk) == 2
+          and mk[0]["head"].startswith("①") and "受傷" in mk[0]["head"] and mk[1]["head"].startswith("②")
+          and "鎖死" in mk[0]["what"] and "一小段" in mk[1]["what"] and "看正確動作" in text("#btn-guide-mistakes"), mk)
+    mk = js("(()=>[...document.querySelectorAll('#guide-mistakes .mistake')].map(s=>({svg:!!s.querySelector('.mk-stage svg animate'),"
+            "src:(s.querySelector('.mk-src')||{}).textContent||'', general:!!s.querySelector('.tag-general'),"
+            "links:[...s.querySelectorAll('.mk-src a')].map(a=>[a.href,a.target,a.rel])})))()")
+    check("錯誤示範有動畫；① 寫出處 ACE（附原文連結、另開新頁），② 標「一般原則」",
+          all(x["svg"] for x in mk) and "出處：ACE" in mk[0]["src"] and not mk[0]["general"]
+          and mk[0]["links"] and mk[0]["links"][0][0].startswith("https://www.acefitness.org/") and mk[0]["links"][0][1] == "_blank"
+          and "noopener" in mk[0]["links"][0][2] and mk[1]["general"] and "一般原則" in mk[1]["src"], mk)
+    js("document.getElementById('guide').scrollIntoView({block:'start'})")
+    pg.shot(os.path.join(OUT, "02d_常見錯誤.png"))
+    click("#btn-guide-mistakes")
+    check("再按一次：回到正確動作", shown("#guide-stage svg") and not shown("#guide-mistakes") and text("#btn-guide-mistakes") == "⚠ 常見錯誤")
+    pg.cmd("Emulation.setEmulatedMedia", features=[{"name": "prefers-reduced-motion", "value": "reduce"}])
+    pg.pump(0.3)
+    check("手機開「減少動態效果」：動畫停住不自己動", js("document.querySelector('#guide-stage svg').animationsPaused()")
+          and text("#btn-guide-pause") == "▶ 播放")
+    set_val("#f-equipment", "")
+    set_val("#f-equipment", LEG)
+    still = None
+    check("「減少動態效果」時重新選器材：一出現就停在代表性的那一格", wait("!!document.querySelector('#guide-stage svg')", 5)
+          and (still := js("(()=>{const s=document.querySelector('#guide-stage svg'); return [s.animationsPaused(), s.getCurrentTime(), +s.getAttribute('data-still')]})()"))[0]
+          and abs(still[1] - still[2]) < 0.05, still)
+    pg.cmd("Emulation.setEmulatedMedia", features=[])
+    pg.pump(0.3)
+    check("關掉「減少動態效果」：動畫恢復播放", not js("document.querySelector('#guide-stage svg').animationsPaused()"))
+    # 內收機：① 找不到權威來源（只放一般提醒、不畫錯誤動畫），② 一般原則
+    click("#f-bodypart button[data-part='']")
+    set_val("#f-equipment", BY_MOTION["adductor"])
+    click("#btn-guide-mistakes")
+    ad = js("(()=>[...document.querySelectorAll('#guide-mistakes .mistake')].map(s=>({what:s.querySelector('.mk-what').textContent,"
+            "why:s.querySelector('.mk-why').textContent, stage:!!s.querySelector('.mk-stage'), src:!!s.querySelector('.mk-src'),"
+            "general:!!s.querySelector('.tag-general')})))()")
+    check("內收機：① 找不到權威來源，只放一般提醒、沒有錯誤動畫；② 有錯誤動畫、標「一般原則」",
+          wait("document.querySelectorAll('#guide-mistakes .mk-stage svg').length === 1", 5) and len(ad) == 2
+          and "找不到權威來源" in ad[0]["what"] and ad[0]["why"].startswith("一般提醒") and not ad[0]["stage"] and not ad[0]["src"]
+          and ad[1]["stage"] and ad[1]["general"], ad)
+    js("document.getElementById('guide').scrollIntoView({block:'start'})")
+    pg.shot(os.path.join(OUT, "02e_常見錯誤_內收機.png"))
+    # 還沒做動畫的動作：照舊顯示靜態圖，沒有動畫按鈕
+    no_anim = next(n for m, n in BY_MOTION.items() if m not in ANIM)
+    click("#f-bodypart button[data-part='']")
+    set_val("#f-equipment", no_anim)
+    check("還沒做動畫的動作：照舊顯示靜態圖、沒有暫停和常見錯誤按鈕", wait(
+        "(()=>{const i=document.getElementById('guide-img'); return !i.hidden && i.complete && i.naturalWidth>0})()", 5)
+          and not shown("#guide-anim") and not js("document.querySelector('#guide-stage svg, #guide-mistakes *')"),
+          [no_anim, js("document.getElementById('guide-img').getAttribute('src')")])
+    click("#f-bodypart button[data-part='']")
+    set_val("#f-equipment", LEG)
+    check("動畫、錯誤示範都沒有被 CSP 擋", js("window.__csp.length") == 0, js("window.__csp"))
     yt = js("(()=>{const a=document.getElementById('guide-yt'); return [a.href, a.target, a.rel]})()")
     check("YouTube 搜尋連結：用品牌＋英文名稱、另開新頁", yt[0].startswith("https://www.youtube.com/results?search_query=")
           and "HOIST%20Leg%20Press" in yt[0] and yt[1] == "_blank" and "noopener" in yt[2], yt)
@@ -463,7 +583,8 @@ try:
           and js("document.querySelector('#f-equipment option[value=\"腿推機\"]').parentElement.label") == "腿・這筆紀錄的器材",
           [val("#f-equipment"), js("document.querySelector('#f-equipment option:checked')?.parentElement?.label")])
     check("舊名稱：上次重量接得上新名稱的紀錄", shown("#last-time") and "70 kg × 4 組" in text("#last-time"), text("#last-time"))
-    check("舊名稱：操作說明照樣找得到", text("#guide-title") == "腿推" and shown("#guide-img"), text("#guide-title"))
+    check("舊名稱：操作說明照樣找得到", text("#guide-title") == "腿推"
+          and wait("!!document.querySelector('#guide-stage svg animate')", 5), text("#guide-title"))
     set_val("#f-date", "2030-01-01T10:00")  # 讓這筆排在最新，下面才看得出「上次」有接到它
     click("#btn-save")
     check("舊名稱紀錄存好（4 筆）", wait("document.querySelectorAll('#list .item').length === 4"))

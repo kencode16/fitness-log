@@ -3,12 +3,12 @@
 
 import * as db from './db.js';
 import { BODY_PARTS, BRANDS, allEquipment, findEquipment, findByOldName, sameMachineNames, searchQuery, normalizeBodyPart } from './equipment.js';
-import { motionGuide, VIDEOS, isVideoId } from './guides.js';
+import { motionGuide, VIDEOS, isVideoId, SOURCES, ORGS, GENERAL_SOURCES } from './guides.js';
 import { preparePhoto, bufferToUrl, bufferToBase64 } from './image.js';
 import { recognize, describeError, needsKeyFix, checkKey, AI_MODEL } from './ai.js';
 import { buildBackupFile, importBackupFile } from './backup.js';
 
-export const APP_VERSION = '1.3.1'; // 改版時 sw.js 的 VERSION 也要一起改
+export const APP_VERSION = '1.4.0'; // 改版時 sw.js 的 VERSION 也要一起改
 const MAX_PHOTOS = 4;
 const NEW_EQUIP = '__new__';
 
@@ -108,6 +108,7 @@ function closeViewer() {
 function show(view, title) {
   for (const v of ['list', 'form', 'detail', 'settings']) $(`view-${v}`).hidden = v !== view;
   if (view !== 'form') stopGuideVideo();
+  holdGuideAnim(view !== 'form'); // 離開表單時動畫先停，回來再照原本的狀態播
   state.view = view;
   $('title').textContent = title;
   $('btn-back').hidden = view === 'list';
@@ -439,6 +440,7 @@ function renderGuide() {
   stopGuideVideo();
   if (!name || name === NEW_EQUIP) {
     box.hidden = true;
+    clearGuideAnim();
     return;
   }
   const e = findEquipment(equipmentList(), name) || findByOldName(name);
@@ -451,7 +453,9 @@ function renderGuide() {
   } else {
     img.removeAttribute('src');
   }
-  img.hidden = !g;
+  img.hidden = !g || !!g.anim;
+  if (g?.anim) renderGuideAnim(g);
+  else clearGuideAnim();
   $('guide-tips').replaceChildren(...(g ? g.tips.map((t) => el('li', null, t)) : []));
   $('guide-tips').hidden = !g;
   $('guide-note').hidden = !g;
@@ -463,6 +467,168 @@ function renderGuide() {
   }
   $('guide-yt').href = `https://www.youtube.com/results?search_query=${encodeURIComponent(searchQuery(e, name))}`;
   box.hidden = false;
+}
+
+// ---------- 動畫示意圖＋常見錯誤（v1.4.0 樣張） ----------
+// 動畫 SVG 直接放進畫面（不用 <img>），才能暫停在當下那一格（SVG 的 pauseAnimations）。
+// 檔案是自己的（illus/anim/），放進畫面前仍只留畫線條、文字、動畫的標籤，程式、連結、樣式一律拿掉。
+
+const SVG_NS = 'http://www.w3.org/2000/svg';
+const SVG_TAGS = new Set(['svg', 'g', 'polyline', 'polygon', 'line', 'path', 'circle', 'ellipse', 'rect', 'text', 'tspan', 'animate', 'set', 'title', 'desc']);
+const SVG_ANIM_ATTRS = new Set(['points', 'cx', 'cy', 'r', 'x', 'y', 'x1', 'y1', 'x2', 'y2', 'opacity']);
+const svgCache = new Map(); // 網址 → 檔案內容（同一張圖不重抓）
+const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+const anim = { token: 0, paused: false };
+
+async function loadSvg(url) {
+  if (!svgCache.has(url)) {
+    const r = await fetch(url);
+    if (!r.ok) throw new Error(`HTTP ${r.status}`);
+    svgCache.set(url, await r.text());
+  }
+  const doc = new DOMParser().parseFromString(svgCache.get(url), 'image/svg+xml');
+  const root = doc.documentElement;
+  if (root.namespaceURI !== SVG_NS || root.localName !== 'svg' || doc.getElementsByTagName('parsererror').length) {
+    throw new Error('不是 SVG');
+  }
+  for (const n of [...root.querySelectorAll('*')]) {
+    const bad = n.namespaceURI !== SVG_NS || !SVG_TAGS.has(n.localName)
+      || ((n.localName === 'animate' || n.localName === 'set') && !SVG_ANIM_ATTRS.has(n.getAttribute('attributeName')));
+    if (bad) n.remove();
+  }
+  for (const n of [root, ...root.querySelectorAll('*')]) {
+    for (const a of [...n.attributes]) {
+      if (/^on/i.test(a.name) || /href$/i.test(a.localName) || a.name === 'style' || a.name === 'class') n.removeAttribute(a.name);
+    }
+  }
+  const svg = document.importNode(root, true);
+  svg.removeAttribute('role');
+  svg.setAttribute('aria-hidden', 'true'); // 說明文字放在外框（role="img"）上
+  return svg;
+}
+
+function guideSvgs(scope = $('guide-anim')) {
+  return [...scope.querySelectorAll('svg')];
+}
+
+/** 放進畫面（或換到這個畫面）的動畫：從頭播；暫停中（含手機開「減少動態效果」）就停在代表性的那一格。 */
+function startSvg(svg) {
+  if (anim.paused || state.view !== 'form') {
+    svg.pauseAnimations();
+    if (anim.paused) svg.setCurrentTime(parseFloat(svg.getAttribute('data-still')) || 0);
+  } else {
+    svg.setCurrentTime(0);
+    svg.unpauseAnimations();
+  }
+}
+
+function setAnimPaused(p) {
+  anim.paused = p;
+  for (const s of guideSvgs()) {
+    if (p) s.pauseAnimations();
+    else s.unpauseAnimations();
+  }
+  const b = $('btn-guide-pause');
+  b.textContent = p ? '▶ 播放' : '⏸ 暫停';
+  b.setAttribute('aria-pressed', String(p));
+}
+
+/** 離開表單時先停（不改按鈕狀態），回到表單再照原本的狀態播。 */
+function holdGuideAnim(hold) {
+  for (const s of guideSvgs()) {
+    if (hold || anim.paused) s.pauseAnimations();
+    else s.unpauseAnimations();
+  }
+}
+
+function showMistakes(on) {
+  $('guide-stage').hidden = on;
+  $('guide-anim-hint').hidden = on;
+  $('guide-mistakes').hidden = !on;
+  const b = $('btn-guide-mistakes');
+  b.textContent = on ? '↩ 看正確動作' : '⚠ 常見錯誤';
+  b.setAttribute('aria-pressed', String(on));
+  for (const s of guideSvgs(on ? $('guide-mistakes') : $('guide-stage'))) startSvg(s);
+}
+
+function clearGuideAnim() {
+  anim.token += 1;
+  $('guide-anim').hidden = true;
+  $('guide-stage').replaceChildren();
+  $('guide-mistakes').replaceChildren();
+}
+
+function sourceLink(id) {
+  const s = SOURCES[id];
+  const a = el('a', null, `${s.title} ↗`);
+  a.href = s.url;
+  a.target = '_blank';
+  a.rel = 'noopener noreferrer';
+  return a;
+}
+
+/** 出處那一行：有權威來源的寫機構和文章；推論的標「一般原則」（使用者 12-21 定的）。 */
+function sourceLine(m) {
+  const p = el('p', 'mk-src');
+  if (m.basis === 'general') {
+    p.append(el('span', 'tag-general', '一般原則'),
+      ' 這台沒有權威來源專門寫；ACE、NSCA、ACSM 都提到動作做完整範圍效果較好，依此推論。依據：');
+    GENERAL_SOURCES.forEach((id, k) => p.append(k ? '、' : '', `${SOURCES[id].org} `, sourceLink(id)));
+    return p;
+  }
+  p.append('出處：');
+  const orgs = [...new Set(m.src.map((id) => SOURCES[id].org))];
+  orgs.forEach((org, k) => {
+    p.append(k ? '；' : '', `${org}（${ORGS[org]}）`);
+    m.src.filter((id) => SOURCES[id].org === org).forEach((id, j) => p.append(j ? '、' : ' ', sourceLink(id)));
+  });
+  return p;
+}
+
+function mistakeCard(g, m, i) {
+  const sec = el('section', 'mistake');
+  sec.append(el('h4', 'mk-head', i === 0 ? '① 最容易受傷' : '② 新手常犯、效果最差'));
+  sec.append(el('p', m.basis === 'none' ? 'mk-what none' : 'mk-what', m.basis === 'none' ? m.what : `✗ ${m.what}`));
+  if (m.anim) {
+    const st = el('div', 'mk-stage');
+    st.dataset.src = `illus/anim/${g.id}-${i + 1}.svg`;
+    st.setAttribute('role', 'img');
+    st.setAttribute('aria-label', `錯誤示範：${m.what}`);
+    sec.append(st);
+  }
+  sec.append(el('p', 'mk-why', m.why));
+  if (m.basis !== 'none') sec.append(sourceLine(m));
+  return sec;
+}
+
+function renderGuideAnim(g) {
+  const token = ++anim.token;
+  $('guide-anim').hidden = false;
+  $('guide-stage').setAttribute('aria-label', `${g.alt}（動畫：用力 2 秒、停 1 秒、慢慢放回 3 秒）`);
+  $('guide-stage').replaceChildren();
+  $('guide-mistakes').replaceChildren(...g.mistakes.map((m, i) => mistakeCard(g, m, i)));
+  setAnimPaused(reduceMotion.matches); // 手機開「減少動態效果」時不自己動，按「▶ 播放」才播
+  showMistakes(false);
+  const jobs = [[$('guide-stage'), `illus/anim/${g.id}.svg`],
+    ...[...$('guide-mistakes').querySelectorAll('.mk-stage')].map((b) => [b, b.dataset.src])];
+  for (const [box, url] of jobs) {
+    loadSvg(url).then((svg) => {
+      if (token !== anim.token) return; // 已經換別台器材
+      box.replaceChildren(svg);
+      startSvg(svg);
+    }).catch(() => {
+      if (token !== anim.token) return;
+      if (box === $('guide-stage')) {
+        // 動畫讀不到：改放靜態圖
+        const img = el('img', 'guide-img');
+        img.src = `illus/${g.id}.svg`;
+        img.alt = g.alt;
+        box.replaceChildren(img);
+      } else {
+        box.replaceChildren(el('p', 'hint', '錯誤示範的動畫讀不到，請重新整理後再試。'));
+      }
+    });
+  }
 }
 
 /** 收掉嵌入的影片（換器材、離開表單時），免得在背景繼續播。 */
@@ -885,6 +1051,9 @@ function bindEvents() {
   $('btn-ai-cancel').addEventListener('click', cancelAI);
   $('btn-ai-settings').addEventListener('click', () => openSettings('form'));
   $('btn-guide-video').addEventListener('click', playGuideVideo);
+  $('btn-guide-pause').addEventListener('click', () => setAnimPaused(!anim.paused));
+  $('btn-guide-mistakes').addEventListener('click', () => showMistakes($('guide-mistakes').hidden));
+  reduceMotion.addEventListener('change', () => { if (!$('guide-anim').hidden) setAnimPaused(reduceMotion.matches); });
   $('f-equipment').addEventListener('change', () => {
     markDirty();
     const v = $('f-equipment').value;

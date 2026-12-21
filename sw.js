@@ -2,7 +2,7 @@
 // 改版時把 VERSION 改掉（要跟 js/app.js 的 APP_VERSION 一樣），手機打開 App 會出現「有新版本」。
 // 只處理這個 App 自己的檔案；送到 api.anthropic.com 的 AI 請求不經過這裡的快取。
 
-const VERSION = '1.3.1';
+const VERSION = '1.4.0';
 const CACHE = `fitness-log-${VERSION}`;
 const ASSETS = [
   './',
@@ -47,6 +47,15 @@ const ASSETS = [
   'illus/squat_machine.svg',
   'illus/tbar_row.svg',
   'illus/triceps_ext.svg',
+  // 動畫示意圖（tools/make_anim.py 產生；<動作>-1、-2 是常見錯誤的錯誤示範）
+  'illus/anim/adductor.svg',
+  'illus/anim/adductor-2.svg',
+  'illus/anim/leg_press.svg',
+  'illus/anim/leg_press-1.svg',
+  'illus/anim/leg_press-2.svg',
+  'illus/anim/seated_row.svg',
+  'illus/anim/seated_row-1.svg',
+  'illus/anim/seated_row-2.svg',
   'vendor/anthropic-sdk.mjs',
   'icons/icon-180.png',
   'icons/icon-192.png',

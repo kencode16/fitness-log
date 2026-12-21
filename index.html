@@ -77,6 +77,15 @@
       <details id="guide" class="guide" open hidden>
         <summary>怎麼操作：<span id="guide-title"></span></summary>
         <img id="guide-img" class="guide-img" width="320" height="200" alt="" hidden>
+        <div id="guide-anim" hidden>
+          <div id="guide-stage" class="guide-stage" role="img"></div>
+          <div class="row gap guide-ctl">
+            <button id="btn-guide-pause" class="btn small" type="button" aria-pressed="false">⏸ 暫停</button>
+            <button id="btn-guide-mistakes" class="btn small warn" type="button" aria-pressed="false">⚠ 常見錯誤</button>
+          </div>
+          <p id="guide-anim-hint" class="hint">紅點是容易做錯的地方；按「⚠ 常見錯誤」看錯誤示範和說明。</p>
+          <div id="guide-mistakes" class="guide-mistakes" hidden></div>
+        </div>
         <ol id="guide-tips" class="guide-tips" hidden></ol>
         <p id="guide-note" class="hint" hidden>一般動作要點；座椅、靠墊怎麼調以機台上的說明為準。</p>
         <div id="guide-video" hidden>

@@ -1,6 +1,11 @@
 // 器材操作說明：示意圖（illus/<動作>.svg，Claude 畫的原創線條圖）、操作要點、教學影片。
 // 動作類型由 js/equipment.js 每台器材的 motion 指定，同一種動作的器材共用一張圖和一組要點。
 // 操作要點是一般動作要點（Claude 撰寫），不是廠商說明；畫面上會註明以機台貼紙為準。
+// anim: true 的動作有動畫（illus/anim/<動作>.svg，tools/make_anim.py 產生）和「常見錯誤」：
+//   mistakes[0]＝最容易受傷的、mistakes[1]＝新手常犯、做錯效果最差的（使用者 12-21 定的）。
+//   basis：'source'＝ACE／NSCA／ACSM 有寫（src 是 SOURCES 的代號）；'general'＝這台沒有專門寫，依三個機構的通用原則推論（畫面標「一般原則」）；
+//   'none'＝找不到權威來源，不畫錯誤動畫、只放一般提醒。錯誤描述是 Claude 用中文改寫，查證紀錄在專案外的研究資料夾（見 設計說明.md）。
+//   12-21 先做 3 種樣張（坐姿划船、腿推機、內收機），使用者看過同意才做其他 27 種。
 
 export const MOTIONS = {
   // ── 胸 ──
@@ -73,6 +78,23 @@ export const MOTIONS = {
       '胸口貼緊胸墊，先夾緊肩胛骨，再用手肘往後拉。',
       '不要聳肩，也不要讓胸口離開胸墊、用身體往後甩。',
       '手臂慢慢往前伸直回到起點，肩胛骨跟著放開。',
+    ],
+    anim: true,
+    mistakes: [
+      {
+        what: '拉的時候身體往後仰、下背拱起',
+        why: '會讓下背承受不必要的壓力。胸口貼住胸墊、上身不動，只用手臂和背出力。',
+        basis: 'source',
+        src: ['ace-168'],
+        anim: true,
+      },
+      {
+        what: '手肘往兩側張開',
+        why: '一般坐姿划船要讓手肘貼近身體兩側往後拉；故意把手肘張開，是練上背的「高位划船」的做法。',
+        basis: 'source',
+        src: ['ace-168', 'ace-169'],
+        anim: true,
+      },
     ],
   },
   tbar_row: {
@@ -197,6 +219,22 @@ export const MOTIONS = {
       '推到底膝蓋不要完全打直鎖死；下背和臀部貼緊椅背。',
       '慢慢收回，不要讓配重片撞在一起。',
     ],
+    anim: true,
+    mistakes: [
+      {
+        what: '推到最後膝蓋打直鎖死',
+        why: '推到快伸直就停，膝蓋保留一點彎曲。ACE 提醒腿推技術不對容易受傷。',
+        basis: 'source',
+        src: ['ace-154'],
+        anim: true,
+      },
+      {
+        what: '只推一小段，範圍太短',
+        why: '收回到膝蓋約 90 度、推到快伸直，做完整的範圍；力量主要在有練到的角度增加。',
+        basis: 'general',
+        anim: true,
+      },
+    ],
   },
   squat_machine: {
     title: '機械式深蹲',
@@ -246,6 +284,21 @@ export const MOTIONS = {
       '背貼椅背、手握握把，用大腿內側出力把雙腿往內夾。',
       '不要用甩的或上身前傾借力，夾合時速度放慢。',
       '慢慢把腿打開回到起始位置，不要讓配重片撞在一起。',
+    ],
+    anim: true,
+    mistakes: [
+      {
+        what: '找不到權威來源寫這台最容易受傷的姿勢',
+        why: '一般提醒：用控制得住的重量，照節奏慢慢夾、慢慢打開；會痛就停下來。',
+        basis: 'none',
+        anim: false,
+      },
+      {
+        what: '只夾一半，範圍太小',
+        why: '夾到兩邊墊子快碰在一起，再慢慢打開，做完整的範圍；力量主要在有練到的角度增加。',
+        basis: 'general',
+        anim: true,
+      },
     ],
   },
   abductor: {
@@ -326,6 +379,23 @@ export const VIDEOS = {
   '髖內收訓練機（Matrix Hip Adductor）': { id: 'xUA4tNze-B0', title: 'Aura Series | Hip Adductor | Setup & Movements', channel: 'Matrix Fitness 官方' },
   '腹部訓練機（Matrix Abdominal Crunch）': { id: 'zhi_dzfDLl4', title: 'Ultra Series | Abdominal Crunch | Setup & Movements', channel: 'Matrix Fitness 官方' },
 };
+
+/** 常見錯誤的出處（12-21 用瀏覽器讀原文、逐字核對過；這裡只放標題和網址）。 */
+export const ORGS = {
+  ACE: '美國運動委員會',
+  NSCA: '美國肌力與體能協會',
+  ACSM: '美國運動醫學會',
+};
+export const SOURCES = {
+  'ace-168': { org: 'ACE', title: '坐姿划船（器材）', url: 'https://www.acefitness.org/resources/everyone/exercise-library/168/seated-row/' },
+  'ace-169': { org: 'ACE', title: '高位划船（器材）', url: 'https://www.acefitness.org/resources/everyone/exercise-library/169/seated-high-back-rows/' },
+  'ace-154': { org: 'ACE', title: '坐姿腿推（器材）', url: 'https://www.acefitness.org/resources/everyone/exercise-library/154/seated-leg-press/' },
+  'ace-mistakes': { org: 'ACE', title: '健身房常見錯誤', url: 'https://www.acefitness.org/about-ace/press-room/press-releases/347/ace-lists-top-mistakes-people-make-in-the-gym/' },
+  'nsca-machines': { org: 'NSCA', title: '伸膝、腿彎舉、內收機的文章', url: 'https://www.nsca.com/education/articles/ptq/are-the-seated-leg-extension-leg-curl-and-adduction-machine-exercises-non-functional-or-risky/' },
+  'acsm-2026': { org: 'ACSM', title: '2026 阻力訓練立場聲明', url: 'https://doi.org/10.1249/MSS.0000000000003897' },
+};
+/** 「一般原則」的依據：ACE 說借力、沒做完整範圍效果較差；NSCA 說力量只在有練到的範圍增加；ACSM 說完整範圍力量增加較多。 */
+export const GENERAL_SOURCES = ['ace-mistakes', 'nsca-machines', 'acsm-2026'];
 
 /** 這台器材的操作說明（沒有示意圖的器材回傳 null）。 */
 export function motionGuide(motion) {

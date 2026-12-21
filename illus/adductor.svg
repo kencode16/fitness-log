@@ -1,36 +1,28 @@
-<!-- 健身紀錄 器材示意圖（原創線條圖，Claude 繪製） -->
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 200" width="320" height="200" aria-label="髖內收機示意圖（正面）：坐著，膝蓋內側頂住墊子，雙腿往內夾">
-<style>
-.m{stroke:#5b6470;stroke-width:9;stroke-linecap:round;fill:none}
-.f{stroke:#3a414b;stroke-width:4;stroke-linecap:round;fill:none}
-.p{stroke:#eef0f3;stroke-width:7;stroke-linecap:round;stroke-linejoin:round;fill:none}
-.h{fill:#eef0f3}
-.j{fill:#5b6470}
-.t{stroke:#ffc928;stroke-width:7;stroke-linecap:round;fill:none}
-.a{stroke:#ffc928;stroke-width:3.5;stroke-linecap:round;stroke-linejoin:round;fill:none}
-.ah{fill:#ffc928}
-.tx{fill:#ffc928;font-size:15px;font-weight:700;font-family:-apple-system,'PingFang TC','Noto Sans TC',sans-serif}
-</style>
-      <line class="f" x1="25" y1="182" x2="300" y2="182"/>
-      <line class="f" x1="160" y1="132" x2="160" y2="182"/>
-      <line class="m" x1="124" y1="128" x2="196" y2="128"/>
-      <line class="m" x1="108" y1="132" x2="108" y2="152"/>
-      <line class="m" x1="212" y1="132" x2="212" y2="152"/>
-      <line class="m" x1="78" y1="174" x2="98" y2="174"/>
-      <line class="m" x1="222" y1="174" x2="242" y2="174"/>
-      <circle class="h" cx="160" cy="40" r="13"/>
-      <polyline class="p" points="160,56 160,118"/>
-      <polyline class="p" points="138,66 182,66"/>
-      <polyline class="p" points="138,66 128,94 124,118"/>
-      <polyline class="p" points="182,66 192,94 196,118"/>
-      <polyline class="p" points="146,121 174,121"/>
-      <line class="t" x1="146" y1="122" x2="98" y2="118"/>
-      <line class="t" x1="174" y1="122" x2="222" y2="118"/>
-      <polyline class="p" points="98,118 90,166"/>
-      <polyline class="p" points="222,118 230,166"/>
-      <path class="a" d="M120 146 L140 146"/>
-      <polygon class="ah" points="148,146 136,152 136,140"/>
-      <path class="a" d="M200 146 L180 146"/>
-      <polygon class="ah" points="172,146 184,140 184,152"/>
-      <text class="tx" x="234" y="60">往內夾</text>
-    </svg>
+<!-- 健身紀錄 器材示意圖（原創線條圖，Claude 繪製；tools/make_anim.py 產生，不要手改） -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 200" width="320" height="200" role="img" aria-label="髖內收機動畫（正面）：膝蓋內側頂住墊子，雙腿往內夾 2 秒、停 1 秒、慢慢打開 3 秒">
+  <polyline points="25,182 300,182" stroke="#3a414b" stroke-width="4" stroke-linecap="round" fill="none"/>
+  <polyline points="160,132 160,182" stroke="#3a414b" stroke-width="4" stroke-linecap="round" fill="none"/>
+  <polyline points="124,128 196,128" stroke="#5b6470" stroke-width="9" stroke-linecap="round" fill="none"/>
+  <polyline points="131.3,132 131.3,152" stroke="#5b6470" stroke-width="9" stroke-linecap="round" fill="none"/>
+  <polyline points="129.1,174 109.1,174" stroke="#5b6470" stroke-width="9" stroke-linecap="round" fill="none"/>
+  <polyline points="188.7,132 188.7,152" stroke="#5b6470" stroke-width="9" stroke-linecap="round" fill="none"/>
+  <polyline points="190.9,174 210.9,174" stroke="#5b6470" stroke-width="9" stroke-linecap="round" fill="none"/>
+  <circle cx="160" cy="40" r="13" fill="#eef0f3"/>
+  <polyline points="160,56 160,118" stroke="#eef0f3" stroke-width="7" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+  <polyline points="138,66 182,66" stroke="#eef0f3" stroke-width="7" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+  <polyline points="138,66 128,94 124,118" stroke="#eef0f3" stroke-width="7" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+  <polyline points="182,66 192,94 196,118" stroke="#eef0f3" stroke-width="7" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+  <polyline points="146,121 174,121" stroke="#eef0f3" stroke-width="7" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+  <polyline points="146,122 121.3,119.9" stroke="#ffc928" stroke-width="7" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+  <polyline points="121.3,119.9 117.1,167.9" stroke="#eef0f3" stroke-width="7" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+  <polyline points="174,122 198.7,119.9" stroke="#ffc928" stroke-width="7" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+  <polyline points="198.7,119.9 202.9,167.9" stroke="#eef0f3" stroke-width="7" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+  <polyline points="50,146 70,146" stroke="#ffc928" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+  <polygon points="80,146 70,153 70,139" fill="#ffc928"/>
+  <polyline points="270,146 250,146" stroke="#ffc928" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+  <polygon points="240,146 250,139 250,153" fill="#ffc928"/>
+  <text x="202" y="36" fill="#ffc928" font-size="15" font-weight="700" font-family="-apple-system, PingFang TC, Noto Sans TC, sans-serif" text-anchor="start">往內夾 2 秒</text>
+  <circle cx="198.7" cy="119.9" r="8" fill="#ff5a5a"/>
+  <text x="198.7" y="123.9" fill="#ffffff" font-size="11" font-weight="700" font-family="-apple-system, PingFang TC, Noto Sans TC, sans-serif" text-anchor="middle">2</text>
+  <text x="204" y="112" fill="#ff5a5a" font-size="13" font-weight="700" font-family="-apple-system, PingFang TC, Noto Sans TC, sans-serif" text-anchor="start">②夾到底</text>
+</svg>
