@@ -84,7 +84,7 @@ export const MOTIONS = {
         anim: true,
       },
       {
-        what: '用衝的推，速度和路線沒控制',
+        what: '用衝的推，速度沒控制',
         why: 'ACE 提醒要控制速度、範圍和方向；用衝的、借力推，效果較差。用 2 秒慢慢推、3 秒照原路收回。',
         basis: 'source',
         src: ['ace-166', 'ace-mistakes'],
