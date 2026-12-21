@@ -3,9 +3,10 @@
 // 操作要點是一般動作要點（Claude 撰寫），不是廠商說明；畫面上會註明以機台貼紙為準。
 // anim: true 的動作有動畫（illus/anim/<動作>.svg，tools/make_anim.py 產生）和「常見錯誤」：
 //   mistakes[0]＝最容易受傷的、mistakes[1]＝新手常犯、做錯效果最差的（使用者 12-21 定的）。
-//   basis：'source'＝ACE／NSCA／ACSM 有寫（src 是 SOURCES 的代號）；'general'＝這台沒有專門寫，依三個機構的通用原則推論（畫面標「一般原則」）；
+//   basis：'source'＝ACE／NSCA／ACSM 有寫（src 是 SOURCES 的代號；同一格有出處也有 Claude 推論的，算有出處）；
+//   'general'＝這台沒有專門寫，依通用原則推論（畫面標「一般原則」；rule 是 GENERAL_RULES 的哪一條，ref 是寫了正確做法、可以參考的出處）；
 //   'none'＝找不到權威來源，不畫錯誤動畫、只放一般提醒。錯誤描述是 Claude 用中文改寫，查證紀錄在專案外的研究資料夾（見 設計說明.md）。
-//   12-21 先做 3 種樣張（坐姿划船、腿推機、內收機），使用者看過同意才做其他 27 種。
+//   12-21 先做 3 種樣張（坐姿划船、腿推機、內收機）；12-22 使用者看過說「可以照做」，30 種都做。
 
 export const MOTIONS = {
   // ── 胸 ──
@@ -18,6 +19,24 @@ export const MOTIONS = {
       '推到底手肘不要打直鎖死；不要聳肩或頭往前伸。',
       '慢慢收回到胸口有伸展感就好，配重片不要撞在一起。',
     ],
+    anim: true,
+    mistakes: [
+      {
+        what: '推到最後肩膀往前頂，肩胛離開椅背',
+        why: 'ACE 指出這是很常見的錯誤，會讓固定肩胛的肌肉不穩。整組都讓肩胛貼住椅背，推到手肘快伸直就好。',
+        basis: 'source',
+        src: ['ace-188'],
+        anim: true,
+      },
+      {
+        what: '只推一半，手肘還彎著就收回',
+        why: '推到手肘伸直但不鎖死，再慢慢收回，做完整的範圍。',
+        basis: 'general',
+        rule: 'rom',
+        ref: ['ace-188'],
+        anim: true,
+      },
+    ],
   },
   incline_press: {
     title: '上斜胸推',
@@ -27,6 +46,23 @@ export const MOTIONS = {
       '背和肩胛貼緊靠墊，用上胸出力把握把往斜上方推。',
       '不要聳肩或讓下背拱離靠墊；手肘不要打直鎖死。',
       '慢慢收回到上胸前方，控制速度，配重片不要相撞。',
+    ],
+    anim: true,
+    mistakes: [
+      {
+        what: '肩胛往前圓、上背離開靠墊',
+        why: 'ACE 的上斜推胸寫明不要讓背彎、不要讓肩胛往前圓。上背和肩胛整組都貼住靠墊。',
+        basis: 'source',
+        src: ['ace-167'],
+        anim: true,
+      },
+      {
+        what: '下背拱起、屁股離開椅子',
+        why: 'ACE 寫明推的時候要避免下背拱起，身體貼住椅子。屁股抬起來上身會變直，比較像在做平推（這點是 Claude 推論）。',
+        basis: 'source',
+        src: ['ace-25', 'ace-167'],
+        anim: true,
+      },
     ],
   },
   decline_press: {
@@ -38,6 +74,23 @@ export const MOTIONS = {
       '不要身體前傾或聳肩借力；推到底手肘不要打直鎖死。',
       '慢慢收回到下胸前方，控制速度，配重片不要相撞。',
     ],
+    anim: true,
+    mistakes: [
+      {
+        what: '肩胛往前圓、上背彎',
+        why: 'ACE 的下斜推胸寫明不要讓背彎、不要讓肩胛往前圓。背貼椅背，肩膀不往前。',
+        basis: 'source',
+        src: ['ace-166'],
+        anim: true,
+      },
+      {
+        what: '用衝的推，速度和路線沒控制',
+        why: 'ACE 提醒要控制速度、範圍和方向；用衝的、借力推，效果較差。用 2 秒慢慢推、3 秒照原路收回。',
+        basis: 'source',
+        src: ['ace-166', 'ace-mistakes'],
+        anim: true,
+      },
+    ],
   },
   bench_press: {
     title: '躺姿臥推',
@@ -47,6 +100,23 @@ export const MOTIONS = {
       '雙腳踩穩地面、肩胛往後收，用胸口出力往上推。',
       '頭和臀部不要離開椅墊；推到頂手肘不要打直鎖死。',
       '慢慢放回到胸口上方有伸展感，配重片不要相撞。',
+    ],
+    anim: true,
+    mistakes: [
+      {
+        what: '握把握太寬',
+        why: 'NSCA 的文章提到研究發現，臥推握太寬會增加肩關節的壓迫和剪力。握距不要太寬。',
+        basis: 'source',
+        src: ['nsca-shoulder'],
+        anim: true,
+      },
+      {
+        what: '在胸口用反彈的力量推上來',
+        why: 'ACE 的臥推寫明放到胸口時不要反彈；用反彈、借力推，效果較差。慢慢放下，停住再推。',
+        basis: 'source',
+        src: ['ace-19', 'ace-mistakes'],
+        anim: true,
+      },
     ],
   },
   pec_fly: {
@@ -58,6 +128,23 @@ export const MOTIONS = {
       '不要聳肩或身體前傾借力；手肘角度全程保持固定。',
       '慢慢打開到胸口有伸展感，手臂不要往後超過身體。',
     ],
+    anim: true,
+    mistakes: [
+      {
+        what: '重量太重，背離開靠背、身體往前傾',
+        why: 'ACE 指出往前傾會增加肩關節的壓力，常發生在重量太重的時候。推不動就減重，背貼住靠背。',
+        basis: 'source',
+        src: ['ace-161'],
+        anim: true,
+      },
+      {
+        what: '雙手合攏時越過身體中線',
+        why: 'ACE 寫明手不要越過身體中線。夾到身體前方中間就停。',
+        basis: 'source',
+        src: ['ace-161'],
+        anim: true,
+      },
+    ],
   },
   // ── 背 ──
   lat_pulldown: {
@@ -68,6 +155,23 @@ export const MOTIONS = {
       '雙手比肩略寬握橫桿，挺胸，手肘往下往身體兩側拉到上胸前。',
       '不要把橫桿拉到脖子後面，也不要身體大幅後仰借力。',
       '手臂慢慢往上伸回去，背部保持出力，配重片不要互撞。',
+    ],
+    anim: true,
+    mistakes: [
+      {
+        what: '把橫桿拉到脖子後面',
+        why: 'NSCA 建議避免頸後下拉，一般保護肩膀都適用。把橫桿拉到上胸前面。',
+        basis: 'source',
+        src: ['nsca-modify'],
+        anim: true,
+      },
+      {
+        what: '身體大幅往後仰，用身體甩下來',
+        why: 'ACE 寫明上身只微微後傾（不超過約 30 度），拉的時候不要再往後倒；用身體甩、借力，效果較差。',
+        basis: 'source',
+        src: ['ace-158', 'ace-mistakes'],
+        anim: true,
+      },
     ],
   },
   seated_row: {
@@ -106,6 +210,23 @@ export const MOTIONS = {
       '背部不要拱起，也不要用起身、甩腰的力量把槓拉上來。',
       '手臂慢慢放下伸直，上身角度保持不變再做下一下。',
     ],
+    anim: true,
+    mistakes: [
+      {
+        what: '彎腰駝背，背沒打直',
+        why: 'ACE 的划船寫明整個動作不要改變脊椎姿勢；ACSM 提到槓鈴划船下背受力較大，有下背痛的人應該換動作。背打直、上身角度不變。',
+        basis: 'source',
+        src: ['ace-126', 'acsm-row'],
+        anim: true,
+      },
+      {
+        what: '身體扭轉、用甩的把重量拉起來',
+        why: 'ACE 寫明拉的時候不要轉動身體；用甩的、借力，效果較差。上身固定，只用手臂和背拉。',
+        basis: 'source',
+        src: ['ace-126', 'ace-mistakes'],
+        anim: true,
+      },
+    ],
   },
   back_ext: {
     title: '背部伸展',
@@ -115,6 +236,23 @@ export const MOTIONS = {
       '雙手抱胸或握把手，用下背和臀部出力把上身往後推。',
       '往後推到身體打直就好，不要用力過頭、過度後仰。',
       '慢慢讓上身往前回到起點，全程控制速度、不要彈回。',
+    ],
+    anim: true,
+    mistakes: [
+      {
+        what: '往後仰過頭、腰拱太多',
+        why: 'ACE 的地板背部伸展（超人式）寫明要避免背部拱起；這台器材沒找到專門的說明。推到身體打直就停。',
+        basis: 'source',
+        src: ['ace-9'],
+        anim: true,
+      },
+      {
+        what: '用甩的、彈起來',
+        why: '用 2 秒慢慢往後推、3 秒慢慢回來，不要彈。',
+        basis: 'general',
+        rule: 'momentum',
+        anim: true,
+      },
     ],
   },
   assist_pullup: {
@@ -126,6 +264,23 @@ export const MOTIONS = {
       '不要擺盪身體、踢腿借力，也不要聳肩縮脖子。',
       '慢慢把身體放下到手臂接近伸直，再做下一下。',
     ],
+    anim: true,
+    mistakes: [
+      {
+        what: '身體擺盪、用甩的往上',
+        why: 'ACE 的引體向上寫明身體保持垂直、不要擺盪，並提醒做的時候不能犧牲肩膀。',
+        basis: 'source',
+        src: ['ace-191'],
+        anim: true,
+      },
+      {
+        what: '為了多做幾下，動作越做越小、越亂',
+        why: 'ACSM 的文章提醒不要為了多做幾下犧牲技術和控制。每一下都放到手快伸直再拉上去，做不好就停。',
+        basis: 'source',
+        src: ['acsm-pullup'],
+        anim: true,
+      },
+    ],
   },
   pullover: {
     title: '仰臥拉舉',
@@ -135,6 +290,22 @@ export const MOTIONS = {
       '用手肘和上臂壓墊子，帶動手臂從頭上往前下方畫弧壓下。',
       '雙手只是輕扶握桿，不要用手掌硬推；下背不要離開椅背。',
       '手臂慢慢沿原路回到頭上，伸展到舒服的範圍就好。',
+    ],
+    anim: true,
+    mistakes: [
+      {
+        what: '找不到權威來源寫這台最容易受傷的姿勢',
+        why: '一般提醒：用控制得住的重量，照節奏慢慢壓、慢慢回到頭上，只伸展到舒服的範圍；會痛就停下來。',
+        basis: 'none',
+        anim: false,
+      },
+      {
+        what: '只壓一小段，範圍太短',
+        why: '從頭上壓到底、再慢慢回到頭上，在舒服的範圍內做完整。',
+        basis: 'general',
+        rule: 'rom',
+        anim: true,
+      },
     ],
   },
   // ── 肩 ──
@@ -147,6 +318,24 @@ export const MOTIONS = {
       '不要拱腰或聳肩；推到頂手肘不要打直鎖死。',
       '慢慢放回到約肩膀高度，配重片不要撞在一起。',
     ],
+    anim: true,
+    mistakes: [
+      {
+        what: '放下時讓重量自己掉下來',
+        why: 'ACE 指出手在頭上時肩膀比較不穩，放下要用背肌控制，不要順著重量掉下來。用 3 秒慢慢放下。',
+        basis: 'source',
+        src: ['ace-186'],
+        anim: true,
+      },
+      {
+        what: '只推一半，手肘還彎著',
+        why: '推到手肘伸直但不鎖死，再慢慢放下，做完整的範圍。',
+        basis: 'general',
+        rule: 'rom',
+        ref: ['ace-186'],
+        anim: true,
+      },
+    ],
   },
   lateral_raise: {
     title: '側平舉機',
@@ -156,6 +345,23 @@ export const MOTIONS = {
       '上臂外側貼住擋墊，用肩膀出力把手臂往兩側抬起。',
       '抬到約與肩同高就好；不要聳肩或晃身體借力。',
       '慢慢放下，全程保持控制，配重片不要撞在一起。',
+    ],
+    anim: true,
+    mistakes: [
+      {
+        what: '舉過肩膀高度、手臂往內轉（像倒水）',
+        why: 'NSCA 和 ACE 都提到手臂抬起時往內轉，容易夾擠肩膀。抬到約與肩同高就好，手不要往下倒。',
+        basis: 'source',
+        src: ['nsca-shoulder', 'ace-26'],
+        anim: true,
+      },
+      {
+        what: '身體往後仰、用甩的舉起來',
+        why: 'ACE 寫明上身保持直立、不要拱腰；用甩的、借力，效果較差。',
+        basis: 'source',
+        src: ['ace-26', 'ace-mistakes'],
+        anim: true,
+      },
     ],
   },
   rear_delt: {
@@ -167,6 +373,23 @@ export const MOTIONS = {
       '不要聳肩或身體後仰借力；手肘保持微彎固定。',
       '慢慢收回到身體前方，配重片不要撞在一起。',
     ],
+    anim: true,
+    mistakes: [
+      {
+        what: '背離開靠墊、下背拱起',
+        why: 'ACE 寫明要把上身壓在靠墊上，避免拱背。胸口整組都貼住靠墊。',
+        basis: 'source',
+        src: ['ace-34'],
+        anim: true,
+      },
+      {
+        what: '手臂往頭的方向拉，不是往兩側打開',
+        why: 'ACE 指出手拉到頭的方向，重點會從肩膀後側跑到背闊肌。手臂往兩側打開。',
+        basis: 'source',
+        src: ['ace-34'],
+        anim: true,
+      },
+    ],
   },
   shrug: {
     title: '聳肩',
@@ -176,6 +399,23 @@ export const MOTIONS = {
       '手臂保持伸直，只用肩膀往上、往耳朵方向聳起。',
       '不要轉肩繞圈，也不要彎手肘用手臂拉。',
       '在最高點停一下，再慢慢把肩膀放下。',
+    ],
+    anim: true,
+    mistakes: [
+      {
+        what: '肩膀前後繞圈',
+        why: 'ACE 寫明聳肩不要繞肩，只把肩膀直直往上、往下。',
+        basis: 'source',
+        src: ['ace-72', 'ace-75'],
+        anim: true,
+      },
+      {
+        what: '手肘彎曲、用手臂拉',
+        why: 'ACE 寫明聳肩時避免彎手肘。手臂伸直，只動肩膀。',
+        basis: 'source',
+        src: ['ace-75'],
+        anim: true,
+      },
     ],
   },
   // ── 手臂 ──
@@ -188,6 +428,24 @@ export const MOTIONS = {
       '把握把往上彎，手肘不離開墊子，身體不後仰借力。',
       '慢慢放下到手臂接近伸直，不要甩。',
     ],
+    anim: true,
+    mistakes: [
+      {
+        what: '身體往後甩',
+        why: 'ACE 指出往後甩上身會讓下背承受不必要的壓力。上身不動，只彎手肘。',
+        basis: 'source',
+        src: ['ace-184'],
+        anim: true,
+      },
+      {
+        what: '放下太快、沒放到底',
+        why: '慢慢放下到手臂伸直但不鎖死，再彎上來，做完整的範圍。',
+        basis: 'general',
+        rule: 'both',
+        ref: ['ace-184'],
+        anim: true,
+      },
+    ],
   },
   triceps_ext: {
     title: '三頭伸展',
@@ -198,6 +456,23 @@ export const MOTIONS = {
       '手肘不要離開墊子，伸直時不要用力鎖死手肘。',
       '前臂慢慢彎回起點，配重片不要互撞。',
     ],
+    anim: true,
+    mistakes: [
+      {
+        what: '手肘猛力打直鎖死',
+        why: 'ACE 的三頭下壓寫明伸直時不要讓手肘鎖死。慢慢伸到快打直就好。',
+        basis: 'source',
+        src: ['ace-185'],
+        anim: true,
+      },
+      {
+        what: '手肘往前移、離開靠墊',
+        why: 'ACE 指出手肘往前跑會用到背闊肌、三頭練得比較少。上臂固定貼住靠墊。',
+        basis: 'source',
+        src: ['ace-185'],
+        anim: true,
+      },
+    ],
   },
   seated_dip: {
     title: '坐姿撐體（三頭下壓）',
@@ -207,6 +482,23 @@ export const MOTIONS = {
       '手肘往後夾近身體，用上臂後側出力把握把往下推。',
       '不要聳肩或身體前傾借力；手肘不要往外打開。',
       '慢慢回到手肘約 90 度，配重片不要撞在一起。',
+    ],
+    anim: true,
+    mistakes: [
+      {
+        what: '下得太深、肩膀往前掉',
+        why: 'ACE 的研究提到板凳撐體可能對肩關節施力過大；回到手肘約 90 度就好，肩膀不要往前掉（「不要下太深」是 Claude 依此推論）。',
+        basis: 'source',
+        src: ['ace-triceps'],
+        anim: true,
+      },
+      {
+        what: '只推一半，手肘還彎著',
+        why: '推到手臂伸直但不鎖死，再慢慢回來，做完整的範圍。',
+        basis: 'general',
+        rule: 'rom',
+        anim: true,
+      },
     ],
   },
   // ── 腿 ──
@@ -232,6 +524,7 @@ export const MOTIONS = {
         what: '只推一小段，範圍太短',
         why: '收回到膝蓋約 90 度、推到快伸直，做完整的範圍；力量主要在有練到的角度增加。',
         basis: 'general',
+        rule: 'rom',
         anim: true,
       },
     ],
@@ -245,6 +538,24 @@ export const MOTIONS = {
       '站起時膝蓋不要往內夾，站到頂也不要把膝蓋打直鎖死。',
       '控制速度慢慢蹲回；有安全卡榫的機台，做完先鎖回再離開。',
     ],
+    anim: true,
+    mistakes: [
+      {
+        what: '膝蓋往內夾，沒對準腳尖',
+        why: 'ACE 的深蹲寫明膝蓋要對準第二根腳趾。站起來和蹲下時，膝蓋都朝腳尖方向。',
+        basis: 'source',
+        src: ['ace-135'],
+        anim: true,
+      },
+      {
+        what: '蹲太淺',
+        why: '蹲到大腿約與地面平行（或接近）再站起來；腳跟離開踏板或背開始彎，就不要再往下。',
+        basis: 'general',
+        rule: 'rom',
+        ref: ['ace-135'],
+        anim: true,
+      },
+    ],
   },
   leg_ext: {
     title: '腿伸展',
@@ -254,6 +565,23 @@ export const MOTIONS = {
       '手握兩側握把、臀部坐穩，用大腿前側把小腿往前踢直。',
       '不要甩腿借力，臀部也不要離開座墊。',
       '慢慢放回到膝蓋約 90 度，不要讓配重片撞在一起。',
+    ],
+    anim: true,
+    mistakes: [
+      {
+        what: '用甩的踢上去、最高點猛力鎖死',
+        why: 'ACE 提到這台的重量在腳踝那端，對膝蓋的扭力很大；用甩的、猛力鎖死會更大（這點是 Claude 推論）。用 2 秒慢慢伸直。',
+        basis: 'source',
+        src: ['ace-legs', 'ace-mistakes'],
+        anim: true,
+      },
+      {
+        what: '只做一半',
+        why: '放回到膝蓋約 90 度、伸到快打直，做完整的範圍。',
+        basis: 'general',
+        rule: 'rom',
+        anim: true,
+      },
     ],
   },
   seated_leg_curl: {
@@ -265,6 +593,23 @@ export const MOTIONS = {
       '臀部不要離開座墊，也不要用甩的借力。',
       '慢慢把腿放回伸直，膝蓋不要猛然打直鎖死。',
     ],
+    anim: true,
+    mistakes: [
+      {
+        what: '屁股離開椅子、用下背代償',
+        why: 'ACE 的腿彎舉寫明技術不對會過度用到下背，控制不住下背就減重。屁股坐穩。',
+        basis: 'source',
+        src: ['ace-153'],
+        anim: true,
+      },
+      {
+        what: '腿墊壓在腳跟上',
+        why: 'ACE 寫明腿墊要放在小腿下 1/3，避開腳跟和腳跟正上方。',
+        basis: 'source',
+        src: ['ace-153'],
+        anim: true,
+      },
+    ],
   },
   prone_leg_curl: {
     title: '俯臥腿彎舉',
@@ -274,6 +619,23 @@ export const MOTIONS = {
       '手握前方握把，用大腿後側把小腿往臀部方向勾。',
       '髖部貼緊墊子，不要抬臀或拱腰借力。',
       '慢慢放回到腿接近伸直，不要讓配重片撞在一起。',
+    ],
+    anim: true,
+    mistakes: [
+      {
+        what: '腰拱起、屁股翹起來代償',
+        why: 'ACE 寫明技術不對會過度用到下背，要避免拱背；控制不住就減重。髖部貼住墊子。',
+        basis: 'source',
+        src: ['ace-153'],
+        anim: true,
+      },
+      {
+        what: '腿墊壓在腳跟上',
+        why: 'ACE 寫明腿墊要放在小腿下 1/3，避開腳跟和腳跟正上方。',
+        basis: 'source',
+        src: ['ace-153'],
+        anim: true,
+      },
     ],
   },
   adductor: {
@@ -297,6 +659,7 @@ export const MOTIONS = {
         what: '只夾一半，範圍太小',
         why: '夾到兩邊墊子快碰在一起，再慢慢打開，做完整的範圍；力量主要在有練到的角度增加。',
         basis: 'general',
+        rule: 'rom',
         anim: true,
       },
     ],
@@ -310,6 +673,22 @@ export const MOTIONS = {
       '不要用甩的借力，上身也不要前後晃動。',
       '慢慢把雙腿收回併攏，不要讓配重片撞在一起。',
     ],
+    anim: true,
+    mistakes: [
+      {
+        what: '找不到權威來源寫這台最容易受傷的姿勢',
+        why: '一般提醒：用控制得住的重量，照節奏慢慢推開、慢慢收回；會痛就停下來。',
+        basis: 'none',
+        anim: false,
+      },
+      {
+        what: '只開一半，範圍太小',
+        why: '推到最開、再慢慢收回到雙腿併攏，做完整的範圍。',
+        basis: 'general',
+        rule: 'rom',
+        anim: true,
+      },
+    ],
   },
   calf: {
     title: '小腿提踵',
@@ -319,6 +698,22 @@ export const MOTIONS = {
       '前腳掌踩在踏板邊緣、腳跟懸空，用小腿出力把腳跟抬到最高。',
       '不要用彈的借力，也不要只做一小段幅度。',
       '慢慢放下，讓腳跟低於踏板、小腿有伸展感，再做下一下。',
+    ],
+    anim: true,
+    mistakes: [
+      {
+        what: '找不到權威來源寫這台最容易受傷的姿勢',
+        why: '一般提醒：用控制得住的重量，照節奏慢慢踮、慢慢放；會痛就停下來。',
+        basis: 'none',
+        anim: false,
+      },
+      {
+        what: '只踮一半、腳掌轉動',
+        why: 'ACE 寫明提踵時腳不要轉動；只踮一半、用彈的，效果較差。腳跟放到最低再踮到最高。',
+        basis: 'source',
+        src: ['ace-73', 'ace-mistakes'],
+        anim: true,
+      },
     ],
   },
   // ── 臀 ──
@@ -331,6 +726,23 @@ export const MOTIONS = {
       '用臀部的力量把腿往後上方推，腰不要過度往下凹。',
       '推到頂停 1 秒感覺臀部收緊，再慢慢放回；做完換腳。',
     ],
+    anim: true,
+    mistakes: [
+      {
+        what: '腿踢太高、下背往下凹',
+        why: 'ACE 的跪姿後抬腿寫明，腿只抬到下背還維持得住的高度。',
+        basis: 'source',
+        src: ['ace-270'],
+        anim: true,
+      },
+      {
+        what: '用甩的把腿踢上去',
+        why: '用 2 秒慢慢推、3 秒慢慢放回，讓臀部出力。',
+        basis: 'general',
+        rule: 'momentum',
+        anim: true,
+      },
+    ],
   },
   hip_thrust: {
     title: '臀推',
@@ -340,6 +752,22 @@ export const MOTIONS = {
       '雙腳踩穩約與肩同寬，用臀部出力把髖部往上推到身體成一直線。',
       '推到頂時不要拱腰，要用臀部夾緊，不是用下背出力。',
       '慢慢把臀部放回，不要直接掉下去撞到底。',
+    ],
+    anim: true,
+    mistakes: [
+      {
+        what: '找不到權威來源寫這台最容易受傷的姿勢',
+        why: '一般提醒：用控制得住的重量，推到身體成一直線就好、不要拱腰；會痛就停下來。',
+        basis: 'none',
+        anim: false,
+      },
+      {
+        what: '沒推到頂，髖沒伸直',
+        why: 'ACSM 的文章提到臀推的肌肉張力在髖伸直的頂點最大。推到肩、髖、膝成一直線，停一下再放。',
+        basis: 'source',
+        src: ['acsm-hipthrust'],
+        anim: true,
+      },
     ],
   },
   // ── 核心 ──
@@ -352,6 +780,23 @@ export const MOTIONS = {
       '不要用手臂拉，也不要只是彎髖、整個人往前倒。',
       '慢慢回到起點，腹部保持出力，配重片不要撞在一起。',
     ],
+    anim: true,
+    mistakes: [
+      {
+        what: '用脖子帶動、手拉頭',
+        why: 'ACE 提醒捲腹要從腹肌開始出力，不是脖子。脖子放鬆，用腹部把上身捲起來。',
+        basis: 'source',
+        src: ['ace-crunch'],
+        anim: true,
+      },
+      {
+        what: '用手臂拉、用甩的',
+        why: '手只扶著握把，用 2 秒慢慢捲、3 秒慢慢回來。',
+        basis: 'general',
+        rule: 'momentum',
+        anim: true,
+      },
+    ],
   },
   rotary_torso: {
     title: '轉體',
@@ -361,6 +806,23 @@ export const MOTIONS = {
       '用腹部兩側出力慢慢轉動，左右兩邊都要做。',
       '不要用甩的或猛力轉，轉動範圍不要超過自己舒服的角度。',
       '慢慢轉回中間，不要讓配重片撞在一起。',
+    ],
+    anim: true,
+    mistakes: [
+      {
+        what: '轉太快、用甩的',
+        why: '用 2 秒慢慢轉、3 秒慢慢轉回，只轉到自己舒服的角度。',
+        basis: 'general',
+        rule: 'momentum',
+        anim: true,
+      },
+      {
+        what: '身體往轉的方向傾斜，頭和胸沒一起轉',
+        why: 'ACE 的轉體寫明頭、胸、上身要一起轉，上身不要往轉的方向倒。',
+        basis: 'source',
+        src: ['ace-106'],
+        anim: true,
+      },
     ],
   },
 };
@@ -393,9 +855,46 @@ export const SOURCES = {
   'ace-mistakes': { org: 'ACE', title: '健身房常見錯誤', url: 'https://www.acefitness.org/about-ace/press-room/press-releases/347/ace-lists-top-mistakes-people-make-in-the-gym/' },
   'nsca-machines': { org: 'NSCA', title: '伸膝、腿彎舉、內收機的文章', url: 'https://www.nsca.com/education/articles/ptq/are-the-seated-leg-extension-leg-curl-and-adduction-machine-exercises-non-functional-or-risky/' },
   'acsm-2026': { org: 'ACSM', title: '2026 阻力訓練立場聲明', url: 'https://doi.org/10.1249/MSS.0000000000003897' },
+  // 12-22 其餘 27 種用到的（器材版沒寫的，用同一動作的自由重量、纜繩、徒手版；使用者 12-21 同意）
+  'ace-188': { org: 'ACE', title: '坐姿胸推（器材）', url: 'https://www.acefitness.org/resources/everyone/exercise-library/188/seated-chest-press/' },
+  'ace-167': { org: 'ACE', title: '坐姿上斜纜繩推胸', url: 'https://www.acefitness.org/resources/everyone/exercise-library/167/seated-incline-cable-press/' },
+  'ace-25': { org: 'ACE', title: '上斜啞鈴推胸', url: 'https://www.acefitness.org/resources/everyone/exercise-library/25/incline-chest-press/' },
+  'ace-166': { org: 'ACE', title: '坐姿下斜纜繩推胸', url: 'https://www.acefitness.org/resources/everyone/exercise-library/166/seated-decline-cable-press/' },
+  'ace-19': { org: 'ACE', title: '啞鈴臥推', url: 'https://www.acefitness.org/resources/everyone/exercise-library/19/chest-press/' },
+  'ace-161': { org: 'ACE', title: '站姿纜繩飛鳥', url: 'https://www.acefitness.org/resources/everyone/exercise-library/161/standing-decline-cable-flyes/' },
+  'ace-158': { org: 'ACE', title: '坐姿滑輪下拉（器材）', url: 'https://www.acefitness.org/resources/everyone/exercise-library/158/seated-lat-pulldown/' },
+  'ace-126': { org: 'ACE', title: '啞鈴單臂划船', url: 'https://www.acefitness.org/resources/everyone/exercise-library/126/single-arm-row/' },
+  'ace-9': { org: 'ACE', title: '超人式（地板背部伸展）', url: 'https://www.acefitness.org/resources/everyone/exercise-library/9/supermans/' },
+  'ace-191': { org: 'ACE', title: '引體向上', url: 'https://www.acefitness.org/resources/everyone/exercise-library/191/pull-ups/' },
+  'ace-186': { org: 'ACE', title: '坐姿肩推（器材）', url: 'https://www.acefitness.org/resources/everyone/exercise-library/186/seated-shoulder-press/' },
+  'ace-26': { org: 'ACE', title: '啞鈴側平舉', url: 'https://www.acefitness.org/resources/everyone/exercise-library/26/lateral-raise/' },
+  'ace-34': { org: 'ACE', title: '上斜啞鈴反向飛鳥', url: 'https://www.acefitness.org/resources/everyone/exercise-library/34/incline-reverse-fly/' },
+  'ace-72': { org: 'ACE', title: '槓鈴聳肩', url: 'https://www.acefitness.org/resources/everyone/exercise-library/72/shrug/' },
+  'ace-75': { org: 'ACE', title: '啞鈴聳肩', url: 'https://www.acefitness.org/resources/everyone/exercise-library/75/standing-shrug/' },
+  'ace-184': { org: 'ACE', title: '坐姿二頭彎舉（器材）', url: 'https://www.acefitness.org/resources/everyone/exercise-library/184/seated-biceps-curl/' },
+  'ace-185': { org: 'ACE', title: '纜繩三頭下壓', url: 'https://www.acefitness.org/resources/everyone/exercise-library/185/triceps-pushdowns/' },
+  'ace-triceps': { org: 'ACE', title: '三頭肌動作研究（新聞稿）', url: 'https://www.acefitness.org/about-ace/press-room/press-releases/2718/american-council-on-exercise-study-highlights-most-effective-triceps-exercises/' },
+  'ace-135': { org: 'ACE', title: '徒手深蹲', url: 'https://www.acefitness.org/resources/everyone/exercise-library/135/bodyweight-squat/' },
+  'ace-legs': { org: 'ACE', title: '腿部訓練專家文章', url: 'https://www.acefitness.org/resources/pros/expert-articles/5351/train-this-not-that-the-leg-edition/' },
+  'ace-153': { org: 'ACE', title: '俯臥腿彎舉（器材）', url: 'https://www.acefitness.org/resources/everyone/exercise-library/153/lying-hamstrings-curl/' },
+  'ace-73': { org: 'ACE', title: '扶牆提踵', url: 'https://www.acefitness.org/resources/everyone/exercise-library/73/standing-calf-raises-wall/' },
+  'ace-270': { org: 'ACE', title: '跪姿後抬腿', url: 'https://www.acefitness.org/resources/everyone/exercise-library/270/quadruped-bent-knee-hip-extensions/' },
+  'ace-crunch': { org: 'ACE', title: '捲腹文章', url: 'https://www.acefitness.org/resources/everyone/blog/3675/supercharge-the-ab-crunch/' },
+  'ace-106': { org: 'ACE', title: '站姿藥球轉體', url: 'https://www.acefitness.org/resources/everyone/exercise-library/106/standing-trunk-rotation/' },
+  'nsca-shoulder': { org: 'NSCA', title: '肩膀復健到訓練的文章', url: 'https://www.nsca.com/education/articles/tsac-report/rehabilitation-to-performance-of-the-shoulder-for-the-tactical-athlete/' },
+  'nsca-modify': { org: 'NSCA', title: '受傷者調整動作的教科書節錄', url: 'https://www.nsca.com/certification/tsac-f/essentials-of-tactical-strength-training-and-conditioning-2nd-edition/excerpts/modification-of-exercises-to-allow-injured-individuals-to-continue-training/' },
+  'acsm-pullup': { org: 'ACSM', title: '期刊專欄：引體向上（摘要）', url: 'https://digitalcommons.sacredheart.edu/pthms_fac/230' },
+  'acsm-row': { org: 'ACSM', title: '期刊專欄：槓鈴划船（摘要）', url: 'https://digitalcommons.sacredheart.edu/pthms_fac/261' },
+  'acsm-hipthrust': { org: 'ACSM', title: '期刊專欄：槓鈴臀推（摘要）', url: 'https://digitalcommons.sacredheart.edu/pthms_exscifac/57' },
 };
 /** 「一般原則」的依據：ACE 說借力、沒做完整範圍效果較差；NSCA 說力量只在有練到的範圍增加；ACSM 說完整範圍力量增加較多。 */
 export const GENERAL_SOURCES = ['ace-mistakes', 'nsca-machines', 'acsm-2026'];
+/** 「一般原則」是依哪一條推論的（mistakes 的 rule）：rom＝範圍不完整、momentum＝用甩的借力、both＝兩個都有。 */
+export const GENERAL_RULES = {
+  rom: { text: 'ACE、NSCA、ACSM 都提到動作做完整範圍效果較好', src: GENERAL_SOURCES },
+  momentum: { text: 'ACE 提到用甩的、借力把重量舉起來，效果較差', src: ['ace-mistakes'] },
+  both: { text: 'ACE 提到借力、沒做完整範圍效果較差，NSCA、ACSM 也提到完整範圍效果較好', src: GENERAL_SOURCES },
+};
 
 /** 這台器材的操作說明（沒有示意圖的器材回傳 null）。 */
 export function motionGuide(motion) {

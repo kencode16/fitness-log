@@ -3,7 +3,7 @@
 
 import * as db from './db.js';
 import { BODY_PARTS, BRANDS, allEquipment, findEquipment, findByOldName, sameMachineNames, searchQuery, normalizeBodyPart } from './equipment.js';
-import { motionGuide, VIDEOS, isVideoId, SOURCES, ORGS, GENERAL_SOURCES } from './guides.js';
+import { motionGuide, VIDEOS, isVideoId, SOURCES, ORGS, GENERAL_RULES } from './guides.js';
 import { preparePhoto, bufferToUrl, bufferToBase64 } from './image.js';
 import { recognize, describeError, needsKeyFix, checkKey, AI_MODEL } from './ai.js';
 import { buildBackupFile, importBackupFile } from './backup.js';
@@ -567,21 +567,30 @@ function sourceLink(id) {
   return a;
 }
 
-/** 出處那一行：有權威來源的寫機構和文章；推論的標「一般原則」（使用者 12-21 定的）。 */
+/** 依機構分組列出處：「ACE（美國運動委員會） 文章↗、文章↗；NSCA（…） 文章↗」。 */
+function appendByOrg(p, ids) {
+  const orgs = [...new Set(ids.map((id) => SOURCES[id].org))];
+  orgs.forEach((org, k) => {
+    p.append(k ? '；' : '', `${org}（${ORGS[org]}）`);
+    ids.filter((id) => SOURCES[id].org === org).forEach((id, j) => p.append(j ? '、' : ' ', sourceLink(id)));
+  });
+}
+
+/** 出處那一行：有權威來源的寫機構和文章；推論的標「一般原則」，寫依哪條原則推論（使用者 12-21 定的）。 */
 function sourceLine(m) {
   const p = el('p', 'mk-src');
   if (m.basis === 'general') {
-    p.append(el('span', 'tag-general', '一般原則'),
-      ' 這台沒有權威來源專門寫；ACE、NSCA、ACSM 都提到動作做完整範圍效果較好，依此推論。依據：');
-    GENERAL_SOURCES.forEach((id, k) => p.append(k ? '、' : '', `${SOURCES[id].org} `, sourceLink(id)));
+    const rule = GENERAL_RULES[m.rule] || GENERAL_RULES.rom;
+    p.append(el('span', 'tag-general', '一般原則'), ` 這台沒有權威來源直接寫這個錯誤；${rule.text}，依此推論。依據：`);
+    rule.src.forEach((id, k) => p.append(k ? '、' : '', `${SOURCES[id].org} `, sourceLink(id)));
+    if (m.ref?.length) {
+      p.append('。正確做法參考：');
+      appendByOrg(p, m.ref);
+    }
     return p;
   }
   p.append('出處：');
-  const orgs = [...new Set(m.src.map((id) => SOURCES[id].org))];
-  orgs.forEach((org, k) => {
-    p.append(k ? '；' : '', `${org}（${ORGS[org]}）`);
-    m.src.filter((id) => SOURCES[id].org === org).forEach((id, j) => p.append(j ? '、' : ' ', sourceLink(id)));
-  });
+  appendByOrg(p, m.src);
   return p;
 }
 
