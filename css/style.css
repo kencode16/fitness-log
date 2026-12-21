@@ -209,3 +209,15 @@ textarea { resize: vertical; }
 .guide .btn.full { margin-top: 8px; }
 .guide a.btn { display: flex; text-decoration: none; }
 .guide-video-box iframe { display: block; width: 100%; aspect-ratio: 16 / 9; border: 0; border-radius: 8px; margin-top: 8px; }
+
+/* 上次同器材的重量（12-21 使用者要求更顯眼：黃框、亮黃大字，出現時閃 2 下；iPhone 開「減少動態效果」時不閃） */
+.last-time {
+  margin: 8px 0 0; padding: 8px 14px 10px;
+  color: var(--accent); background: rgba(255, 201, 40, 0.12);
+  border: 2px solid var(--accent); border-radius: 12px;
+}
+.last-time .lt-when { display: block; font-size: 15px; font-weight: 600; }
+.last-time .lt-what { display: block; font-size: 24px; font-weight: 800; line-height: 1.3; }
+.last-time.flash { animation: last-flash 0.45s ease-in-out 2; }
+@keyframes last-flash { 50% { background: var(--accent); color: var(--accent-text); } }
+@media (prefers-reduced-motion: reduce) { .last-time.flash { animation: none; } }

@@ -8,7 +8,7 @@ import { preparePhoto, bufferToUrl, bufferToBase64 } from './image.js';
 import { recognize, describeError, needsKeyFix, checkKey, AI_MODEL } from './ai.js';
 import { buildBackupFile, importBackupFile } from './backup.js';
 
-export const APP_VERSION = '1.3.0'; // 改版時 sw.js 的 VERSION 也要一起改
+export const APP_VERSION = '1.3.1'; // 改版時 sw.js 的 VERSION 也要一起改
 const MAX_PHOTOS = 4;
 const NEW_EQUIP = '__new__';
 
@@ -419,8 +419,17 @@ function updateLastTime() {
     box.hidden = true;
     return;
   }
-  box.textContent = `上次（${dayLabel(prev.date.slice(0, 10))}）：${fmtWeight(prev)}${prev.sets ? ` × ${prev.sets} 組` : ''}`;
+  const what = `${fmtWeight(prev)}${prev.sets ? ` × ${prev.sets} 組` : ''}`;
+  // 換到別台（或第一次出現）才閃；同一台重畫（例如點同一個部位）不重閃
+  const changed = box.hidden || box.dataset.prev !== String(prev.id);
+  box.replaceChildren(el('span', 'lt-when', `上次（${dayLabel(prev.date.slice(0, 10))}）`), el('span', 'lt-what', what));
+  box.dataset.prev = String(prev.id);
   box.hidden = false;
+  if (changed) {
+    box.classList.remove('flash');
+    void box.offsetWidth; // 讓瀏覽器重新開始動畫
+    box.classList.add('flash');
+  }
 }
 
 /** 選到的器材的操作說明：示意圖、操作要點、挑好的影片（點了才載入）、YouTube 搜尋連結。 */

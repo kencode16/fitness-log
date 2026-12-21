@@ -313,6 +313,15 @@ try:
     set_val("#f-equipment", LEG)
     check("在「腿」選到腿推機", val("#f-equipment") == LEG and text("#f-bodypart button.on") == "腿")
     check("顯示上次同器材的重量", shown("#last-time") and "70 kg × 4 組" in text("#last-time"), text("#last-time"))
+    lt = js("(()=>{const b=document.getElementById('last-time'), w=b.querySelector('.lt-what'), c=getComputedStyle(b);"
+            "return {border:c.borderTopColor, width:c.borderTopWidth, size:w?getComputedStyle(w).fontSize:'', what:w?w.textContent:'',"
+            "anim:c.animationName, flash:b.classList.contains('flash')}})()")
+    check("上次提示很顯眼：黃框、重量組數用大字", lt["border"] == "rgb(255, 201, 40)" and lt["width"] == "2px"
+          and float(lt["size"].rstrip("px") or 0) >= 22 and lt["what"] == "70 kg × 4 組", lt)
+    check("上次提示出現時會閃", lt["flash"] and lt["anim"] == "last-flash", lt)
+    pg.cmd("Emulation.setEmulatedMedia", features=[{"name": "prefers-reduced-motion", "value": "reduce"}])
+    check("手機開「減少動態效果」時不閃", js("getComputedStyle(document.getElementById('last-time')).animationName") == "none")
+    pg.cmd("Emulation.setEmulatedMedia", features=[])
     check("選器材後顯示操作說明：示意圖、4 點要點、註明以機台為準", wait(
         "(()=>{const i=document.getElementById('guide-img'); return !document.getElementById('guide').hidden"
         " && !i.hidden && i.complete && i.naturalWidth>0 && i.getAttribute('src')==='illus/leg_press.svg'})()", 5)
