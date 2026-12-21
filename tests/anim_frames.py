@@ -7,16 +7,21 @@
     （--times 0,1,2,2.5,4,5.5 可以改時間點，單位秒）
 
 每一格是同一張 SVG 暫停在不同秒數（SVG 的 pauseAnimations／setCurrentTime）。
-會自己開只聽 127.0.0.1 的小伺服器、用 headless Chrome 截圖、截完自己關。一次只開一個 Chrome。
+會自己開只聽 127.0.0.1 的小伺服器、用 headless Chrome 截圖、截完自己關。
+好幾個人（子代理）同時跑時，整台電腦同時最多開 2 個 Chrome（環境變數 CHROME_SLOTS 可改），
+其他的會排隊等，因為筆電只有 8 GB 記憶體。
 """
 import argparse
+import fcntl
 import functools
 import html
 import http.server
 import json
 import os
 import sys
+import tempfile
 import threading
+import time
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
@@ -69,8 +74,8 @@ script = """
   window.__ready = true;
 })();
 """
-page = f"""<!DOCTYPE html><html><head><meta charset="utf-8">
-<style>body{{margin:0;background:#14161a;color:#9aa3ae;font:12px -apple-system,sans-serif;padding:6px}}
+page = f"""<!DOCTYPE html><html><head><meta charset="utf-8"><link rel="icon" href="data:,">
+<style>html{{background:#14161a}} body{{margin:0;background:#14161a;color:#9aa3ae;font:12px -apple-system,sans-serif;padding:6px}}
 .r{{margin:0 0 6px}} .n{{margin:2px 4px;font-size:13px}} .g{{display:flex;gap:4px}}
 .c{{background:#181b20;border-radius:8px;width:{a.col}px;padding:2px}} .t{{margin:0 4px}} svg{{display:block;width:100%;height:auto}}</style>
 </head><body>{rows}<script>{script}</script></body></html>"""
@@ -83,10 +88,31 @@ srv = Server(("127.0.0.1", a.port), functools.partial(QuietHandler, directory=RO
 threading.Thread(target=srv.serve_forever, daemon=True).start()
 width = 12 + len(times) * (a.col + 8)
 height = 12 + len(names) * int(a.col * 0.625 + 44)
+
+
+def take_slot():
+    """排隊拿 Chrome 名額（用檔案鎖，程式結束時自動放掉）。"""
+    n = max(1, int(os.environ.get("CHROME_SLOTS", "2")))
+    while True:
+        for i in range(n):
+            f = open(os.path.join(tempfile.gettempdir(), f"fitness-anim-chrome-slot-{i}.lock"), "w")
+            try:
+                fcntl.flock(f, fcntl.LOCK_EX | fcntl.LOCK_NB)
+                return f
+            except OSError:
+                f.close()
+        time.sleep(1.5)
+
+
+slot = take_slot()
 pg = Page(width, height, mobile=False, dpr=1.5)
 try:
     pg.open(f"http://127.0.0.1:{a.port}/tests/output/_frames_{a.port}.html")
     pg.wait_for("window.__ready === true", 20)
+    # 先量實際頁面高度再截（用估的高度，列一多最底下會被切掉）
+    real_h = int(pg.js("Math.ceil(document.documentElement.scrollHeight)"))
+    pg.cmd("Emulation.setDeviceMetricsOverride", width=width, height=real_h, deviceScaleFactor=1.5, mobile=False)
+    pg.js("new Promise(r => requestAnimationFrame(() => requestAnimationFrame(() => r(1))))")
     pg.shot(a.out)
     if pg.errors:
         print("錯誤：", json.dumps(pg.errors[:5], ensure_ascii=False))
@@ -95,3 +121,4 @@ finally:
     pg.close()
     srv.shutdown()
     os.remove(sheet)
+    slot.close()

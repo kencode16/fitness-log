@@ -98,10 +98,10 @@ PRESET = [(e["name"], e["bodyPart"]) for e in _eq]
 _gd = json.loads(subprocess.run(
     ["node", "--no-warnings", "--input-type=module", "-e",
      "import * as g from './js/guides.js'; console.log(JSON.stringify({motions: g.MOTIONS, videos: g.VIDEOS,"
-     " sources: g.SOURCES, general: g.GENERAL_SOURCES, orgs: g.ORGS}))"],
+     " sources: g.SOURCES, general: g.GENERAL_SOURCES, rules: g.GENERAL_RULES, orgs: g.ORGS}))"],
     cwd=ROOT, capture_output=True, text=True, check=True).stdout)
 MOTIONS, VIDEOS = _gd["motions"], _gd["videos"]
-SOURCES, GENERAL_SOURCES, ORGS = _gd["sources"], _gd["general"], _gd["orgs"]
+SOURCES, GENERAL_SOURCES, GENERAL_RULES, ORGS = _gd["sources"], _gd["general"], _gd["rules"], _gd["orgs"]
 ANIM = sorted(m for m, v in MOTIONS.items() if v.get("anim"))  # 有動畫＋常見錯誤的動作
 BY_MOTION = {}  # 動作 → 用這個動作的第一台內建器材
 for _e in _eq:
@@ -184,7 +184,15 @@ for m in ANIM:
             bad_mk.append([m, x.get("what"), "出處代號查不到"])
         if b == "none" and x.get("anim"):
             bad_mk.append([m, x.get("what"), "找不到來源卻有錯誤動畫"])
+        if b == "general" and (x.get("rule", "rom") not in GENERAL_RULES or any(i not in SOURCES for i in x.get("ref", []))):
+            bad_mk.append([m, x.get("what"), "一般原則的依據查不到"])
 check("常見錯誤：每種 2 個（受傷、效果），出處查得到、找不到來源的不畫動畫", not bad_mk, bad_mk)
+check("每種動作都有動畫和常見錯誤（30 種）", set(ANIM) == used and len(ANIM) == 30, sorted(used - set(ANIM)))
+n_kind = {k: sum(x["basis"] == k for m in ANIM for x in MOTIONS[m]["mistakes"]) for k in ("source", "general", "none")}
+check("常見錯誤 60 格：有出處 41、一般原則 14、找不到來源 5（跟使用者 12-21 審核通過的草稿表一樣）",
+      n_kind == {"source": 41, "general": 14, "none": 5}, n_kind)
+odd = [f for f in have_anim if re.search("[\u26a0\ufe0f]", open(os.path.join(anim_dir, f), encoding="utf-8").read())]
+check("動畫裡沒有手機字型可能缺的符號（⚠）", not odd, odd)
 bad_src = [k for k, v in SOURCES.items() if v.get("org") not in ORGS or not v.get("title")
            or not re.match(r"https://(www\.acefitness\.org|www\.nsca\.com|doi\.org|digitalcommons\.sacredheart\.edu)/", v.get("url", ""))]
 check("出處：機構是 ACE／NSCA／ACSM、網址是這幾個機構的網站", not bad_src and all(g in SOURCES for g in GENERAL_SOURCES), bad_src)
@@ -437,14 +445,60 @@ try:
           and ad[1]["stage"] and ad[1]["general"], ad)
     js("document.getElementById('guide').scrollIntoView({block:'start'})")
     pg.shot(os.path.join(OUT, "02e_常見錯誤_內收機.png"))
-    # 還沒做動畫的動作：照舊顯示靜態圖，沒有動畫按鈕
-    no_anim = next(n for m, n in BY_MOTION.items() if m not in ANIM)
+    # 動畫檔讀不到時（例如網路斷掉又沒快取）：改放靜態圖（要在逐台點過之前測，App 讀過的圖會記住、不再抓）
+    js("window.__realFetch = window.fetch; window.fetch = (u, ...r) => String(u).includes('illus/anim/pec_fly.svg')"
+       " ? Promise.reject(new Error('測試：讀不到')) : window.__realFetch(u, ...r); 1")
     click("#f-bodypart button[data-part='']")
-    set_val("#f-equipment", no_anim)
-    check("還沒做動畫的動作：照舊顯示靜態圖、沒有暫停和常見錯誤按鈕", wait(
-        "(()=>{const i=document.getElementById('guide-img'); return !i.hidden && i.complete && i.naturalWidth>0})()", 5)
-          and not shown("#guide-anim") and not js("document.querySelector('#guide-stage svg, #guide-mistakes *')"),
-          [no_anim, js("document.getElementById('guide-img').getAttribute('src')")])
+    set_val("#f-equipment", "")
+    set_val("#f-equipment", BY_MOTION["pec_fly"])
+    check("動畫檔讀不到時：改放靜態圖", wait("(()=>{const i=document.querySelector('#guide-stage img'); return !!i && i.complete && i.naturalWidth>0"
+                                         " && i.getAttribute('src')==='illus/pec_fly.svg'})()", 5),
+          js("document.getElementById('guide-stage').innerHTML.slice(0,120)"))
+    js("window.fetch = window.__realFetch; 1")
+    # 30 種動作逐台點過：正確動畫會動、錯誤示範張數對、出處或「一般原則」寫對
+    per = []
+    for m in sorted(ANIM):
+        click("#f-bodypart button[data-part='']")
+        set_val("#f-equipment", "")
+        set_val("#f-equipment", BY_MOTION[m])
+        mk_want = MOTIONS[m]["mistakes"]
+        n_anim = sum(1 for x in mk_want if x.get("anim"))
+        ok_stage = wait(f"document.getElementById('guide-title').textContent === {json.dumps(MOTIONS[m]['title'])}"
+                        " && !!document.querySelector('#guide-stage svg animate')", 5)
+        click("#btn-guide-mistakes")
+        ok_mk = wait(f"document.querySelectorAll('#guide-mistakes .mk-stage svg').length === {n_anim}", 5)
+        cards = js("(()=>[...document.querySelectorAll('#guide-mistakes .mistake')].map(s=>({what:s.querySelector('.mk-what').textContent,"
+                   "stage:!!s.querySelector('.mk-stage'), src:(s.querySelector('.mk-src')||{}).textContent||'',"
+                   "general:!!s.querySelector('.tag-general'), links:[...s.querySelectorAll('.mk-src a')].map(a=>a.href)})))()")
+        bad = []
+        if not ok_stage:
+            bad.append("正確動畫沒出現")
+        if not ok_mk or js("document.querySelectorAll('#guide-mistakes .hint').length"):
+            bad.append("錯誤示範動畫張數不對或讀不到")
+        for x, c in zip(mk_want, cards):
+            if c["what"] != (x["what"] if x["basis"] == "none" else "✗ " + x["what"]) or c["stage"] != bool(x.get("anim")):
+                bad.append(["文字或動畫不對", x["what"]])
+            if x["basis"] == "source" and ("出處：" not in c["src"] or c["general"]
+                                           or c["links"] != [SOURCES[i]["url"] for i in x["src"]]):
+                bad.append(["出處不對", x["what"], c["src"]])
+            if x["basis"] == "general":
+                rule = GENERAL_RULES[x.get("rule", "rom")]
+                refs = [SOURCES[i]["url"] for i in x.get("ref", [])]
+                if (not c["general"] or rule["text"] not in c["src"]
+                        or c["links"] != [SOURCES[i]["url"] for i in rule["src"]] + refs
+                        or (("正確做法參考" in c["src"]) != bool(refs))):
+                    bad.append(["一般原則不對", x["what"], c["src"]])
+            if x["basis"] == "none" and (c["src"] or c["stage"]):
+                bad.append(["找不到來源的卻有出處或動畫", x["what"]])
+        if len(cards) != 2:
+            bad.append(f"錯誤卡片 {len(cards)} 張")
+        click("#btn-guide-mistakes")
+        if bad:
+            per.append([m, bad])
+    check(f"30 種動作逐台點過：正確動畫會出現、錯誤示範張數對、出處或「一般原則」寫對（{len(ANIM)} 種）", not per, per)
+    # 排版：每張動畫 0～6 秒每 0.25 秒，字不超出畫面、兩段字不疊在一起（tests/anim_layout.js）
+    lay = js("(" + open(os.path.join(HERE, "anim_layout.js"), encoding="utf-8").read().strip() + f")({json.dumps(have_anim)}, 'illus/anim/')")
+    check(f"動畫排版：字不超出畫面、兩段字不疊在一起（{len(have_anim)} 張，每 0.25 秒）", not lay, lay[:8])
     click("#f-bodypart button[data-part='']")
     set_val("#f-equipment", LEG)
     check("動畫、錯誤示範都沒有被 CSP 擋", js("window.__csp.length") == 0, js("window.__csp"))
