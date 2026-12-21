@@ -5,8 +5,8 @@
 """
 import math
 
-from .core import (HOLD, PUSH, RED, W_BACK, W_PUSH, Scene, add, circle_pts, ease, ghost_caption, ik, lerp,
-                   lerp2, phase_labels, prog, tempo_prog, top_label, view_label)
+from .core import (GRAY_TEXT, HOLD, PUSH, RED, W_BACK, W_PUSH, Scene, add, circle_pts, ease, ghost_caption, ik, lerp,
+                   lerp2, phase_labels, prog, tempo_prog, top_label)
 
 MCOL = "#5b6470"   # 機台關節、滑輪
 SKIN = "#eef0f3"   # 頭
@@ -215,53 +215,42 @@ def tb_spine(bend, n=12):
     return out
 
 
-# 正面看（錯誤②用）：彎腰握住槓端的把手，槓片在兩腿中間、正對著看
-TF_PEL = (160.0, 108.0)          # 骨盆中點
-TF_SPINE = 28.0                  # 彎腰時從正面看到的上身長度（全程固定）
-TF_HALF = 24.0                   # 半個肩寬
-TF_UA, TF_FA = 24.0, 22.0        # 正面看的上臂、前臂（全程固定）
-TF_PLATE0, TF_LIFT = 136.0, 20.0  # 槓片中心的高度、甩上來時多高
+# 錯誤②「從上面看」小圖（左下角，槓子上方、腿的左邊）：肩膀橫線＋頭，往前＝往上
+TBI_BOX = (8.0, 84.0, 98.0, 140.0)
+TBI_C = (53.0, 122.0)
+TBI_HALF = 24.0
 
 
-def tbar_front_jerk():
-    # 6 秒內甩兩下（每下 0.4 秒甩到頂、停 0.4 秒、1.2 秒放回），錯誤出現的時間比較長
+def tbar_jerk():
+    """錯誤②：上身猛然抬起、扭轉，每下 0.4 秒就把重量甩到頂；6 秒甩兩下。
+    側面主畫面看上身角度和槓片彈高；扭轉側面看不出來，用左下「從上面看」的小圖（肩膀線轉 25 度）。"""
     j1, j2 = tempo_prog(0.4, 0.4, 1.2, start=0.4), tempo_prog(0.4, 0.4, 1.2, start=3.4)
     jerk = lambda t: j1(t) + j2(t)
-
-    def pose(r):
-        """r：0＝起點、1＝甩到最高。回傳 (肩中點, 左肩, 右肩, 頭, 左手, 右手, 槓片)。"""
-        tw = 22.0 * r                                       # 肩膀轉成一高一低（度）
-        c = add(TF_PEL, rot((0.0, -TF_SPINE), 8.0 * r))     # 上身往一邊歪
-        ls = add(c, rot((-TF_HALF, 0.0), tw))
-        rs = add(c, rot((TF_HALF, 0.0), tw))
-        head = add(c, rot((0.0, -4.0 - 18.0 * r), 0.5 * tw))  # 彎腰時頭在肩膀前面；上身抬起來，頭跑到肩膀上面
-        plate = (160.0, TF_PLATE0 - TF_LIFT * r)
-        lh, rh = add(plate, (-7.0, -23.0)), add(plate, (7.0, -23.0))
-        return c, ls, rs, head, lh, rh, plate
-
-    P = lambda t: pose(jerk(t))
-    sc = Scene("錯誤示範（正面）：T 槓划船上身猛然抬起、扭轉，只花 0.4 秒就把重量甩上來", still=0.9)
-    sc.poly("f", lambda t: [(25, 182), (300, 182)])
-    sc.poly("m", lambda t: [(160, 178), P(t)[6]])                                   # 槓子（朝向我們）
-    for sx in (-1, 1):                                                              # 腿（不動）
-        sc.poly("p", lambda t, sx=sx: [(160 + 12 * sx, 108), (160 + 26 * sx, 140), (160 + 22 * sx, 178)])
-    sc.poly("p", lambda t: [(148, 108), (172, 108)])                                # 骨盆
-    sc.poly("m", lambda t: circle_pts(P(t)[6], 14))                                 # 槓片（正對著看）
-    sc.poly("m", lambda t: [add(P(t)[6], (-11, -23)), add(P(t)[6], (11, -23))])    # 把手
-    # 灰色虛線：正確的上身（肩膀水平、高度不變）
-    p0 = pose(0.0)
-    sc.poly("g", lambda t: [TF_PEL, p0[0]])
-    sc.poly("g", lambda t: [p0[1], p0[2]])
-    sc.poly("g", lambda t: circle_pts(p0[3], 12))
-    sc.poly("p", lambda t: [P(t)[1], ik(P(t)[1], P(t)[4], TF_UA, TF_FA, +1), P(t)[4]])
-    sc.poly("p", lambda t: [P(t)[2], ik(P(t)[2], P(t)[5], TF_UA, TF_FA, -1), P(t)[5]])
-    sc.poly("r", lambda t: [TF_PEL, P(t)[0]])
-    sc.poly("r", lambda t: [P(t)[1], P(t)[2]])
-    sc.dot(SKIN, lambda t: P(t)[3], 12)                 # 頭最後畫：彎腰時頭在肩膀前面
+    ang = lambda t: TB_ANG + 20.0 * jerk(t)          # 上身比正確姿勢多抬 20 度
+    th = lambda t: lerp(TB_TH0, -26.0, jerk(t))      # 槓片跟著彈高（手臂幾乎沒彎，是用身體甩的）
+    sh = lambda t: tb_shoulder(ang(t))
+    hand = lambda t: tb_hand(th(t))
+    elbow = lambda t: ik(sh(t), hand(t), TB_UA, TB_FA, +1)
+    sc = Scene("錯誤示範：T 槓划船上身猛然抬起、扭轉，只花 0.4 秒就把重量甩上來", still=0.9)
+    tb_machine(sc, th)
+    sc.poly("g", lambda t: [TB_HIP, tb_shoulder()])
+    sc.poly("g", lambda t: circle_pts(tb_head(), 13))
+    sc.dot(SKIN, lambda t: tb_head(ang(t)), 13)
+    tb_legs(sc)
+    sc.poly("p", lambda t: [sh(t), elbow(t), hand(t)])
+    sc.poly("r", lambda t: [TB_HIP, sh(t)])
+    # 從上面看：灰色虛線＝不轉的肩膀，紅線＝甩的時候轉 25 度的肩膀
+    x0, y0, x1, y1 = TBI_BOX
+    tw = lambda t: 25.0 * jerk(t)
+    sc.poly("c", lambda t: [(x0, y0), (x1, y0), (x1, y1), (x0, y1), (x0, y0)])
+    sc.text("從上面看", (x0 + x1) / 2, y0 + 15, GRAY_TEXT, size=12, anchor="middle", weight=600)
+    sc.poly("g", lambda t: [add(TBI_C, (-TBI_HALF, 0.0)), add(TBI_C, (TBI_HALF, 0.0))])
+    sc.poly("r", lambda t: [add(TBI_C, rot((-TBI_HALF, 0.0), tw(t))), add(TBI_C, rot((TBI_HALF, 0.0), tw(t)))])
+    sc.dot(SKIN, lambda t: TBI_C, 8)
     sc.cross()
-    view_label(sc, "正面看")
-    top_label(sc, "身體扭轉甩上來")
-    sc.text("0.4 秒就甩到頂", 22, 92, RED, size=14)
+    # 上身抬起時頭會跑到右上角預設標題的位置，標題改放在左上（人的左邊）
+    sc.text("身體扭轉甩上來", 150, 31, RED, size=15, anchor="end")
+    sc.text("0.4 秒就甩到頂", 14, 58, RED, size=14)
     ghost_caption(sc, "灰色虛線＝正確：上身角度固定、不扭轉")
     return sc
 
@@ -311,17 +300,20 @@ def tbar_row():
     ghost_caption(sc, "灰色虛線＝正確：背打直、上身角度不變")
     wrong1 = sc
 
-    # 錯誤②（正面看）：上身猛然抬起、扭轉，0.4 秒把重量甩上來。
-    # 扭轉從側面看不出來，改畫正面：肩膀一高一低、頭往上甩，槓片一下子彈上來。
-    wrong2 = tbar_front_jerk()
+    # 錯誤②：上身猛然抬起、扭轉，0.4 秒把重量甩上來（側面＋從上面看的小圖）
+    wrong2 = tbar_jerk()
     return correct, wrong1, wrong2
 
 
 # ───────────────────────── 輔助引體向上（側面，人面向右） ─────────────────────────
-AP_HAND = (182.0, 17.0)
-AP_UA, AP_FA = 33.0, 31.0
+AP_K = 0.8                      # 人縮成原圖的 0.8 倍（各段照比例），拉到頂時下巴才過得了握把
+AP_BAR_Y = 35.0                 # 握把高度（原圖 16，往下移才放得下拉到頂的頭）
+AP_HAND = (166.0, 36.0)
+AP_UA, AP_FA = 33.0 * AP_K, 31.0 * AP_K
+AP_HEAD_R = 13.0 * AP_K
+AP_PAD_LEN = 60.0 * AP_K
 AP_SX = 150.0
-AP_SY0, AP_SY1 = 70.0, 44.0     # 肩膀高度：放到底（手快伸直）、拉到頂
+AP_SY0, AP_SY1 = 82.5, 37.0     # 肩膀高度：放到底（手肘約 150 度，手快伸直）、拉到頂（下巴剛過握把）
 AP_PIVOT = (232.0, 144.0)
 AP_LEVER = 72.8                 # 跪墊的支臂長度
 
@@ -332,29 +324,30 @@ def ap_shoulder(h):
 
 def ap_body(h, tilt=0.0, kick=0.0):
     """h：0＝最低、1＝最高；tilt＞0＝屁股往前擺（度）；kick＞0＝大腿往前踢（度）。回傳 (肩, 髖, 膝, 腳, 頭)。"""
+    k = AP_K
     s = ap_shoulder(h)
-    hip = add(s, rot((2.0, 60.0), -tilt))
-    knee = add(hip, rot((2.0, 36.0), -tilt - kick))
-    foot = add(knee, rot((-46.0, 2.0), -tilt - kick))
-    head = add(s, rot((-1.0, -22.0), -tilt))
+    hip = add(s, rot((2.0 * k, 60.0 * k), -tilt))
+    knee = add(hip, rot((2.0 * k, 36.0 * k), -tilt - kick))
+    foot = add(knee, rot((-46.0 * k, 2.0 * k), -tilt - kick))
+    head = add(s, rot((-1.0 * k, -22.0 * k), -tilt))
     return s, hip, knee, foot, head
 
 
 def ap_pad(h):
     """跪墊（跟著膝蓋上下，支臂繞支點轉）：回傳墊子右端。"""
-    y = ap_shoulder(h)[1] + 105.0
+    y = ap_shoulder(h)[1] + 96.0 * AP_K + 9.5     # 膝蓋下面（小腿躺在墊子上）
     x = AP_PIVOT[0] - math.sqrt(AP_LEVER ** 2 - (y - AP_PIVOT[1]) ** 2)
     return (x, y)
 
 
 def ap_machine(sc, h_fn):
     sc.poly("f", lambda t: [(25, 182), (300, 182)])
-    sc.poly("f", lambda t: [(232, 16), (232, 182)])
-    sc.poly("f", lambda t: [(192, 16), (232, 16)])
-    sc.poly("m", lambda t: [(146, 16), (192, 16)])                        # 握把
+    sc.poly("f", lambda t: [(232, AP_BAR_Y), (232, 182)])
+    sc.poly("f", lambda t: [(192, AP_BAR_Y), (232, AP_BAR_Y)])
+    sc.poly("m", lambda t: [(146, AP_BAR_Y), (192, AP_BAR_Y)])            # 握把
     sc.poly("f", lambda t: [ap_pad(h_fn(t)), AP_PIVOT])                   # 跪墊支臂
     sc.dot(MCOL, lambda t: AP_PIVOT, 6)
-    sc.poly("m", lambda t: [add(ap_pad(h_fn(t)), (-60, 0)), ap_pad(h_fn(t))])   # 跪墊
+    sc.poly("m", lambda t: [add(ap_pad(h_fn(t)), (-AP_PAD_LEN, 0)), ap_pad(h_fn(t))])   # 跪墊
 
 
 def ap_wrong_title(sc, txt):
@@ -374,12 +367,12 @@ def assist_pullup():
     sc = Scene("輔助引體向上動畫：膝蓋跪在輔助墊上、身體穩住不擺盪，往上拉 2 秒、停 1 秒、慢慢放下 3 秒到手快伸直",
                still=0.1)
     ap_machine(sc, prog)
-    sc.dot(SKIN, lambda t: body(t)[4], 13)
+    sc.dot(SKIN, lambda t: body(t)[4], AP_HEAD_R)
     sc.poly("t", lambda t: [body(t)[0], body(t)[1]])
     sc.poly("p", lambda t: list(body(t)[1:4]))
     sc.poly("p", lambda t: [body(t)[0], ap_elbow(body(t)[0]), AP_HAND])
-    sc.arrow((205, 120), (205, 70), win=W_PUSH)
-    sc.arrow((205, 70), (205, 120), win=W_BACK)
+    sc.arrow((205, 112), (205, 64), win=W_PUSH)
+    sc.arrow((205, 64), (205, 112), win=W_BACK)
     phase_labels(sc, 14, 34, "往上拉 2 秒", "慢慢放下 3 秒")
     bottom = [(0.0, 0.3), (5.2, 7.0)]
     sc.marker(1, lambda t: lerp2(body(t)[0], body(t)[1], 0.5), "身體不擺盪", 132, 104, anchor="end",
@@ -397,7 +390,7 @@ def assist_pullup():
     ap_machine(sc, lift)
     sc.poly("g", lambda t: [ok1(t)[0], ok1(t)[1]])
     sc.poly("g", lambda t: list(ok1(t)[1:4]))
-    sc.dot(SKIN, lambda t: body1(t)[4], 13)
+    sc.dot(SKIN, lambda t: body1(t)[4], AP_HEAD_R)
     sc.poly("r", lambda t: [body1(t)[0], body1(t)[1]])
     sc.poly("r", lambda t: list(body1(t)[1:4]))
     sc.poly("p", lambda t: [body1(t)[0], ap_elbow(body1(t)[0]), AP_HAND])
@@ -413,8 +406,8 @@ def assist_pullup():
     sc = Scene("錯誤示範：輔助引體向上越做越小，一下比一下短、一下比一下快，沒有放到手快伸直", still=3.7)
     ap_machine(sc, h2)
     sc.poly("g", lambda t: [b0[0], ap_elbow(b0[0]), AP_HAND])
-    sc.poly("g", lambda t: circle_pts(b0[4], 13))
-    sc.dot(SKIN, lambda t: body2(t)[4], 13)
+    sc.poly("g", lambda t: circle_pts(b0[4], AP_HEAD_R))
+    sc.dot(SKIN, lambda t: body2(t)[4], AP_HEAD_R)
     sc.poly("t", lambda t: [body2(t)[0], body2(t)[1]])
     sc.poly("p", lambda t: list(body2(t)[1:4]))
     sc.poly("r", lambda t: [body2(t)[0], ap_elbow(body2(t)[0]), AP_HAND])

@@ -9,10 +9,10 @@
   <circle cx="36" cy="105.9" r="5" fill="#5b6470"/>
   <polyline points="95.1,52.3 119.1,52.3" stroke="#5b6470" stroke-width="9" stroke-linecap="round" fill="none"/>
   <circle cx="66" cy="110" r="13" fill="#eef0f3"/>
-  <polyline points="98,117 117.5,86.7" stroke="#ffc928" stroke-width="7" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
   <polyline points="86,119 166,119" stroke="#eef0f3" stroke-width="7" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
   <polyline points="166,119 214,128 208,180" stroke="#eef0f3" stroke-width="7" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
   <polyline points="112,113 115,110.7 118,108.8 121,107.5 124,106.8 127,106.5 130,106.8 133,107.5 136,108.8 139,110.7 142,113" stroke="#ffc928" stroke-width="7" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+  <polyline points="98,117 117.5,86.7" stroke="#eef0f3" stroke-width="7" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
   <polyline points="117.5,86.7 107.1,53.3" stroke="#eef0f3" stroke-width="7" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
   <polyline points="160,96 160,62" stroke="#ffc928" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
   <polygon points="160,52 167,62 153,62" fill="#ffc928"/>

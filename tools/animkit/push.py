@@ -74,8 +74,9 @@ def bp_chest(dip=0.0):
     return qbez((112, 113), (127, 100 + dip), (142, 113))
 
 
-def bp_scene(label, still, p_fn, chest_sty="t", chest_dip=None, arm=("t", "p"), under=None):
-    """arm＝(上臂樣式, 前臂樣式)；None＝不畫手臂。under＝畫在人下面的東西（灰色虛線）。"""
+def bp_scene(label, still, p_fn, chest_sty="t", chest_dip=None, arm=("t", "p"), under=None, ua_over=False):
+    """arm＝(上臂樣式, 前臂樣式)；None＝不畫手臂。under＝畫在人下面的東西（灰色虛線）。
+    ua_over＝上臂畫在上身線和胸肌上面（上臂白色時用，手臂整條連續、和黃色胸肌分得開）。"""
     sc = Scene(label, still)
     sc.poly("f", lambda t: [(25, 182), (300, 182)])
     sc.poly("f", lambda t: [(74, 132), (74, 182)])
@@ -88,7 +89,7 @@ def bp_scene(label, still, p_fn, chest_sty="t", chest_dip=None, arm=("t", "p"), 
     if under:
         under(sc)
     sc.dot(BODY, lambda t: (66, 110), 13)
-    if arm:
+    if arm and not ua_over:
         sc.poly(arm[0], lambda t: [BP_SH, bp_elbow(p_fn(t))])     # 上臂先畫，壓在上身線底下
     sc.poly("p", lambda t: [(86, 119), (166, 119)])
     sc.poly("p", lambda t: [(166, 119), (214, 128), (208, 180)])
@@ -96,6 +97,8 @@ def bp_scene(label, still, p_fn, chest_sty="t", chest_dip=None, arm=("t", "p"), 
         sc.poly(chest_sty, lambda t: bp_chest())
     else:
         sc.poly(chest_sty, lambda t: bp_chest(chest_dip(t)))
+    if arm and ua_over:
+        sc.poly(arm[0], lambda t: [BP_SH, bp_elbow(p_fn(t))])
     if arm:
         sc.poly(arm[1], lambda t: [bp_elbow(p_fn(t)), bp_hand(p_fn(t))])
     return sc
@@ -123,7 +126,8 @@ def be_arm(p, w, side, y=None):
 def bench_press():
     # 正確
     sc = bp_scene("躺姿臥推機動畫：躺在椅墊上、握距比肩膀稍寬，往上推 2 秒到手肘快伸直、停 1 秒、"
-                  "慢慢放下 3 秒到胸口上方（不在胸口反彈）", 1.5, prog)
+                  "慢慢放下 3 秒到胸口上方（不在胸口反彈）", 1.5, prog,
+                  arm=("p", "p"), ua_over=True)   # 上臂白色：黃色只留胸肌，放到底時才不會和胸肌疊成一團（12-22 使用者同意）
     sc.arrow((160, 96), (160, 62), win=W_PUSH)
     sc.arrow((160, 52), (160, 86), win=W_BACK)
     phase_labels(sc, 178, 62, "往上推 2 秒", "慢慢放下 3 秒")
@@ -292,11 +296,15 @@ def pec_fly():
     ghost_caption(sc, "灰色虛線＝正確：背貼椅背；推不動就減重")
     wrong1 = sc
 
-    # 錯誤 ②：夾到最後兩手交叉、越過身體中線（正面）
-    th_over = math.degrees(math.acos((136.0 - 154.0) / PF_UA))      # 手肘夾過正確終點
+    # 錯誤 ②：夾到最後兩手越過身體中線（正面）。只稍微越過（各約 7 px），前臂接近直立、不交叉成大 X
+    # （12-22 使用者看過預覽：大 X 像錯誤記號，同意改成這樣）
+    EL_IN, HAND_OVER = 3.0, 7.0                                       # 手肘停在中線外 3、手越過中線 7
+    th_over = math.degrees(math.acos((136.0 - (160.0 - EL_IN)) / PF_UA))
+    tilt_max = math.degrees(math.asin((EL_IN + HAND_OVER) / PF_FA))   # 前臂只往內倒這麼多（約 14 度）
     th2 = lambda t: th_over * prog(t)
-    tilt2 = lambda t: 48.0 * ease(max(0.0, (prog(t) - 0.55) / 0.45))  # 最後前臂往內倒、兩手交叉
-    sc = pf_scene("錯誤示範（正面）：蝴蝶機夾到最後兩手交叉、越過身體中線", 2.5, th2, chest="p")
+    tilt2 = lambda t: tilt_max * ease(max(0.0, (prog(t) - 0.55) / 0.45))
+    pad2 = lambda t: min(th2(t), PF_TH_END)                           # 擋墊在中間碰到就停住
+    sc = pf_scene("錯誤示範（正面）：蝴蝶機夾到最後兩手越過身體中線", 2.5, pad2, chest="p")
     for s in (-1, 1):
         sc.poly("g", lambda t, s=s: list(pf_arm(PF_TH_END, s)))
     for s in (-1, 1):
