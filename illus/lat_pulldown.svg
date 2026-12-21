@@ -1,31 +1,24 @@
-<!-- 健身紀錄 器材示意圖（原創線條圖，Claude 繪製） -->
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 200" width="320" height="200" aria-label="滑輪下拉示意圖：坐著用壓墊固定大腿，把頭上方的橫桿往下拉">
-<style>
-.m{stroke:#5b6470;stroke-width:9;stroke-linecap:round;fill:none}
-.f{stroke:#3a414b;stroke-width:4;stroke-linecap:round;fill:none}
-.p{stroke:#eef0f3;stroke-width:7;stroke-linecap:round;stroke-linejoin:round;fill:none}
-.h{fill:#eef0f3}
-.j{fill:#5b6470}
-.t{stroke:#ffc928;stroke-width:7;stroke-linecap:round;fill:none}
-.a{stroke:#ffc928;stroke-width:3.5;stroke-linecap:round;stroke-linejoin:round;fill:none}
-.ah{fill:#ffc928}
-.tx{fill:#ffc928;font-size:15px;font-weight:700;font-family:-apple-system,'PingFang TC','Noto Sans TC',sans-serif}
-</style>
-      <line class="f" x1="25" y1="182" x2="300" y2="182"/>
-      <line class="f" x1="145" y1="152" x2="145" y2="182"/>
-      <line class="f" x1="280" y1="10" x2="280" y2="182"/>
-      <line class="f" x1="280" y1="10" x2="170" y2="10"/>
-      <line class="f" x1="170" y1="24" x2="170" y2="14"/>
-      <line class="f" x1="204" y1="132" x2="280" y2="132"/>
-      <line class="m" x1="120" y1="152" x2="168" y2="152"/>
-      <line class="m" x1="180" y1="132" x2="204" y2="132"/>
-      <line class="m" x1="150" y1="28" x2="190" y2="28"/>
-      <circle cx="170" cy="10" r="5" class="j"/>
-      <circle class="h" cx="141" cy="58" r="13"/>
-      <line class="t" x1="150" y1="144" x2="144" y2="80"/>
-      <polyline class="p" points="150,144 200,140 204,178"/>
-      <polyline class="p" points="144,80 176,56 166,28"/>
-      <path class="a" d="M208 36 L208 80"/>
-      <polygon class="ah" points="208,90 201,77 215,77"/>
-      <text class="tx" x="218" y="64">往下拉</text>
-    </svg>
+<!-- 健身紀錄 器材示意圖（原創線條圖，Claude 繪製；tools/make_anim.py 產生，不要手改） -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 200" width="320" height="200" role="img" aria-label="滑輪下拉動畫：大腿用壓墊固定、上身微微後傾不動，把橫桿往下拉 2 秒到上胸前、停 1 秒、慢慢放回 3 秒">
+  <polyline points="25,182 300,182" stroke="#3a414b" stroke-width="4" stroke-linecap="round" fill="none"/>
+  <polyline points="145,152 145,182" stroke="#3a414b" stroke-width="4" stroke-linecap="round" fill="none"/>
+  <polyline points="280,10 280,182" stroke="#3a414b" stroke-width="4" stroke-linecap="round" fill="none"/>
+  <polyline points="280,10 170,10" stroke="#3a414b" stroke-width="4" stroke-linecap="round" fill="none"/>
+  <polyline points="204,132 280,132" stroke="#3a414b" stroke-width="4" stroke-linecap="round" fill="none"/>
+  <polyline points="120,152 168,152" stroke="#5b6470" stroke-width="9" stroke-linecap="round" fill="none"/>
+  <polyline points="180,132 204,132" stroke="#5b6470" stroke-width="9" stroke-linecap="round" fill="none"/>
+  <polyline points="170,10 169.9,95" stroke="#3a414b" stroke-width="2.5" stroke-linecap="round" fill="none"/>
+  <circle cx="170" cy="10" r="5" fill="#5b6470"/>
+  <polyline points="154.9,95 184.9,95" stroke="#5b6470" stroke-width="9" stroke-linecap="round" fill="none"/>
+  <circle cx="140.9" cy="58" r="13" fill="#eef0f3"/>
+  <polyline points="150,144 143.9,80" stroke="#ffc928" stroke-width="7" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+  <polyline points="150,144 200,140 204,178" stroke="#eef0f3" stroke-width="7" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+  <polyline points="143.9,80 128.9,112.7 157.9,95" stroke="#eef0f3" stroke-width="7" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+  <text x="16" y="34" fill="#ffc928" font-size="15" font-weight="700" font-family="-apple-system, PingFang TC, Noto Sans TC, sans-serif" text-anchor="start">停 1 秒</text>
+  <circle cx="169.9" cy="95" r="8" fill="#ff5a5a"/>
+  <text x="169.9" y="99" fill="#ffffff" font-size="11" font-weight="700" font-family="-apple-system, PingFang TC, Noto Sans TC, sans-serif" text-anchor="middle">1</text>
+  <text x="198" y="113" fill="#ff5a5a" font-size="13" font-weight="700" font-family="-apple-system, PingFang TC, Noto Sans TC, sans-serif" text-anchor="start">①拉到上胸前</text>
+  <circle cx="148.7" cy="129.9" r="8" fill="#ff5a5a"/>
+  <text x="148.7" y="133.9" fill="#ffffff" font-size="11" font-weight="700" font-family="-apple-system, PingFang TC, Noto Sans TC, sans-serif" text-anchor="middle">2</text>
+  <text x="134" y="139" fill="#ff5a5a" font-size="13" font-weight="700" font-family="-apple-system, PingFang TC, Noto Sans TC, sans-serif" text-anchor="end">②上身穩住</text>
+</svg>

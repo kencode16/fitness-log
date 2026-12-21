@@ -1,26 +1,19 @@
-<!-- 健身紀錄 器材示意圖（原創線條圖，Claude 繪製） -->
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 200" width="320" height="200" aria-label="T 槓划船示意圖：站著上身前傾，雙手握住槓端把手往上拉">
-<style>
-.m{stroke:#5b6470;stroke-width:9;stroke-linecap:round;fill:none}
-.f{stroke:#3a414b;stroke-width:4;stroke-linecap:round;fill:none}
-.p{stroke:#eef0f3;stroke-width:7;stroke-linecap:round;stroke-linejoin:round;fill:none}
-.h{fill:#eef0f3}
-.j{fill:#5b6470}
-.t{stroke:#ffc928;stroke-width:7;stroke-linecap:round;fill:none}
-.a{stroke:#ffc928;stroke-width:3.5;stroke-linecap:round;stroke-linejoin:round;fill:none}
-.ah{fill:#ffc928}
-.tx{fill:#ffc928;font-size:15px;font-weight:700;font-family:-apple-system,'PingFang TC','Noto Sans TC',sans-serif}
-</style>
-      <line class="f" x1="25" y1="182" x2="300" y2="182"/>
-      <line class="f" x1="46" y1="176" x2="46" y2="182"/>
-      <line class="m" x1="46" y1="176" x2="216" y2="124"/>
-      <circle class="m" cx="216" cy="124" r="14"/>
-      <circle cx="46" cy="176" r="6" class="j"/>
-      <circle class="h" cx="198" cy="51" r="13"/>
-      <line class="t" x1="108" y1="104" x2="180" y2="62"/>
-      <polyline class="p" points="108,104 130,140 120,178"/>
-      <polyline class="p" points="180,62 166,100 184,134"/>
-      <path class="a" d="M252 140 L252 92"/>
-      <polygon class="ah" points="252,82 245,95 259,95"/>
-      <text class="tx" x="260" y="122">往上拉</text>
-    </svg>
+<!-- 健身紀錄 器材示意圖（原創線條圖，Claude 繪製；tools/make_anim.py 產生，不要手改） -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 200" width="320" height="200" role="img" aria-label="T 槓划船動畫：上身前傾、背打直不動，雙手把槓往上拉 2 秒、停 1 秒、慢慢放下 3 秒">
+  <polyline points="25,182 300,182" stroke="#3a414b" stroke-width="4" stroke-linecap="round" fill="none"/>
+  <polyline points="46,176 46,182" stroke="#3a414b" stroke-width="4" stroke-linecap="round" fill="none"/>
+  <polyline points="46,176 200,87.1" stroke="#5b6470" stroke-width="9" stroke-linecap="round" fill="none"/>
+  <polyline points="214,87.1 213.5,90.7 212.1,94.1 209.9,97 207,99.2 203.6,100.6 200,101.1 196.4,100.6 193,99.2 190.1,97 187.9,94.1 186.5,90.7 186,87.1 186.5,83.5 187.9,80.1 190.1,77.2 193,75 196.4,73.6 200,73.1 203.6,73.6 207,75 209.9,77.2 212.1,80.1 213.5,83.5 214,87.1" stroke="#5b6470" stroke-width="9" stroke-linecap="round" fill="none"/>
+  <circle cx="46" cy="176" r="6" fill="#5b6470"/>
+  <circle cx="198" cy="51" r="13" fill="#eef0f3"/>
+  <polyline points="108,104 130,140 120,178" stroke="#eef0f3" stroke-width="7" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+  <polyline points="180,62 143.3,77.8 170.9,103.9" stroke="#eef0f3" stroke-width="7" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+  <polyline points="108,104 180,62" stroke="#ffc928" stroke-width="7" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+  <text x="216" y="30" fill="#ffc928" font-size="15" font-weight="700" font-family="-apple-system, PingFang TC, Noto Sans TC, sans-serif" text-anchor="start">停 1 秒</text>
+  <circle cx="129.6" cy="91.4" r="8" fill="#ff5a5a"/>
+  <text x="129.6" y="95.4" fill="#ffffff" font-size="11" font-weight="700" font-family="-apple-system, PingFang TC, Noto Sans TC, sans-serif" text-anchor="middle">1</text>
+  <text x="120" y="76" fill="#ff5a5a" font-size="13" font-weight="700" font-family="-apple-system, PingFang TC, Noto Sans TC, sans-serif" text-anchor="end">①背打直</text>
+  <circle cx="108" cy="104" r="8" fill="#ff5a5a"/>
+  <text x="108" y="108" fill="#ffffff" font-size="11" font-weight="700" font-family="-apple-system, PingFang TC, Noto Sans TC, sans-serif" text-anchor="middle">2</text>
+  <text x="94" y="110" fill="#ff5a5a" font-size="13" font-weight="700" font-family="-apple-system, PingFang TC, Noto Sans TC, sans-serif" text-anchor="end">②上身不動</text>
+</svg>

@@ -1,29 +1,27 @@
-<!-- 健身紀錄 器材示意圖（原創線條圖，Claude 繪製） -->
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 200" width="320" height="200" aria-label="轉體機示意圖（正面）：坐著抱住胸前握把，上身左右轉">
-<style>
-.m{stroke:#5b6470;stroke-width:9;stroke-linecap:round;fill:none}
-.f{stroke:#3a414b;stroke-width:4;stroke-linecap:round;fill:none}
-.p{stroke:#eef0f3;stroke-width:7;stroke-linecap:round;stroke-linejoin:round;fill:none}
-.h{fill:#eef0f3}
-.j{fill:#5b6470}
-.t{stroke:#ffc928;stroke-width:7;stroke-linecap:round;fill:none}
-.a{stroke:#ffc928;stroke-width:3.5;stroke-linecap:round;stroke-linejoin:round;fill:none}
-.ah{fill:#ffc928}
-.tx{fill:#ffc928;font-size:15px;font-weight:700;font-family:-apple-system,'PingFang TC','Noto Sans TC',sans-serif}
-</style>
-      <line class="f" x1="25" y1="182" x2="300" y2="182"/>
-      <line class="f" x1="160" y1="140" x2="160" y2="182"/>
-      <line class="m" x1="126" y1="136" x2="194" y2="136"/>
-      <line class="m" x1="140" y1="96" x2="180" y2="96"/>
-      <circle class="h" cx="160" cy="36" r="13"/>
-      <polyline class="p" points="160,60 136,66 128,92 152,96"/>
-      <polyline class="p" points="160,60 184,66 192,92 168,96"/>
-      <line class="t" x1="160" y1="56" x2="160" y2="130"/>
-      <polyline class="p" points="148,132 172,132"/>
-      <polyline class="p" points="148,132 138,146 136,176"/>
-      <polyline class="p" points="172,132 182,146 184,176"/>
-      <path class="a" d="M115 113 A48 14 0 0 0 205 113"/>
-      <polygon class="ah" points="211,108 206,120 198,110"/>
-      <polygon class="ah" points="109,108 122,110 114,120"/>
-      <text class="tx" x="218" y="72">左右轉</text>
-    </svg>
+<!-- 健身紀錄 器材示意圖（原創線條圖，Claude 繪製；tools/make_anim.py 產生，不要手改） -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 200" width="320" height="200" role="img" aria-label="轉體機動畫（正面）：坐穩抱住胸前的墊子，上身往一側慢慢轉 2 秒、停 1 秒、慢慢轉回 3 秒，頭和胸一起轉">
+  <polyline points="25,182 300,182" stroke="#3a414b" stroke-width="4" stroke-linecap="round" fill="none"/>
+  <polyline points="160,140 160,182" stroke="#3a414b" stroke-width="4" stroke-linecap="round" fill="none"/>
+  <polyline points="126,136 194,136" stroke="#5b6470" stroke-width="9" stroke-linecap="round" fill="none"/>
+  <polyline points="124,96 154.3,96" stroke="#5b6470" stroke-width="9" stroke-linecap="round" fill="none"/>
+  <circle cx="160" cy="36" r="13" fill="#eef0f3"/>
+  <circle cx="152.2" cy="38" r="3.2" fill="#5b6470"/>
+  <polyline points="160,60 141.8,66" stroke="#eef0f3" stroke-width="7" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+  <polyline points="141.8,66 126.6,92 134.4,96" stroke="#eef0f3" stroke-width="7" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+  <polyline points="160,60 178.2,66" stroke="#eef0f3" stroke-width="7" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+  <polyline points="178.2,66 175.1,92 146.5,96" stroke="#eef0f3" stroke-width="7" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+  <polyline points="160,56 160,130" stroke="#ffc928" stroke-width="7" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+  <polyline points="148,132 172,132" stroke="#eef0f3" stroke-width="7" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+  <polyline points="148,132 138,146 136,176" stroke="#eef0f3" stroke-width="7" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+  <polyline points="172,132 182,146 184,176" stroke="#eef0f3" stroke-width="7" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+  <polyline points="204.4,113.1 202,114.9 198.4,116.6 193.9,118.1 188.5,119.4 182.3,120.5 175.6,121.3 168.5,121.8 161.2,122 153.8,121.9 146.6,121.5 139.8,120.8 133.5,119.8 127.8,118.6 123,117.1 119.1,115.5 116.3,113.7" stroke="#ffc928" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+  <polyline points="123,117.1 116.3,113.7" stroke="#ffc928" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+  <polygon points="107.3,109.2 119.4,107.5 113.1,119.9" fill="#ffc928"/>
+  <text x="198" y="44" fill="#ffc928" font-size="15" font-weight="700" font-family="-apple-system, PingFang TC, Noto Sans TC, sans-serif" text-anchor="start">往一側轉 2 秒</text>
+  <circle cx="153.5" cy="78" r="8" fill="#ff5a5a"/>
+  <text x="153.5" y="82" fill="#ffffff" font-size="11" font-weight="700" font-family="-apple-system, PingFang TC, Noto Sans TC, sans-serif" text-anchor="middle">1</text>
+  <text x="116" y="82" fill="#ff5a5a" font-size="13" font-weight="700" font-family="-apple-system, PingFang TC, Noto Sans TC, sans-serif" text-anchor="end">①慢慢轉</text>
+  <circle cx="152.2" cy="38" r="8" fill="#ff5a5a"/>
+  <text x="152.2" y="42" fill="#ffffff" font-size="11" font-weight="700" font-family="-apple-system, PingFang TC, Noto Sans TC, sans-serif" text-anchor="middle">2</text>
+  <text x="134" y="28" fill="#ff5a5a" font-size="13" font-weight="700" font-family="-apple-system, PingFang TC, Noto Sans TC, sans-serif" text-anchor="end">②頭和胸一起轉</text>
+</svg>

@@ -1,32 +1,24 @@
-<!-- 健身紀錄 器材示意圖（原創線條圖，Claude 繪製） -->
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 200" width="320" height="200" aria-label="小腿提踵機示意圖（坐姿）：膝蓋頂住壓墊，腳尖踩在踏板邊緣，腳跟往上抬">
-<style>
-.m{stroke:#5b6470;stroke-width:9;stroke-linecap:round;fill:none}
-.f{stroke:#3a414b;stroke-width:4;stroke-linecap:round;fill:none}
-.p{stroke:#eef0f3;stroke-width:7;stroke-linecap:round;stroke-linejoin:round;fill:none}
-.h{fill:#eef0f3}
-.j{fill:#5b6470}
-.t{stroke:#ffc928;stroke-width:7;stroke-linecap:round;fill:none}
-.a{stroke:#ffc928;stroke-width:3.5;stroke-linecap:round;stroke-linejoin:round;fill:none}
-.ah{fill:#ffc928}
-.tx{fill:#ffc928;font-size:15px;font-weight:700;font-family:-apple-system,'PingFang TC','Noto Sans TC',sans-serif}
-</style>
-      <line class="f" x1="25" y1="182" x2="300" y2="182"/>
-      <line class="f" x1="88" y1="124" x2="88" y2="182"/>
-      <line class="m" x1="80" y1="120" x2="146" y2="120"/>
-      <line class="f" x1="214" y1="98" x2="214" y2="182"/>
-      <line class="f" x1="164" y1="98" x2="214" y2="98"/>
-      <circle cx="214" cy="98" r="6" class="j"/>
-      <line class="m" x1="140" y1="98" x2="166" y2="98"/>
-      <line class="m" x1="178" y1="172" x2="206" y2="172"/>
-      <line class="f" x1="192" y1="176" x2="192" y2="182"/>
-      <circle class="h" cx="108" cy="30" r="13"/>
-      <polyline class="p" points="96,108 104,48"/>
-      <polyline class="p" points="104,52 118,80 136,92"/>
-      <polyline class="p" points="96,108 162,108"/>
-      <line class="t" x1="162" y1="108" x2="166" y2="152"/>
-      <polyline class="p" points="160,154 190,165"/>
-      <path class="a" d="M148 176 L148 142"/>
-      <polygon class="ah" points="148,134 154,146 142,146"/>
-      <text class="tx" x="96" y="160">往上抬</text>
-    </svg>
+<!-- 健身紀錄 器材示意圖（原創線條圖，Claude 繪製；tools/make_anim.py 產生，不要手改） -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 200" width="320" height="200" role="img" aria-label="小腿提踵機動畫（坐姿）：膝蓋頂住壓墊、前腳掌踩在踏板邊緣，腳跟往上踮 2 秒到最高、停 1 秒、慢慢放下 3 秒到腳跟低於踏板">
+  <polyline points="25,182 300,182" stroke="#3a414b" stroke-width="4" stroke-linecap="round" fill="none"/>
+  <polyline points="88,124 88,182" stroke="#3a414b" stroke-width="4" stroke-linecap="round" fill="none"/>
+  <polyline points="80,120 146,120" stroke="#5b6470" stroke-width="9" stroke-linecap="round" fill="none"/>
+  <polyline points="214,98 214,182" stroke="#3a414b" stroke-width="4" stroke-linecap="round" fill="none"/>
+  <polyline points="163.4,94.4 214,98" stroke="#3a414b" stroke-width="4" stroke-linecap="round" fill="none"/>
+  <circle cx="214" cy="98" r="6" fill="#5b6470"/>
+  <polyline points="139.4,95.6 165.4,94.3" stroke="#5b6470" stroke-width="9" stroke-linecap="round" fill="none"/>
+  <polyline points="180,172 208,172" stroke="#5b6470" stroke-width="9" stroke-linecap="round" fill="none"/>
+  <polyline points="194,176 194,182" stroke="#3a414b" stroke-width="4" stroke-linecap="round" fill="none"/>
+  <circle cx="108" cy="30" r="13" fill="#eef0f3"/>
+  <polyline points="96,108 104,48" stroke="#eef0f3" stroke-width="7" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+  <polyline points="104,52 110.3,86.4 135.1,89.9" stroke="#eef0f3" stroke-width="7" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+  <polyline points="96,108 161.9,104.5" stroke="#eef0f3" stroke-width="7" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+  <polyline points="161.9,104.5 165.6,148.5" stroke="#ffc928" stroke-width="7" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+  <polyline points="156.1,151.4 180,164 191,164" stroke="#eef0f3" stroke-width="7" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+  <polyline points="130,172 130,146" stroke="#ffc928" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+  <polygon points="130,136 137,146 123,146" fill="#ffc928"/>
+  <text x="186" y="40" fill="#ffc928" font-size="15" font-weight="700" font-family="-apple-system, PingFang TC, Noto Sans TC, sans-serif" text-anchor="start">往上踮 2 秒</text>
+  <circle cx="156.1" cy="151.4" r="8" fill="#ff5a5a"/>
+  <text x="156.1" y="155.4" fill="#ffffff" font-size="11" font-weight="700" font-family="-apple-system, PingFang TC, Noto Sans TC, sans-serif" text-anchor="middle">2</text>
+  <text x="80" y="150" fill="#ff5a5a" font-size="13" font-weight="700" font-family="-apple-system, PingFang TC, Noto Sans TC, sans-serif" text-anchor="end">②踮到最高</text>
+</svg>
