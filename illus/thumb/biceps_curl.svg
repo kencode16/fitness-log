@@ -1,0 +1,16 @@
+<!-- 健身紀錄 器材清單縮圖（原創線條圖；tools/make_thumbs.py 從 illus/ 的靜態示意圖產生，不要手改） -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="41.8 25.8 268.6 167.8" width="160" height="100" aria-hidden="true">
+  <polyline points="25,182 300,182" stroke="#3a414b" stroke-width="6.4" stroke-linecap="round" fill="none"/>
+  <polyline points="120,156 120,182" stroke="#3a414b" stroke-width="6.4" stroke-linecap="round" fill="none"/>
+  <polyline points="236,140 236,182" stroke="#3a414b" stroke-width="6.4" stroke-linecap="round" fill="none"/>
+  <polyline points="90,152 150,152" stroke="#5b6470" stroke-width="14.4" stroke-linecap="round" fill="none"/>
+  <polyline points="160,86 222,128" stroke="#5b6470" stroke-width="14.4" stroke-linecap="round" fill="none"/>
+  <polyline points="214,118 259.8,133.5" stroke="#3a414b" stroke-width="6.4" stroke-linecap="round" fill="none"/>
+  <circle cx="214" cy="118" r="7.5" fill="#5b6470"/>
+  <polyline points="262.2,116.7 259.8,133.5" stroke="#5b6470" stroke-width="14.4" stroke-linecap="round" fill="none"/>
+  <circle cx="118" cy="50" r="16.25" fill="#eef0f3"/>
+  <polyline points="118,144 122,68" stroke="#eef0f3" stroke-width="11.2" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+  <polyline points="118,144 166,150 168,180" stroke="#eef0f3" stroke-width="11.2" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+  <polyline points="128,76 214,118" stroke="#ffc928" stroke-width="11.2" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+  <polyline points="214,118 261,124.6" stroke="#eef0f3" stroke-width="11.2" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+</svg>

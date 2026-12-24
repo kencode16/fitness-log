@@ -2,7 +2,7 @@
 // 改版時把 VERSION 改掉（要跟 js/app.js 的 APP_VERSION 一樣），手機打開 App 會出現「有新版本」。
 // 只處理這個 App 自己的檔案；送到 api.anthropic.com 的 AI 請求不經過這裡的快取。
 
-const VERSION = '1.4.0';
+const VERSION = '1.5.0';
 const CACHE = `fitness-log-${VERSION}`;
 const ASSETS = [
   './',
@@ -133,6 +133,39 @@ const ASSETS = [
   'illus/anim/triceps_ext.svg',
   'illus/anim/triceps_ext-1.svg',
   'illus/anim/triceps_ext-2.svg',
+  'illus/thumb/ab_crunch.svg',
+  'illus/thumb/abductor.svg',
+  'illus/thumb/adductor.svg',
+  'illus/thumb/assist_pullup.svg',
+  'illus/thumb/back_ext.svg',
+  'illus/thumb/bench_press.svg',
+  'illus/thumb/biceps_curl.svg',
+  'illus/thumb/calf.svg',
+  'illus/thumb/chest_press.svg',
+  'illus/thumb/decline_press.svg',
+  'illus/thumb/glute_kickback.svg',
+  'illus/thumb/hip_thrust.svg',
+  'illus/thumb/incline_press.svg',
+  'illus/thumb/lat_pulldown.svg',
+  'illus/thumb/lateral_raise.svg',
+  'illus/thumb/leg_ext.svg',
+  'illus/thumb/leg_press.svg',
+  'illus/thumb/pec_fly.svg',
+  'illus/thumb/prone_leg_curl.svg',
+  'illus/thumb/pullover.svg',
+  'illus/thumb/rear_delt.svg',
+  'illus/thumb/rotary_torso.svg',
+  'illus/thumb/seated_dip.svg',
+  'illus/thumb/seated_leg_curl.svg',
+  'illus/thumb/seated_row.svg',
+  'illus/thumb/shoulder_press.svg',
+  'illus/thumb/shrug.svg',
+  'illus/thumb/squat_machine.svg',
+  'illus/thumb/tbar_row.svg',
+  'illus/thumb/triceps_ext.svg',
+  'illus/body/hamstrings.svg',
+  'illus/body/quads.svg',
+  'illus/body/quads_glutes_hams.svg',
   'vendor/anthropic-sdk.mjs',
   'icons/icon-180.png',
   'icons/icon-192.png',

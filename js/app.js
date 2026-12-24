@@ -8,7 +8,7 @@ import { preparePhoto, bufferToUrl, bufferToBase64 } from './image.js';
 import { recognize, describeError, needsKeyFix, checkKey, AI_MODEL } from './ai.js';
 import { buildBackupFile, importBackupFile } from './backup.js';
 
-export const APP_VERSION = '1.4.0'; // 改版時 sw.js 的 VERSION 也要一起改
+export const APP_VERSION = '1.5.0'; // 改版時 sw.js 的 VERSION 也要一起改
 const MAX_PHOTOS = 4;
 const NEW_EQUIP = '__new__';
 
@@ -244,6 +244,148 @@ function fillEquipmentSelect(selected) {
   sel.append(new Option('＋ 新增器材…', NEW_EQUIP));
   sel.value = selected && selected !== NEW_EQUIP ? selected : '';
   $('new-equip-row').hidden = true;
+  renderEquipPick();
+}
+
+// ---------- 器材清單（v1.5.0）：取代手機內建的下拉選單，每台有示意圖縮圖、人體小圖、練哪裡 ----------
+// 存值還是用隱藏的 #f-equipment（原本的程式都照舊用它）；清單照那個選單目前的分組來畫（已經按部位篩過）。
+
+/**
+ * 器材名稱拆成兩行，從最後一組括號拆：「腿推機（HOIST Leg Press）」→ ['腿推機', 'HOIST Leg Press']、
+ * 「大腿內側（內收）（HOIST Inner Thigh）」→ ['大腿內側（內收）', 'HOIST Inner Thigh']；沒有括號的整個當第一行。
+ */
+function splitEquipName(name) {
+  const m = /^(.+)（([^（）]+)）$/.exec(name);
+  return m ? [m[1], m[2]] : [name, ''];
+}
+
+/** 清單上的「練：…」（只寫白話位置；肌肉名稱和出處在「怎麼操作」裡）。 */
+function muscleText(g) {
+  return g?.muscles ? `練：${g.muscles.names.map((n) => n[0]).join('、')}` : '';
+}
+
+function picImg(cls, src, w, h) {
+  const img = el('img', cls);
+  img.src = src;
+  img.alt = '';
+  img.width = w;
+  img.height = h;
+  img.decoding = 'async';
+  return img;
+}
+
+/** 一台器材的圖：示意圖縮圖＋人體小圖（還沒做的留空位，對齊用）；沒有示意圖的放部位方塊。 */
+function equipPics(name) {
+  const e = findEquipment(equipmentList(), name) || findByOldName(name);
+  const g = motionGuide(e?.motion);
+  const pics = [g ? picImg('eq-thumb', `illus/thumb/${g.id}.svg`, 104, 65) : el('span', 'eq-part', e?.bodyPart || '其他'),
+    g?.muscles ? picImg('eq-body', `illus/body/${g.muscles.fig}.svg`, 54, 66) : el('span', 'eq-body')];
+  return { pics, g };
+}
+
+function equipText(name, g) {
+  const [main, sub] = splitEquipName(name);
+  const t = el('span', 'eq-text');
+  t.append(el('span', 'eq-name', main));
+  if (sub) t.append(el('span', 'eq-sub', sub));
+  const m = muscleText(g);
+  if (m) t.append(el('span', 'eq-muscle', m));
+  return t;
+}
+
+/** 表單上的「器材」按鈕：顯示目前選的器材（圖、名稱、練哪裡），沒選時顯示「請選擇器材…」。 */
+function renderEquipPick() {
+  const v = $('f-equipment').value;
+  const box = $('ep-thumb');
+  if (!v || v === NEW_EQUIP) {
+    const part = currentBodyPart();
+    $('ep-name').textContent = v === NEW_EQUIP ? '＋ 新增器材（在下面輸入名稱）' : `請選擇器材${part ? `（${part}）` : ''}…`;
+    $('ep-name').classList.toggle('placeholder', !v);
+    $('ep-sub').hidden = true;
+    $('ep-muscle').hidden = true;
+    box.replaceChildren();
+    box.hidden = true;
+    return;
+  }
+  const { pics, g } = equipPics(v);
+  box.replaceChildren(...pics);
+  box.hidden = false;
+  const [main, sub] = splitEquipName(v);
+  $('ep-name').textContent = main;
+  $('ep-name').classList.remove('placeholder');
+  $('ep-sub').textContent = sub;
+  $('ep-sub').hidden = !sub;
+  const m = muscleText(g);
+  $('ep-muscle').textContent = m;
+  $('ep-muscle').hidden = !m;
+}
+
+function equipRow(value, current) {
+  const b = el('button', 'eq-row');
+  b.type = 'button';
+  b.dataset.value = value;
+  const { pics, g } = equipPics(value);
+  const box = el('span', 'eq-pics');
+  box.append(...pics);
+  b.append(box, equipText(value, g));
+  if (value === current) {
+    b.classList.add('on');
+    b.setAttribute('aria-current', 'true');
+  }
+  return b;
+}
+
+function renderEquipSheet() {
+  const sel = $('f-equipment');
+  const part = currentBodyPart();
+  $('equip-sheet-title').textContent = `選擇器材${part ? `（${part}）` : ''}`;
+  for (const b of $('equip-parts').querySelectorAll('button')) {
+    const on = b.dataset.part === part;
+    b.classList.toggle('on', on);
+    b.setAttribute('aria-checked', String(on));
+  }
+  const rows = [];
+  for (const node of sel.children) {
+    if (node.tagName === 'OPTGROUP') {
+      rows.push(el('h3', 'eq-group', node.label));
+      for (const o of node.children) rows.push(equipRow(o.value, sel.value));
+    } else if (node.value === NEW_EQUIP) {
+      const b = el('button', 'eq-row new');
+      b.type = 'button';
+      b.dataset.value = NEW_EQUIP;
+      const t = el('span', 'eq-text');
+      t.append(el('span', 'eq-name', '＋ 新增器材…'), el('span', 'eq-sub', '清單裡沒有的器材，自己輸入名稱'));
+      b.append(t);
+      rows.push(b);
+    }
+  }
+  $('equip-list').replaceChildren(...rows);
+}
+
+function openEquipSheet() {
+  renderEquipSheet();
+  $('equip-sheet').hidden = false;
+  document.body.classList.add('sheet-open');
+  const on = $('equip-list').querySelector('.eq-row.on');
+  if (on) on.scrollIntoView({ block: 'center' });
+  else $('equip-list').scrollTop = 0;
+  (on || $('btn-equip-close')).focus({ preventScroll: true });
+}
+
+function closeEquipSheet() {
+  if ($('equip-sheet').hidden) return;
+  $('equip-sheet').hidden = true;
+  document.body.classList.remove('sheet-open');
+  $('btn-equip-pick').focus({ preventScroll: true });
+}
+
+/** 在清單點一台：寫進隱藏的選單，觸發原本的 change（部位自動帶、上次重量、怎麼操作都照舊）。 */
+function pickEquip(value) {
+  const sel = $('f-equipment');
+  closeEquipSheet();
+  if (sel.value === value && value !== NEW_EQUIP) return;
+  sel.value = value;
+  sel.dispatchEvent(new Event('change'));
 }
 
 function setBodyPart(part) {
@@ -437,6 +579,7 @@ function updateLastTime() {
 function renderGuide() {
   const name = $('f-equipment').value;
   const box = $('guide');
+  renderEquipPick();
   stopGuideVideo();
   if (!name || name === NEW_EQUIP) {
     box.hidden = true;
@@ -446,6 +589,7 @@ function renderGuide() {
   const e = findEquipment(equipmentList(), name) || findByOldName(name);
   const g = motionGuide(e?.motion);
   $('guide-title').textContent = g ? g.title : (e?.name || name);
+  renderMuscles(g);
   const img = $('guide-img');
   if (g) {
     img.src = `illus/${g.id}.svg`;
@@ -592,6 +736,23 @@ function sourceLine(m) {
   p.append('出處：');
   appendByOrg(p, m.src);
   return p;
+}
+
+/** 「怎麼操作」裡的練到哪裡：白話位置（肌肉名稱），加出處（v1.5.0）。 */
+function renderMuscles(g) {
+  const p = $('guide-muscles');
+  if (!g?.muscles) {
+    p.hidden = true;
+    p.replaceChildren();
+    return;
+  }
+  const mu = g.muscles;
+  const src = el('span', 'mk-src');
+  src.append('出處：');
+  appendByOrg(src, mu.src);
+  if (mu.note) src.append(`（${mu.note}）`);
+  p.replaceChildren(el('span', 'gm-what', `練到：${mu.names.map(([a, b]) => `${a}（${b}）`).join('、')}`), src);
+  p.hidden = false;
 }
 
 function mistakeCard(g, m, i) {
@@ -1063,6 +1224,15 @@ function bindEvents() {
   $('btn-guide-pause').addEventListener('click', () => setAnimPaused(!anim.paused));
   $('btn-guide-mistakes').addEventListener('click', () => showMistakes($('guide-mistakes').hidden));
   reduceMotion.addEventListener('change', () => { if (!$('guide-anim').hidden) setAnimPaused(reduceMotion.matches); });
+  $('btn-equip-pick').addEventListener('click', openEquipSheet);
+  $('btn-equip-close').addEventListener('click', closeEquipSheet);
+  $('equip-list').addEventListener('click', (ev) => {
+    const b = ev.target.closest('.eq-row');
+    if (b) pickEquip(b.dataset.value);
+  });
+  document.addEventListener('keydown', (ev) => {
+    if (ev.key === 'Escape' && !$('equip-sheet').hidden) closeEquipSheet();
+  });
   $('f-equipment').addEventListener('change', () => {
     markDirty();
     const v = $('f-equipment').value;
@@ -1102,6 +1272,13 @@ function bindEvents() {
     b.setAttribute('role', 'radio');
     b.addEventListener('click', () => choosePart(part));
     $('f-bodypart').append(b);
+    // 器材清單上方也放一排同樣的部位按鈕（點了跟表單上的一樣，清單跟著換）
+    const c = el('button', null, part || '全部');
+    c.type = 'button';
+    c.dataset.part = part;
+    c.setAttribute('role', 'radio');
+    c.addEventListener('click', () => { choosePart(part); renderEquipSheet(); });
+    $('equip-parts').append(c);
   }
   for (const b of $('f-unit').querySelectorAll('button')) {
     b.addEventListener('click', () => { setSeg('f-unit', b.dataset.unit); markDirty(); });
