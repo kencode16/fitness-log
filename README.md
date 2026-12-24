@@ -60,6 +60,8 @@ js/equipment.js         內建器材清單、部位、每台的動作類型
 js/guides.js            操作說明：動作類型→示意圖、操作要點；常用器材的教學影片
 illus/                  器材示意圖（SVG，Claude 畫的原創線條圖，一種動作一張）
 illus/anim/             動畫示意圖：<動作>.svg 正確動作、<動作>-1／-2.svg 錯誤示範（tools/make_anim.py 產生，不要手改）
+illus/thumb/            器材清單的縮圖：靜態示意圖拿掉文字、紅點、箭頭，裁切、加粗（tools/make_thumbs.py 產生，不要手改）
+illus/body/             器材清單的人體小圖：正面＋背面，練到的肌肉塗黃（tools/make_body.py 產生，不要手改）
 sw.js                   離線快取（Service Worker）
 manifest.webmanifest    加入主畫面的設定
 icons/                  App 圖示（tools/make_icons.py 產生）
@@ -80,7 +82,8 @@ python3 -I tests/e2e_check.py       # 跑整套（約 1 分鐘），全部 ✓ �
 
 看示意圖：`python3 -I tests/illus_sheet.py --port 9471 --out tests/output/illus.png [動作名稱…]`（不給名稱＝全部排成一張圖）。
 
-改動畫：改 `tools/animkit/` 裡那種動作的檔後跑 `python3 -I tools/make_anim.py [動作…]`（例如 `chest_press`，不給＝全部 30 種；會重寫 illus/anim/ 和那幾種動作的靜態圖）。
+改動畫：改 `tools/animkit/` 裡那種動作的檔後跑 `python3 -I tools/make_anim.py [動作…]`（例如 `chest_press`，不給＝全部 30 種；會重寫 illus/anim/ 和那幾種動作的靜態圖），再跑 `python3 -I tools/make_thumbs.py [動作…]` 重產縮圖。
+人體小圖：要塗黃的部位寫在 `tools/make_body.py` 的 FIGURES，跑 `python3 -I tools/make_body.py`；哪個動作用哪張、練哪裡、出處寫在 js/guides.js 的 `muscles`。新增的圖要加進 sw.js 的快取清單（e2e 測試會檢查）。
 看各時間點的畫面：`python3 -I tests/anim_frames.py --port 9472 --out tests/output/anim_frames.png [檔名…]`（例如 `seated_row seated_row-1`，不給＝全部）；檢查字有沒有超出畫面或疊在一起：`python3 -I tests/anim_layout.py --port 9473 [檔名…]`（e2e 測試也會跑）。改 core.py 會影響全部 30 種，要重產全部、逐張看。
 
 手動看畫面：`python3 -I tests/mock_server.py 9431`，瀏覽器開 `http://127.0.0.1:9431/index.html?devapi=/mock-api`（AI 會打到假伺服器，不花錢）。控制假 AI 的回答見 `tests/mock_server.py` 開頭說明。
