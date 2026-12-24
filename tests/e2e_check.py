@@ -203,6 +203,24 @@ check("挑好的影片：器材名稱對得上、影片 ID 格式正確", bool(V
 csp = re.search(r'Content-Security-Policy" content="([^"]+)"', open(os.path.join(ROOT, "index.html"), encoding="utf-8").read()).group(1)
 check("CSP：只開放 youtube-nocookie 的影片框", "frame-src https://www.youtube-nocookie.com;" in csp
       and csp.count("youtube") == 1, csp)
+# 器材清單（v1.5.0）：每種動作有縮圖、有寫「練哪裡」的動作有人體小圖，都進離線快取、都是純線條
+SAFE_RE = r"<script|href\s*=|\son\w+\s*=|url\(|<foreignObject|<image|@import|<style|\sstyle\s*=|\sclass\s*="
+thumbs = sorted(f[:-4] for f in os.listdir(os.path.join(ROOT, "illus", "thumb")) if f.endswith(".svg"))
+check("器材清單縮圖：每種動作一張、沒有多餘的", thumbs == sorted(used), [sorted(set(used) - set(thumbs)), sorted(set(thumbs) - set(used))])
+MUSC = {m: v["muscles"] for m, v in MOTIONS.items() if v.get("muscles")}
+figs = {v["fig"] for v in MUSC.values()}
+bodies = sorted(f[:-4] for f in os.listdir(os.path.join(ROOT, "illus", "body")) if f.endswith(".svg"))
+check("人體小圖：寫了「練哪裡」的動作都有圖、沒有多餘的", sorted(figs) == bodies, [sorted(figs - set(bodies)), sorted(set(bodies) - figs)])
+bad_mu = [m for m, v in MUSC.items() if not v.get("names") or not all(len(n) == 2 and all(n) for n in v["names"])
+          or not v.get("src") or not all(x in SOURCES for x in v["src"])]
+check("「練哪裡」：每項有白話位置和肌肉名稱、出處查得到", bool(MUSC) and not bad_mu, bad_mu)
+check("「練哪裡」樣張：腿推、腿伸展、兩種腿彎舉（12-24 使用者同意先做這 4 種）",
+      sorted(MUSC) == ["leg_ext", "leg_press", "prone_leg_curl", "seated_leg_curl"], sorted(MUSC))
+pic_files = [f"illus/thumb/{m}.svg" for m in thumbs] + [f"illus/body/{b}.svg" for b in bodies]
+check("縮圖、人體小圖都在離線快取清單裡", not [f for f in pic_files if f not in assets], [f for f in pic_files if f not in assets])
+bad_pic = [f for f in pic_files if re.search(SAFE_RE, open(os.path.join(ROOT, f), encoding="utf-8").read(), re.I)
+           or "#ff5a5a" in open(os.path.join(ROOT, f), encoding="utf-8").read()]
+check("縮圖、人體小圖都是純線條（沒有程式、外部連結、紅色警示點）", not bad_pic, bad_pic)
 
 server = start_server()
 pg = Page(390, 844, mobile=True, dpr=3)
@@ -309,6 +327,9 @@ try:
           and text("#f-bodypart button.on") == "腿" and text("#f-unit button.on") == "kg",
           [val("#f-equipment"), val("#f-weight"), text("#f-bodypart button.on"), text("#f-unit button.on")])
     check("顯示判斷方式和費用估算", "140 LBS" in text("#ai-status-text") and "US$" in text("#ai-status-text"))
+    check("AI 填好器材：表單上的器材按鈕也換成那台（名稱、縮圖）", "腿推機" in text("#ep-name")
+          and js("(document.querySelector('#ep-thumb img.eq-thumb')||{}).getAttribute?.('src')") == "illus/thumb/leg_press.svg",
+          [text("#btn-equip-pick")])
     pg.shot(os.path.join(OUT, "02_AI填好.png"))
 
     # ---------- 5. 儲存、清單、重開還在 ----------
@@ -419,9 +440,11 @@ try:
     pg.shot(os.path.join(OUT, "02d_常見錯誤.png"))
     click("#btn-guide-mistakes")
     check("再按一次：回到正確動作", shown("#guide-stage svg") and not shown("#guide-mistakes") and text("#btn-guide-mistakes") == "⚠ 常見錯誤")
+    # 瀏覽器在下一次畫面更新時才通知「減少動態效果」改了；測試用的無畫面 Chrome 在畫面沒變化時可能不更新畫面，
+    # 通知就不會來（12-24 新舊版都偶爾沒到）。先讓畫面每一格都更新，再最多等 3 秒
+    js("window.__tick = true; (function f(){ if (window.__tick) requestAnimationFrame(f); })(); 1")
     pg.cmd("Emulation.setEmulatedMedia", features=[{"name": "prefers-reduced-motion", "value": "reduce"}])
-    pg.pump(0.3)
-    check("手機開「減少動態效果」：動畫停住不自己動", js("document.querySelector('#guide-stage svg').animationsPaused()")
+    check("手機開「減少動態效果」：動畫停住不自己動", wait("document.querySelector('#guide-stage svg').animationsPaused()", 3)
           and text("#btn-guide-pause") == "▶ 播放")
     set_val("#f-equipment", "")
     set_val("#f-equipment", LEG)
@@ -430,8 +453,8 @@ try:
           and (still := js("(()=>{const s=document.querySelector('#guide-stage svg'); return [s.animationsPaused(), s.getCurrentTime(), +s.getAttribute('data-still')]})()"))[0]
           and abs(still[1] - still[2]) < 0.05, still)
     pg.cmd("Emulation.setEmulatedMedia", features=[])
-    pg.pump(0.3)
-    check("關掉「減少動態效果」：動畫恢復播放", not js("document.querySelector('#guide-stage svg').animationsPaused()"))
+    check("關掉「減少動態效果」：動畫恢復播放", wait("!document.querySelector('#guide-stage svg').animationsPaused()", 3))
+    js("window.__tick = false; 1")
     # 內收機：① 找不到權威來源（只放一般提醒、不畫錯誤動畫），② 一般原則
     click("#f-bodypart button[data-part='']")
     set_val("#f-equipment", BY_MOTION["adductor"])
@@ -545,6 +568,84 @@ try:
     click("#f-unit button[data-unit=lb]")
     click("#btn-save")
     check("胸推機 30 lb 存好（2 筆）", wait("document.querySelectorAll('#list .item').length === 2") and "30 lb" in text("#list"))
+
+    # ---------- 8c. 器材清單（v1.5.0）：按「器材」開清單，每台有示意圖縮圖、人體小圖、練哪裡 ----------
+    MOTION_OF = {e["name"]: e.get("motion") for e in _eq}
+
+    def sheet_rows():
+        return js("(()=>[...document.querySelectorAll('#equip-list .eq-row')].map(b=>({v:b.dataset.value,"
+                  "thumb:(b.querySelector('img.eq-thumb')||{getAttribute(){return ''}}).getAttribute('src'),"
+                  "body:(b.querySelector('img.eq-body')||{getAttribute(){return ''}}).getAttribute('src'),"
+                  "part:(b.querySelector('.eq-part')||{}).textContent||'', name:b.querySelector('.eq-name').textContent,"
+                  "sub:(b.querySelector('.eq-sub')||{}).textContent||'', muscle:(b.querySelector('.eq-muscle')||{}).textContent||'',"
+                  "on:b.classList.contains('on')})))()")
+
+    def want_muscle(m):
+        return f"練：{'、'.join(n[0] for n in MUSC[m]['names'])}" if m in MUSC else ""
+
+    click("#btn-new")
+    check("器材欄改成按鈕（原本的下拉選單藏起來），沒選時寫「請選擇器材…」", shown("#btn-equip-pick") and js("document.getElementById('f-equipment').classList.contains('visually-hidden')")
+          and "請選擇器材" in text("#btn-equip-pick") and not shown("#ep-thumb"), text("#btn-equip-pick"))
+    click("#f-bodypart button[data-part='腿']")
+    click("#btn-equip-pick")
+    check("按器材：打開器材清單，標題寫部位、清單上方的部位按鈕也是「腿」", shown("#equip-sheet") and text("#equip-sheet-title") == "選擇器材（腿）"
+          and text("#equip-parts button.on") == "腿" and js("document.body.classList.contains('sheet-open')"),
+          [text("#equip-sheet-title"), text("#equip-parts button.on")])
+    rows = sheet_rows()
+    check("清單列的器材跟選單一樣（只有腿的、同樣的順序），最後是「＋ 新增器材」",
+          [r["v"] for r in rows] == opts() + ["__new__"], [r["v"] for r in rows][:5])
+    check("清單按品牌分組（腿・HOIST／Matrix／Hammer Strength／通用）",
+          js("[...document.querySelectorAll('#equip-list .eq-group')].map(h=>h.textContent).join('|')")
+          == "腿・HOIST|腿・Matrix|腿・Hammer Strength|腿・通用")
+    bad_rows = [r["v"] for r in rows[:-1] if (r["thumb"] != (f"illus/thumb/{MOTION_OF[r['v']]}.svg" if MOTION_OF.get(r["v"]) else ""))
+                or (not MOTION_OF.get(r["v"]) and r["part"] != "腿")
+                or r["body"] != (f"illus/body/{MUSC[MOTION_OF[r['v']]]['fig']}.svg" if MOTION_OF.get(r["v"]) in MUSC else "")
+                or r["muscle"] != want_muscle(MOTION_OF.get(r["v"]))
+                or r["name"] + (f"（{r['sub']}）" if r["sub"] else "") != r["v"]]
+    check("每一列：有示意圖的放縮圖、沒有的放部位方塊；寫了練哪裡的有人體小圖和「練：…」；名稱拆成中文和品牌英文兩行",
+          not bad_rows, bad_rows)
+    for m in ("leg_press", "leg_ext", "seated_leg_curl", "prone_leg_curl"):
+        r = next((x for x in rows if MOTION_OF.get(x["v"]) == m), None)
+        check(f"樣張「{MOTIONS[m]['title']}」那列：人體小圖＋「{want_muscle(m)}」", bool(r) and r["body"].startswith("illus/body/")
+              and r["muscle"] == want_muscle(m), r)
+    check("清單裡的圖都載入成功", wait("[...document.querySelectorAll('#equip-sheet img')].every(i=>i.complete && i.naturalWidth>0)", 10),
+          js("[...document.querySelectorAll('#equip-sheet img')].filter(i=>!(i.complete && i.naturalWidth>0)).map(i=>i.getAttribute('src'))"))
+    pg.shot(os.path.join(OUT, "02e_器材清單.png"))
+    ext = BY_MOTION["leg_ext"]
+    js(f"[...document.querySelectorAll('#equip-list .eq-row')].find(b=>b.dataset.value==={q(ext)}).click(); 1")
+    check("點一台：清單關掉、選到那台，按鈕顯示名稱、縮圖、練哪裡", not shown("#equip-sheet") and val("#f-equipment") == ext
+          and text("#ep-name") == ext.split("（")[0] and text("#ep-muscle") == want_muscle("leg_ext")
+          and shown("#ep-thumb") and not js("document.body.classList.contains('sheet-open')"),
+          [val("#f-equipment"), text("#btn-equip-pick")])
+    gm = js("(()=>{const p=document.getElementById('guide-muscles'); return {t:p.textContent, hidden:p.hidden,"
+            "links:[...p.querySelectorAll('a')].map(a=>[a.href,a.target,a.rel])}})()")
+    check("怎麼操作：寫「練到：大腿前側（股四頭肌）」和出處連結（另開新頁）", not gm["hidden"] and shown("#guide")
+          and gm["t"].startswith("練到：大腿前側（股四頭肌）") and "出處：ACE" in gm["t"]
+          and [l[0] for l in gm["links"]] == [SOURCES[x]["url"] for x in MUSC["leg_ext"]["src"]]
+          and all(l[1] == "_blank" and "noopener" in l[2] for l in gm["links"]), gm)
+    pg.shot(os.path.join(OUT, "02f_選好器材.png"))
+    click("#btn-equip-pick")
+    on = [r["v"] for r in sheet_rows() if r["on"]]
+    check("再打開：選到的那台有標出來", on == [ext] and js("document.querySelector('#equip-list .eq-row.on').getAttribute('aria-current')") == "true", on)
+    click("#equip-parts button[data-part='胸']")
+    check("在清單上點「胸」：清單換成胸的器材，表單上的部位也變「胸」、原本選的腿伸展清掉",
+          [r["v"] for r in sheet_rows()] == opts() + ["__new__"] and sorted(opts()) == sorted(part_of("胸"))
+          and text("#f-bodypart button.on") == "胸" and val("#f-equipment") == "" and text("#equip-sheet-title") == "選擇器材（胸）",
+          [text("#f-bodypart button.on"), val("#f-equipment")])
+    click("#btn-equip-close")
+    check("按「關閉」：清單關掉、回到器材按鈕", not shown("#equip-sheet") and js("document.activeElement.id") == "btn-equip-pick"
+          and "請選擇器材（胸）" in text("#btn-equip-pick"), text("#btn-equip-pick"))
+    click("#btn-equip-pick")
+    js("document.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape'})); 1")
+    check("按 Esc 也會關掉清單", not shown("#equip-sheet"))
+    click("#btn-equip-pick")
+    click("#equip-list .eq-row.new")
+    check("點「＋ 新增器材」：清單關掉、出現輸入框", not shown("#equip-sheet") and shown("#new-equip-row")
+          and val("#f-equipment") == "__new__" and "新增器材" in text("#ep-name"), text("#btn-equip-pick"))
+    click("#btn-back")
+    if wait("!document.getElementById('modal').hidden", 2):
+        click("#modal-ok")
+    check("離開新增畫面回到清單", wait("[...document.querySelectorAll('.view')].find(v=>!v.hidden)?.id === 'view-list'", 5), view())
 
     # ---------- 8b. 常用器材的教學影片（點了才載入；測試裡擋掉 YouTube，不真的連出去） ----------
     if VIDEOS:
