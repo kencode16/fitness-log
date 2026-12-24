@@ -227,6 +227,8 @@ pg = Page(390, 844, mobile=True, dpr=3)
 try:
     # 測試環境沒有 iPhone 的分享選單，拿掉讓匯出走「下載」路線
     pg.add_init_script("try{delete Navigator.prototype.share;delete Navigator.prototype.canShare;}catch(e){}")
+    # 記下「減少動態效果」改變的通知（失敗時印出來查原因）
+    pg.add_init_script("window.__mq=[]; matchMedia('(prefers-reduced-motion: reduce)').addEventListener('change', e => window.__mq.push([e.matches, Math.round(performance.now())]));")
     pg.allow_downloads(DL)
 
     def js(expr):
@@ -444,8 +446,12 @@ try:
     # 通知就不會來（12-24 新舊版都偶爾沒到）。先讓畫面每一格都更新，再最多等 3 秒
     js("window.__tick = true; (function f(){ if (window.__tick) requestAnimationFrame(f); })(); 1")
     pg.cmd("Emulation.setEmulatedMedia", features=[{"name": "prefers-reduced-motion", "value": "reduce"}])
+    rm_state = "({mm: matchMedia('(prefers-reduced-motion: reduce)').matches, ev: window.__mq, now: Math.round(performance.now()),"\
+               " paused: document.querySelector('#guide-stage svg').animationsPaused(), btn: document.getElementById('btn-guide-pause').textContent,"\
+               " animHidden: document.getElementById('guide-anim').hidden, stageHidden: document.getElementById('guide-stage').hidden,"\
+               " svgs: document.querySelectorAll('#guide-anim svg').length})"
     check("手機開「減少動態效果」：動畫停住不自己動", wait("document.querySelector('#guide-stage svg').animationsPaused()", 3)
-          and text("#btn-guide-pause") == "▶ 播放")
+          and text("#btn-guide-pause") == "▶ 播放", js(rm_state))
     set_val("#f-equipment", "")
     set_val("#f-equipment", LEG)
     still = None
