@@ -1,0 +1,29 @@
+<!-- 健身紀錄 人體小圖（原創線條圖，Claude 繪製；tools/make_body.py 產生，不要手改） -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 140 170" width="140" height="170" aria-hidden="true">
+  <circle cx="35" cy="13" r="8.5" fill="#4a525d"/>
+  <polygon points="31.5,20 38.5,20 38.5,27 31.5,27" fill="#4a525d"/>
+  <polygon points="21,26 49,26 47,48 45,64 47,75 23,75 25,64 23,48" fill="#4a525d"/>
+  <polyline points="18,29 15,50" stroke="#4a525d" stroke-width="7" stroke-linecap="round" fill="none"/>
+  <polyline points="15,51 13,70" stroke="#4a525d" stroke-width="6" stroke-linecap="round" fill="none"/>
+  <polyline points="28.5,77 27.5,103" stroke="#4a525d" stroke-width="10" stroke-linecap="round" fill="none"/>
+  <polyline points="27.5,105 27.5,131" stroke="#4a525d" stroke-width="7.5" stroke-linecap="round" fill="none"/>
+  <polyline points="52,29 55,50" stroke="#4a525d" stroke-width="7" stroke-linecap="round" fill="none"/>
+  <polyline points="55,51 57,70" stroke="#4a525d" stroke-width="6" stroke-linecap="round" fill="none"/>
+  <polyline points="41.5,77 42.5,103" stroke="#4a525d" stroke-width="10" stroke-linecap="round" fill="none"/>
+  <polyline points="42.5,105 42.5,131" stroke="#4a525d" stroke-width="7.5" stroke-linecap="round" fill="none"/>
+  <polyline points="14.7,54 13.4,66" stroke="#ffc928" stroke-width="4.5" stroke-linecap="round" fill="none"/>
+  <polyline points="55.3,54 56.6,66" stroke="#ffc928" stroke-width="4.5" stroke-linecap="round" fill="none"/>
+  <circle cx="105" cy="13" r="8.5" fill="#4a525d"/>
+  <polygon points="101.5,20 108.5,20 108.5,27 101.5,27" fill="#4a525d"/>
+  <polygon points="91,26 119,26 117,48 115,64 117,75 93,75 95,64 93,48" fill="#4a525d"/>
+  <polyline points="88,29 85,50" stroke="#4a525d" stroke-width="7" stroke-linecap="round" fill="none"/>
+  <polyline points="85,51 83,70" stroke="#4a525d" stroke-width="6" stroke-linecap="round" fill="none"/>
+  <polyline points="98.5,77 97.5,103" stroke="#4a525d" stroke-width="10" stroke-linecap="round" fill="none"/>
+  <polyline points="97.5,105 97.5,131" stroke="#4a525d" stroke-width="7.5" stroke-linecap="round" fill="none"/>
+  <polyline points="122,29 125,50" stroke="#4a525d" stroke-width="7" stroke-linecap="round" fill="none"/>
+  <polyline points="125,51 127,70" stroke="#4a525d" stroke-width="6" stroke-linecap="round" fill="none"/>
+  <polyline points="111.5,77 112.5,103" stroke="#4a525d" stroke-width="10" stroke-linecap="round" fill="none"/>
+  <polyline points="112.5,105 112.5,131" stroke="#4a525d" stroke-width="7.5" stroke-linecap="round" fill="none"/>
+  <text x="35" y="164" fill="#9aa3ae" font-size="22" font-weight="700" font-family="-apple-system, PingFang TC, Noto Sans TC, sans-serif" text-anchor="middle">正面</text>
+  <text x="105" y="164" fill="#9aa3ae" font-size="22" font-weight="700" font-family="-apple-system, PingFang TC, Noto Sans TC, sans-serif" text-anchor="middle">背面</text>
+</svg>

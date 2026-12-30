@@ -1,0 +1,30 @@
+<!-- 健身紀錄 器材示意圖（原創線條圖，Claude 繪製；tools/make_anim.py 產生，不要手改） -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 200" width="320" height="200" role="img" aria-label="髖部旋轉訓練機動畫（往後推）：站直扶住把手，墊子在膝蓋後側，單腳往後推 2 秒到髖部伸直、停 1 秒、慢慢放回 3 秒">
+  <polyline points="25,182 300,182" stroke="#3a414b" stroke-width="4" stroke-linecap="round" fill="none"/>
+  <polyline points="200,50 200,182" stroke="#3a414b" stroke-width="4" stroke-linecap="round" fill="none"/>
+  <polyline points="200,92 128,92" stroke="#3a414b" stroke-width="4" stroke-linecap="round" fill="none"/>
+  <polyline points="176,58 200,58" stroke="#3a414b" stroke-width="4" stroke-linecap="round" fill="none"/>
+  <polyline points="176,82 200,82" stroke="#3a414b" stroke-width="4" stroke-linecap="round" fill="none"/>
+  <polyline points="176,56 176,84" stroke="#5b6470" stroke-width="9" stroke-linecap="round" fill="none"/>
+  <polyline points="106,176 156,176" stroke="#5b6470" stroke-width="9" stroke-linecap="round" fill="none"/>
+  <circle cx="128" cy="92" r="9.5" fill="#5b6470"/>
+  <polyline points="128,92 111.7,125.9" stroke="#3a414b" stroke-width="4" stroke-linecap="round" fill="none"/>
+  <circle cx="111.7" cy="125.9" r="7" fill="#5b6470"/>
+  <polyline points="128,92 131.8,131.8 124,168 138,168" stroke="#eef0f3" stroke-width="7" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+  <circle cx="133" cy="27" r="12.5" fill="#eef0f3"/>
+  <polyline points="128,92 130,46" stroke="#eef0f3" stroke-width="7" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+  <polyline points="131,50 147.4,75.1 176,70" stroke="#eef0f3" stroke-width="7" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+  <polyline points="121.9,131.5 92.1,153.4 103.8,161.2" stroke="#eef0f3" stroke-width="7" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+  <polyline points="126,79 122.9,81 120.5,83.2 118.7,85.5 117.5,87.8 117,90.2 117.1,92.8 117.9,95.5 119.3,98.2 121.3,101 124,104" stroke="#ffc928" stroke-width="7" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+  <polyline points="128,92 121.9,131.5" stroke="#ffc928" stroke-width="7" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+  <polyline points="80.6,170.9 78.3,169.4 76,167.9 73.7,166.3 71.5,164.6 69.3,162.9 67.2,161.1 65.2,159.2 63.2,157.3 61.3,155.3 59.4,153.3 57.6,151.2 55.8,149.1 54.2,146.9 52.5,144.6 51,142.3 49.5,140 48.1,137.6" stroke="#ffc928" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+  <polyline points="48.1,137.6 46.8,135.2" stroke="#ffc928" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+  <polygon points="41.9,126.4 52.9,131.8 40.6,138.6" fill="#ffc928"/>
+  <text x="200" y="34" fill="#ffc928" font-size="15" font-weight="700" font-family="-apple-system, PingFang TC, Noto Sans TC, sans-serif" text-anchor="start">往後推 2 秒</text>
+  <circle cx="128.7" cy="75.4" r="8" fill="#ff5a5a"/>
+  <text x="128.7" y="79.4" fill="#ffffff" font-size="11" font-weight="700" font-family="-apple-system, PingFang TC, Noto Sans TC, sans-serif" text-anchor="middle">1</text>
+  <text x="112" y="80" fill="#ff5a5a" font-size="13" font-weight="700" font-family="-apple-system, PingFang TC, Noto Sans TC, sans-serif" text-anchor="end">①下背不凹</text>
+  <circle cx="129.8" cy="50.6" r="8" fill="#ff5a5a"/>
+  <text x="129.8" y="54.6" fill="#ffffff" font-size="11" font-weight="700" font-family="-apple-system, PingFang TC, Noto Sans TC, sans-serif" text-anchor="middle">2</text>
+  <text x="112" y="55" fill="#ff5a5a" font-size="13" font-weight="700" font-family="-apple-system, PingFang TC, Noto Sans TC, sans-serif" text-anchor="end">②上身挺直</text>
+</svg>

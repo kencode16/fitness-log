@@ -4,8 +4,8 @@
 用法（在專案根目錄）：
     python3 -I tests/make_fixtures.py     # 第一次先產生假照片
     python3 -I tests/e2e_check.py [--port 9431]
-    分四段同時跑比較快（四段互不相干，各開各的埠和 Chrome；四段都過才算全過）：
-    for x in "main 9441" "anim 9442" "history 9443" "cardio 9444"; do set -- $x; python3 -I tests/e2e_check.py --part $1 --port $2 & done; wait
+    分四段跑比較快（四段互不相干，各開各的埠和 Chrome；四段都過才算全過）。同時最多開 3 個 Chrome，
+    所以 main、anim 各一條，history 跑完接著跑 cardio；指令寫在 README「本機測試」。
 
 會自己開測試伺服器、跑完自己關。每項印 ✓／✗，有失敗時結束碼 1。截圖放 tests/output/（不進 git）。
 測的是：啟動、加照片、AI 辨識（請求內容、填表、錯誤處理、取消）、驗證、儲存、重開還在、
@@ -49,7 +49,7 @@ def check(name, ok, info=None):
 ap = argparse.ArgumentParser()
 ap.add_argument("--port", type=int, default=9431)
 ap.add_argument("--part", choices=["all", "main", "anim", "history", "cardio"], default="all",
-                help="只跑一段：anim＝30 種動畫逐台點過和排版、history＝過往紀錄、cardio＝有氧、main＝其他")
+                help="只跑一段：anim＝45 種動畫逐台點過和排版、history＝過往紀錄、cardio＝有氧、main＝其他")
 a = ap.parse_args()
 PORT, PART = a.port, a.part
 if PART != "all":
@@ -110,9 +110,10 @@ MOTIONS, VIDEOS = _gd["motions"], _gd["videos"]
 SOURCES, GENERAL_SOURCES, GENERAL_RULES, ORGS = _gd["sources"], _gd["general"], _gd["rules"], _gd["orgs"]
 ANIM = sorted(m for m, v in MOTIONS.items() if v.get("anim"))  # 有動畫＋常見錯誤的動作
 BY_MOTION = {}  # 動作 → 用這個動作的第一台內建器材
+MULTI = {_e["name"]: _e["motions"] for _e in _eq if _e.get("motions")}  # 一台可以做兩種動作的（v1.7.0）
 for _e in _eq:
-    if _e.get("motion"):
-        BY_MOTION.setdefault(_e["motion"], _e["name"])
+    for _m in _e.get("motions") or ([_e["motion"]] if _e.get("motion") else []):
+        BY_MOTION.setdefault(_m, _e["name"])
 # AI 回傳改名前的舊名稱（例如舊紀錄、或 AI 照舊習慣回答）
 AI_OLD = {**AI_OK, "equipment": "腿推機", "weight": 50, "how_read": "插銷在 50 KGS 那片"}
 
@@ -143,7 +144,7 @@ check("sw.js 快取清單的檔案都存在", not missing, missing)
 not_cached = [f"js/{f}" for f in os.listdir(os.path.join(ROOT, "js")) if f.endswith(".js") and f"js/{f}" not in assets]
 check("js/ 每個檔都在離線快取清單裡", not not_cached, not_cached)
 # 示意圖：每種動作都有圖、有 4 點要點、有進離線快取；沒有用不到的圖
-used = {e["motion"] for e in _eq if e.get("motion")}
+used = set(BY_MOTION)
 svgs = {f[:-4] for f in os.listdir(os.path.join(ROOT, "illus")) if f.endswith(".svg")}
 check("每種動作都有示意圖、沒有多餘的圖", used == svgs, [sorted(used - svgs), sorted(svgs - used)])
 bad_tips = [m for m in used if m not in MOTIONS or len(MOTIONS[m].get("tips", [])) != 4
@@ -193,10 +194,10 @@ for m in ANIM:
         if b == "general" and (x.get("rule", "rom") not in GENERAL_RULES or any(i not in SOURCES for i in x.get("ref", []))):
             bad_mk.append([m, x.get("what"), "一般原則的依據查不到"])
 check("常見錯誤：每種 2 個（受傷、效果），出處查得到、找不到來源的不畫動畫", not bad_mk, bad_mk)
-check("每種動作都有動畫和常見錯誤（30 種）", set(ANIM) == used and len(ANIM) == 30, sorted(used - set(ANIM)))
+check("每種動作都有動畫和常見錯誤（45 種）", set(ANIM) == used and len(ANIM) == 45, sorted(used - set(ANIM)))
 n_kind = {k: sum(x["basis"] == k for m in ANIM for x in MOTIONS[m]["mistakes"]) for k in ("source", "general", "none")}
-check("常見錯誤 60 格：有出處 41、一般原則 14、找不到來源 5（跟使用者 12-21 審核通過的草稿表一樣）",
-      n_kind == {"source": 41, "general": 14, "none": 5}, n_kind)
+check("常見錯誤 90 格：有出處 68、一般原則 15、找不到來源 7（12-21 的 60 格＋12-31 補的 15 種 30 格，跟審核通過的草稿一樣）",
+      n_kind == {"source": 68, "general": 15, "none": 7}, n_kind)
 odd = [f for f in have_anim if re.search("[\u26a0\ufe0f]", open(os.path.join(anim_dir, f), encoding="utf-8").read())]
 check("動畫裡沒有手機字型可能缺的符號（⚠）", not odd, odd)
 bad_src = [k for k, v in SOURCES.items() if v.get("org") not in ORGS or not v.get("title")
@@ -217,10 +218,10 @@ MUSC = {m: v["muscles"] for m, v in MOTIONS.items() if v.get("muscles")}
 figs = {v["fig"] for v in MUSC.values()}
 bodies = sorted(f[:-4] for f in os.listdir(os.path.join(ROOT, "illus", "body")) if f.endswith(".svg"))
 check("人體小圖：寫了「練哪裡」的動作都有圖、沒有多餘的", sorted(figs) == bodies, [sorted(figs - set(bodies)), sorted(set(bodies) - figs)])
-bad_mu = [m for m, v in MUSC.items() if not v.get("names") or not all(len(n) == 2 and all(n) for n in v["names"])
+bad_mu = [m for m, v in MUSC.items() if not v.get("names") or not all(len(n) == 2 and n[0] and (n[1] or "沒寫肌肉名稱" in v.get("note", "")) for n in v["names"])
           or not v.get("src") or not all(x in SOURCES for x in v["src"])]
-check("「練哪裡」：每項有白話位置和肌肉名稱、出處查得到", bool(MUSC) and not bad_mu, bad_mu)
-check("「練哪裡」：30 種動作都寫了", set(MOTIONS) == set(MUSC) and len(MUSC) == 30, sorted(set(MOTIONS) - set(MUSC)))
+check("「練哪裡」：每項有白話位置和肌肉名稱（來源沒寫肌肉名稱的要註明）、出處查得到", bool(MUSC) and not bad_mu, bad_mu)
+check("「練哪裡」：45 種動作都寫了", set(MOTIONS) == set(MUSC) and len(MUSC) == 45, sorted(set(MOTIONS) - set(MUSC)))
 check("來源說法不同的兩種（髖外展、仰臥拉舉）有註明", all("說法不同" in MUSC[m].get("note", "") for m in ("abductor", "pullover")))
 _mb = open(os.path.join(ROOT, "tools", "make_body.py"), encoding="utf-8").read()
 _mbns = {"__name__": "make_body", "__file__": os.path.join(ROOT, "tools", "make_body.py")}
@@ -340,13 +341,19 @@ try:
         check("過程中沒有其他錯誤（含 CSP 阻擋）", not errors_online, errors_online[:5])
 
     def test_anim():
-        """30 種動作逐台點過＋動畫排版（要先在新增紀錄的表單上）。"""
-        # 30 種動作逐台點過：正確動畫會動、錯誤示範張數對、出處或「一般原則」寫對
+        """45 種動作逐台點過＋動畫排版（要先在新增紀錄的表單上）。"""
+        # 45 種動作逐台點過：正確動畫會動、錯誤示範張數對、出處或「一般原則」寫對
         per = []
         for m in sorted(ANIM):
             click("#f-bodypart button[data-part='']")
             set_val("#f-equipment", "")
             set_val("#f-equipment", BY_MOTION[m])
+            both = MULTI.get(BY_MOTION[m], [])  # 一台兩種動作的：上面有切換按鈕
+            chips = js("[...document.querySelectorAll('#guide-variants button')].map(b=>b.dataset.id)") if shown("#guide-variants") else []
+            if chips != both:
+                per.append([m, ["切換動作的按鈕不對", chips]])
+            if both:
+                click(f"#guide-variants button[data-id={m}]")
             mk_want = MOTIONS[m]["mistakes"]
             n_anim = sum(1 for x in mk_want if x.get("anim"))
             ok_stage = wait(f"document.getElementById('guide-title').textContent === {json.dumps(MOTIONS[m]['title'])}"
@@ -381,7 +388,7 @@ try:
             click("#btn-guide-mistakes")
             if bad:
                 per.append([m, bad])
-        check(f"30 種動作逐台點過：正確動畫會出現、錯誤示範張數對、出處或「一般原則」寫對（{len(ANIM)} 種）", not per, per)
+        check(f"每種動作逐台點過：正確動畫會出現、錯誤示範張數對、出處或「一般原則」寫對（{len(ANIM)} 種）", not per, per)
         # 排版：每張動畫 0～6 秒每 0.25 秒，字不超出畫面、兩段字不疊在一起（tests/anim_layout.js）
         lay = js("(" + open(os.path.join(HERE, "anim_layout.js"), encoding="utf-8").read().strip() + f")({json.dumps(have_anim)}, 'illus/anim/')")
         check(f"動畫排版：字不超出畫面、兩段字不疊在一起（{len(have_anim)} 張，每 0.25 秒）", not lay, lay[:8])
@@ -1173,7 +1180,7 @@ try:
             bad_all.append(f"{part}：有圖沒載入")
         wide += js("[...document.querySelectorAll('#equip-list .eq-row')].filter(r=>r.scrollWidth>r.clientWidth+1||[...r.querySelectorAll('.eq-text span')].some(t=>t.getBoundingClientRect().right>r.getBoundingClientRect().right-4)).map(r=>r.dataset.value)")
         pg.shot(os.path.join(OUT, f"02g_器材清單_{part}.png"))
-    check("每個部位的清單：30 種動作都出現過，縮圖、人體小圖、「練：…」都對、圖都載入", seen == set(MOTIONS) and not bad_all, [sorted(set(MOTIONS) - seen), bad_all])
+    check("每個部位的清單：每種動作都出現過（一台兩種的看第一種），縮圖、人體小圖、「練：…」都對、圖都載入", seen == {e["motion"] for e in _eq if e.get("motion")} and not bad_all, [sorted(set(MOTIONS) - seen), bad_all])
     check("每個部位的清單：文字都沒有超出那一列", not wide, wide)
     click("#equip-parts button[data-part='胸']")
     click("#btn-equip-close")

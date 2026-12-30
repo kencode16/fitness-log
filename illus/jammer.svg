@@ -1,0 +1,20 @@
+<!-- 健身紀錄 器材示意圖（原創線條圖，Claude 繪製；tools/make_anim.py 產生，不要手改） -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 200" width="320" height="200" role="img" aria-label="站地式推舉動畫（側面）：微蹲、把手在胸前，腿先蹬地站起來、手接著往前上方推直 2 秒，停 1 秒，慢慢放回胸前 3 秒">
+  <polyline points="25,182 300,182" stroke="#3a414b" stroke-width="4" stroke-linecap="round" fill="none"/>
+  <polyline points="289.5,122.6 289.5,182" stroke="#3a414b" stroke-width="4" stroke-linecap="round" fill="none"/>
+  <polyline points="289.5,122.6 153,14.9" stroke="#5b6470" stroke-width="9" stroke-linecap="round" fill="none"/>
+  <polyline points="245.2,77.4 244.8,80.7 243.5,83.9 241.4,86.5 238.7,88.6 235.6,89.9 232.2,90.4 228.8,89.9 225.7,88.6 223,86.5 220.9,83.9 219.7,80.7 219.2,77.4 219.7,74 220.9,70.9 223,68.2 225.7,66.1 228.8,64.8 232.2,64.4 235.6,64.8 238.7,66.1 241.4,68.2 243.5,70.9 244.8,74 245.2,77.4" stroke="#5b6470" stroke-width="9" stroke-linecap="round" fill="none"/>
+  <circle cx="289.5" cy="122.6" r="7" fill="#5b6470"/>
+  <circle cx="113" cy="32.2" r="12" fill="#eef0f3"/>
+  <polyline points="104,100.6 110.7,53.1" stroke="#eef0f3" stroke-width="7" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+  <polyline points="109.4,139.2 100,175" stroke="#eef0f3" stroke-width="7" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+  <polyline points="96,177.5 118,177.5" stroke="#eef0f3" stroke-width="7" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+  <polyline points="103.8,87.4 101,90.1 98.8,92.8 97.2,95.5 96.3,98.3 96,101.1 96.3,103.9 97.3,106.8 98.9,109.8 101.2,112.7 104.1,115.7" stroke="#ffc928" stroke-width="7" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+  <polyline points="104,100.6 109.4,139.2" stroke="#ffc928" stroke-width="7" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+  <polyline points="136.2,37.3 153,14.9" stroke="#eef0f3" stroke-width="7" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+  <polyline points="110.7,53.1 136.2,37.3" stroke="#ffc928" stroke-width="7" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+  <text x="190" y="28" fill="#ffc928" font-size="15" font-weight="700" font-family="-apple-system, PingFang TC, Noto Sans TC, sans-serif" text-anchor="start">停 1 秒</text>
+  <circle cx="106.4" cy="83.5" r="8" fill="#ff5a5a"/>
+  <text x="106.4" y="87.5" fill="#ffffff" font-size="11" font-weight="700" font-family="-apple-system, PingFang TC, Noto Sans TC, sans-serif" text-anchor="middle">1</text>
+  <text x="74" y="76" fill="#ff5a5a" font-size="13" font-weight="700" font-family="-apple-system, PingFang TC, Noto Sans TC, sans-serif" text-anchor="end">①背打直</text>
+</svg>

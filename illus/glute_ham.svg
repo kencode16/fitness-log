@@ -1,0 +1,23 @@
+<!-- 健身紀錄 器材示意圖（原創線條圖，Claude 繪製；tools/make_anim.py 產生，不要手改） -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 200" width="320" height="200" role="img" aria-label="臀腿挺身動畫：腳踩踏板、腳踝夾在滾輪中間、雙手抱胸，肩髖膝一直線，拉回直立 2 秒、停 1 秒、慢慢放到跟地面平行 3 秒">
+  <polyline points="25,182 300,182" stroke="#3a414b" stroke-width="4" stroke-linecap="round" fill="none"/>
+  <polyline points="61,164 61,182" stroke="#3a414b" stroke-width="4" stroke-linecap="round" fill="none"/>
+  <polyline points="129.5,155.5 129.5,182" stroke="#3a414b" stroke-width="4" stroke-linecap="round" fill="none"/>
+  <polyline points="61,173 129.5,173" stroke="#3a414b" stroke-width="4" stroke-linecap="round" fill="none"/>
+  <polyline points="61.5,128 61.5,164" stroke="#5b6470" stroke-width="9" stroke-linecap="round" fill="none"/>
+  <circle cx="129.5" cy="155.5" r="13" fill="#5b6470"/>
+  <circle cx="195" cy="55" r="12" fill="#eef0f3"/>
+  <polyline points="114,148.3 70,148 70,160" stroke="#eef0f3" stroke-width="7" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+  <circle cx="81" cy="137" r="6.5" fill="#5b6470"/>
+  <circle cx="81" cy="159" r="6.5" fill="#5b6470"/>
+  <polyline points="142.5,114.7 181.3,68.9" stroke="#eef0f3" stroke-width="7" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+  <polyline points="114,148.3 142.5,114.7" stroke="#ffc928" stroke-width="7" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+  <polyline points="179.3,71.2 191.5,98.6 166.6,89.3" stroke="#eef0f3" stroke-width="7" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+  <polyline points="227.9,47.6 230.2,50.4 232.4,53.2 234.5,56.1 236.6,59 238.6,62 240.6,65.1 242.4,68.2 244.2,71.3 245.9,74.4 247.5,77.7 249.1,80.9 250.6,84.2 252,87.5 253.3,90.9 254.5,94.2" stroke="#ffc928" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+  <polyline points="254.5,94.2 255.7,97.6" stroke="#ffc928" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+  <polygon points="258.9,107.1 249,99.9 262.3,95.4" fill="#ffc928"/>
+  <text x="220" y="30" fill="#ffc928" font-size="15" font-weight="700" font-family="-apple-system, PingFang TC, Noto Sans TC, sans-serif" text-anchor="start">慢慢放平 3 秒</text>
+  <circle cx="142.5" cy="114.7" r="8" fill="#ff5a5a"/>
+  <text x="142.5" y="118.7" fill="#ffffff" font-size="11" font-weight="700" font-family="-apple-system, PingFang TC, Noto Sans TC, sans-serif" text-anchor="middle">2</text>
+  <text x="98" y="92" fill="#ff5a5a" font-size="13" font-weight="700" font-family="-apple-system, PingFang TC, Noto Sans TC, sans-serif" text-anchor="end">②身體一直線</text>
+</svg>

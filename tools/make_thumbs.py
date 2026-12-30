@@ -30,6 +30,11 @@ def nums(s, attr):
     return [float(v) for v in re.split(r"[ ,]+", m.group(1).strip())] if m else []
 
 
+def is_arrow_tip(s):
+    """黃色三角形＝節奏箭頭的尖；四個點以上的 polygon 是身體（例如握力訓練機的手掌），要留著。"""
+    return s.startswith("<polygon") and 'fill="#ffc928"' in s and len(nums(s, "points")) == 6
+
+
 def bbox_of(elems):
     xs, ys = [], []
     for s in elems:
@@ -41,6 +46,10 @@ def bbox_of(elems):
             w = (nums(s, "stroke-width") or [0])[0] / 2
             xs += [min(px) - w, max(px) + w]
             ys += [min(py) - w, max(py) + w]
+        elif s.startswith("<polygon"):
+            pts = nums(s, "points")
+            xs += pts[0::2]
+            ys += pts[1::2]
         elif s.startswith("<circle"):
             cx, cy, r = nums(s, "cx")[0], nums(s, "cy")[0], nums(s, "r")[0]
             xs += [cx - r, cx + r]
@@ -66,7 +75,7 @@ def thumb(src):
         if s.startswith("<svg"):
             head = ln
             continue
-        if s.startswith("<text") or RED in s or ARROW in s or s.startswith("<polygon"):
+        if s.startswith("<text") or RED in s or ARROW in s or is_arrow_tip(s):
             continue  # 文字、紅色警示點、黃色節奏箭頭都拿掉
         ln = re.sub(r'stroke-width="([\d.]+)"', lambda m: f'stroke-width="{float(m.group(1)) * THICK:g}"', ln)
         if s.startswith("<circle"):

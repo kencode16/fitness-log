@@ -6,11 +6,11 @@
 //   basis：'source'＝ACE／NSCA／ACSM 有寫（src 是 SOURCES 的代號；同一格有出處也有 Claude 推論的，算有出處）；
 //   'general'＝這台沒有專門寫，依通用原則推論（畫面標「一般原則」；rule 是 GENERAL_RULES 的哪一條，ref 是寫了正確做法、可以參考的出處）；
 //   'none'＝找不到權威來源，不畫錯誤動畫、只放一般提醒。錯誤描述是 Claude 用中文改寫，查證紀錄在專案外的研究資料夾（見 設計說明.md）。
-//   12-21 先做 3 種樣張（坐姿划船、腿推機、內收機）；12-22 使用者看過說「可以照做」，30 種都做。
+//   12-21 先做 3 種樣張（坐姿划船、腿推機、內收機）；12-22 使用者看過說「可以照做」，30 種都做；12-31 再補 14 台的 15 種（v1.7.0）。
 // muscles＝練到哪裡（v1.5.0 器材清單用；12-24 先做 4 種腿部動作的樣張，12-30 使用者說要補，30 種都有）：names 每項是 [白話位置, 肌肉名稱]，
 //   只寫主要練到的；髖外展、仰臥拉舉的來源說法不同，寫法是使用者 12-30 選的，note 有註明。
 //   fig 是人體小圖 illus/body/<fig>.svg（tools/make_body.py 產生），src 是出處（SOURCES 的代號），
-//   note 是出處寫的版本跟這台不一樣時的說明。
+//   note 是出處寫的版本跟這台不一樣時的說明。來源只寫部位、沒寫肌肉名稱的，肌肉名稱留空字串（畫面只顯示白話位置）。
 
 export const MOTIONS = {
   // ── 胸 ──
@@ -860,6 +860,425 @@ export const MOTIONS = {
       },
     ],
   },
+  // ── v1.7.0 補的 15 種（14 台；使用者 12-31 審核過草稿表，臀腿／反向挺髖兩種都畫）──
+  barbell_bench: {
+    title: '槓鈴臥推',
+    alt: '槓鈴臥推示意圖：躺在長椅上，雙腳踩地，雙手握槓從胸口往上推。',
+    muscles: { names: [['胸部', '胸大肌'], ['肩膀前側', '三角肌前束'], ['上臂後側', '肱三頭肌']], fig: 'chest_delts_triceps', src: ['ace-chest', 'ace-upper', 'acsm-bench'] },
+    tips: [
+      '躺平，雙腳踩穩、屁股貼住椅面，雙手握槓比肩膀略寬。',
+      '肩胛夾緊，把槓拿離架子，停在胸口上方。',
+      '慢慢放到胸口中段。',
+      '腳踩地，把槓直直推回胸口上方。',
+    ],
+    anim: true,
+    mistakes: [
+      {
+        what: '兩手握得太寬',
+        why: 'ACE 引用的研究回顧說，握太寬時肩膀承受的力矩約是窄握的 1.5 倍，可能傷到旋轉肌袖、胸大肌；NSCA 也提到寬握會增加肩關節的壓力。握比肩膀略寬就好。',
+        basis: 'source',
+        src: ['ace-upper', 'nsca-shoulder'],
+        anim: true,
+      },
+      {
+        what: '聳肩，肩膀往上縮',
+        why: 'ACE 的專家說這是臥推常見的錯誤，可能造成肩夾擠。整組都把肩胛夾緊、肩膀往下。',
+        basis: 'source',
+        src: ['ace-nyt'],
+        anim: true,
+      },
+    ],
+  },
+  dumbbell_bench: {
+    title: '啞鈴臥推',
+    alt: '啞鈴臥推示意圖：躺在長椅上，雙腳踩地，雙手各拿一個啞鈴從胸口兩側往上推。',
+    muscles: { names: [['胸部', '胸大肌'], ['肩膀前側', '三角肌前束、中束'], ['上臂後側', '肱三頭肌']], fig: 'chest_delts_triceps', src: ['ace-19', 'ace-cat-pecs', 'ace-cat-delts', 'ace-cat-triceps'] },
+    tips: [
+      '躺平，肩胛往下往後收，頭、肩、屁股、雙腳全程貼穩。',
+      '啞鈴舉在胸口上方，手腕打直。',
+      '慢慢放到胸口中段的兩側、靠近腋下。',
+      '往上推到手肘伸直。',
+    ],
+    anim: true,
+    mistakes: [
+      {
+        what: '放下時下背拱起、身體離開椅面',
+        why: 'ACE 的啞鈴臥推寫明放下時不要拱背、身體不要離開椅面。頭、肩、屁股、雙腳全程貼穩。',
+        basis: 'source',
+        src: ['ace-19'],
+        anim: true,
+      },
+      {
+        what: '在胸口用反彈的力量推上來',
+        why: 'ACE 寫明放到底輕輕碰胸、不要反彈；用反彈、借力推，效果較差。慢慢放下，停住再推。',
+        basis: 'source',
+        src: ['ace-19', 'ace-mistakes'],
+        anim: true,
+      },
+    ],
+  },
+  barbell_squat: {
+    title: '槓鈴深蹲',
+    alt: '槓鈴深蹲示意圖：槓放在上背，雙腳踩穩，屁股往後坐蹲下再站起來。',
+    muscles: { names: [['臀部', '臀大肌'], ['大腿前側', '股四頭肌'], ['大腿後側', '腿後肌']], fig: 'quads_glutes_hams', src: ['ace-hipthrust', 'ace-cat-glutes', 'ace-cat-quads', 'ace-cat-hams'] },
+    tips: [
+      '槓放在上背頂端，挺胸、肩胛夾緊。',
+      '站起來把槓抬離架子，往後退一步，雙腳比肩膀略寬。',
+      '屁股往後坐，慢慢蹲下，骨盆快要往下捲之前就停。',
+      '整個腳掌踩地站起來，膝蓋對準腳尖。',
+    ],
+    anim: true,
+    mistakes: [
+      {
+        what: '蹲太深，骨盆往下捲、腰跟著彎',
+        why: 'ACE 指出骨盆往下捲時下背會跟著彎，可能讓下背嚴重受傷，特別是椎間盤突出。每個人能蹲的深度不同，骨盆快要捲之前就停。',
+        basis: 'source',
+        src: ['ace-squatdepth'],
+        anim: true,
+      },
+      {
+        what: '膝蓋往內夾，沒對準腳尖',
+        why: 'ACE 的徒手深蹲寫膝蓋要對準第二根腳趾；NSCA 的 Zercher 深蹲（槓抱在手肘彎）也把膝蓋內夾列為常見錯誤。',
+        basis: 'source',
+        src: ['ace-135', 'nsca-zercher'],
+        anim: true,
+      },
+    ],
+  },
+  dumbbell_curl: {
+    title: '啞鈴彎舉',
+    alt: '啞鈴彎舉示意圖：站直，上臂貼住身側，把啞鈴往上彎到肩膀前。',
+    muscles: { names: [['上臂前側', '肱二頭肌']], fig: 'biceps', src: ['ace-biceps10', 'ace-cat-biceps-2'] },
+    tips: [
+      '站直、膝蓋微彎，啞鈴垂在身體兩側。',
+      '手肘貼近身側，慢慢往上彎到肩膀前。',
+      '手腕打直，上身不晃。',
+      '慢慢放到手肘伸直。',
+    ],
+    anim: true,
+    mistakes: [
+      {
+        what: '身體往後甩，把啞鈴帶上來',
+        why: 'ACE 的坐姿二頭彎舉（器材）寫往後甩會讓下背承受不必要的壓力。甩了才舉得起來，就是太重了。',
+        basis: 'source',
+        src: ['ace-184'],
+        anim: true,
+      },
+      {
+        what: '往上彎時手肘往前移',
+        why: 'ACE 寫明往上彎時手肘不要往前移；研究也說手臂往前擺會多用到肩膀前側。上臂固定貼住身側。',
+        basis: 'source',
+        src: ['ace-44', 'ace-biceps'],
+        anim: true,
+      },
+    ],
+  },
+  rope_pushdown: {
+    title: '繩索三頭下壓',
+    alt: '繩索三頭下壓示意圖：站在高處滑輪前，上臂貼住身側，雙手把繩索往下壓到手臂伸直。',
+    muscles: { names: [['上臂後側', '肱三頭肌']], fig: 'triceps', src: ['ace-185', 'ace-dips'] },
+    tips: [
+      '滑輪調到最高、裝上繩索，雙腳與髖同寬、膝蓋微彎。',
+      '手肘貼在身側，手腕打直。',
+      '慢慢往下壓到手臂伸直，不鎖死。',
+      '慢慢放回，手肘快要往前跑就停。',
+    ],
+    anim: true,
+    mistakes: [
+      {
+        what: '手肘猛力打直鎖死',
+        why: 'ACE 的三頭下壓寫明伸直時不要讓手肘鎖死。慢慢壓到快打直就好。',
+        basis: 'source',
+        src: ['ace-185'],
+        anim: true,
+      },
+      {
+        what: '手肘往前跑，離開身側',
+        why: 'ACE 指出手肘往前跑會用到背闊肌、三頭練得比較少。上臂固定貼住身側。',
+        basis: 'source',
+        src: ['ace-185'],
+        anim: true,
+      },
+    ],
+  },
+  gripper: {
+    title: '握力訓練',
+    alt: '握力訓練機示意圖：前臂固定，手掌把兩支握把慢慢握緊。',
+    muscles: { names: [['前臂', '前臂屈肌']], fig: 'forearms', src: ['ace-grip'], note: '講握力的文章，沒有點名這台' },
+    tips: [
+      '坐穩或站穩，手掌握好握把。',
+      '慢慢握緊到底。',
+      '停一下。',
+      '慢慢放開，不要突然鬆手。',
+    ],
+    anim: true,
+    mistakes: [
+      {
+        what: '找不到權威來源寫這台最容易受傷的姿勢',
+        why: '一般提醒：用控制得住的重量，照節奏慢慢握、慢慢放；手腕或手指會痛就停下來。',
+        basis: 'none',
+        anim: false,
+      },
+      {
+        what: '只捏一半，放開時放太快',
+        why: '握到底、停一下，再慢慢放開，做完整的範圍。',
+        basis: 'general',
+        rule: 'both',
+        anim: true,
+      },
+    ],
+  },
+  nordic_curl: {
+    title: '輔助北歐腿彎舉',
+    alt: '輔助北歐腿彎舉示意圖：跪著、腳踝固定住，身體打直慢慢往前放低，再拉回來。',
+    muscles: { names: [['大腿後側', '腿後肌']], fig: 'hamstrings', src: ['ace-functional6', 'ace-hamstrings'], note: '徒手版' },
+    tips: [
+      '跪穩、腳踝固定好，先把輔助調到撐得住。',
+      '核心繃緊，身體打直。',
+      '盡量慢慢往前放低。',
+      '到底後靠輔助或用手推回起點。',
+    ],
+    anim: true,
+    mistakes: [
+      {
+        what: '放低時彎腰，身體沒打直',
+        why: 'ACE 寫明往下放的時候不要彎曲脊椎。從膝蓋到頭保持一直線。',
+        basis: 'source',
+        src: ['ace-functional6'],
+        anim: true,
+      },
+      {
+        what: '撐不住就直接掉下去，沒有慢慢放',
+        why: 'ACE 寫要盡量慢慢放，這個動作主要就是練慢慢放下的力量。撐不住就把輔助調多一點（這點是 Claude 推論）。',
+        basis: 'source',
+        src: ['ace-functional6'],
+        anim: true,
+      },
+    ],
+  },
+  tibia: {
+    title: '脛前肌訓練（勾腳尖）',
+    alt: '脛前肌訓練機示意圖：坐著，腳背前段頂住阻力墊，只動腳踝把腳尖往小腿方向勾。',
+    muscles: { names: [['小腿前側', '脛前肌']], fig: 'tibialis', src: ['ace-legmuscles', 'ace-cat-tibialis'], note: '彈力帶、纜繩版' },
+    tips: [
+      '坐直，腳背前段頂住阻力墊。',
+      '從腳尖往前壓的位置開始，慢慢往小腿方向勾。',
+      '只動腳踝，膝蓋不動。',
+      '慢慢放回。',
+    ],
+    anim: true,
+    mistakes: [
+      {
+        what: '下背拱起或駝背',
+        why: 'ACE 的彈力帶勾腳尖寫要坐直，下背不要過度拱起、也不要駝背。',
+        basis: 'source',
+        src: ['ace-23'],
+        anim: true,
+      },
+      {
+        what: '膝蓋跟著動，不是只動腳踝',
+        why: 'ACE 寫動作只從腳踝來，膝蓋不要彎、也不要完全打直。',
+        basis: 'source',
+        src: ['ace-23'],
+        anim: true,
+      },
+    ],
+  },
+  rotary_hip: {
+    title: '站姿髖部訓練（往後推）',
+    alt: '髖部旋轉訓練機示意圖：站直扶住把手，墊子放在膝蓋後側，單腳往後推。',
+    muscles: { names: [['臀部', '臀大肌'], ['大腿後側', '腿後肌']], fig: 'glutes_hams', src: ['ace-legmuscles', 'ace-glutes'], note: '往後推時；往外推是臀部外側，往內是大腿內側，往前是髖部和大腿前側' },
+    tips: [
+      '以往後推為例：站直握住把手，墊子放在練的那條腿膝蓋後側。',
+      '上身挺直，慢慢往後推到髖部伸直。',
+      '停一下。',
+      '慢慢放回，做完換腳。',
+    ],
+    anim: true,
+    mistakes: [
+      {
+        what: '腿抬太高，下背跟著凹',
+        why: 'ACE 的跪姿後抬腿寫，腿只抬到下背姿勢還守得住的高度，抬太高下背會跟著塌。推到髖部伸直就好。',
+        basis: 'source',
+        src: ['ace-270'],
+        anim: true,
+      },
+      {
+        what: '上身跟著晃，用甩的',
+        why: 'ACE 的纜繩後抬腿寫上身全程挺直；用甩的、借力做，效果較差。',
+        basis: 'source',
+        src: ['ace-buttmoves', 'ace-mistakes'],
+        anim: true,
+      },
+    ],
+  },
+  glute_ham: {
+    title: '臀腿挺身',
+    alt: '臀腿挺身示意圖：腳踝夾在滾輪中間、大腿靠墊子，上身從直立慢慢放到跟地面平行，再拉回來。',
+    muscles: { names: [['大腿後側', '腿後肌']], fig: 'hamstrings', src: ['ace-hamstrings'] },
+    tips: [
+      '腳踩踏板、腳踝夾在滾輪中間，上身直立，雙手抱胸。',
+      '肩、髖、膝保持一直線，慢慢放到跟地面平行。',
+      '用大腿後側和核心把身體拉回直立。',
+      '身體打直就停，不要往後仰。',
+    ],
+    anim: true,
+    mistakes: [
+      {
+        what: '往上抬過頭，下背往後仰',
+        why: 'ACE 寫往上抬到伸直就好，不要讓下背過度後仰（原文講的是同一台機器上的背部伸展）。',
+        basis: 'source',
+        src: ['ace-glutedrills'],
+        anim: true,
+      },
+      {
+        what: '還沒放到平行就先彎腰',
+        why: 'NSCA 寫往下放時肩、髖、膝保持一直線，快到平行才彎髖。先彎腰就練不到大腿後側（後面這句是 Claude 推論）。',
+        basis: 'source',
+        src: ['nsca-ghr'],
+        anim: true,
+      },
+    ],
+  },
+  reverse_hyper: {
+    title: '反向挺髖',
+    alt: '反向挺髖示意圖：上身趴在墊子上、手握把手，雙腿從下面往後抬到跟上身成一直線。',
+    muscles: { names: [['下背', '豎脊肌'], ['臀部', '臀肌']], fig: 'lower_back_glutes', src: ['nsca-chains'] },
+    tips: [
+      '上身趴在墊子上、雙手握好把手，髖部在墊子邊緣，雙腿懸空。',
+      '上身固定不動，雙腿併攏往後抬。',
+      '抬到跟上身成一直線就停，不要再往上。',
+      '慢慢放下，不要用甩的。',
+    ],
+    anim: true,
+    mistakes: [
+      {
+        what: '腿抬得比上身還高，下背往後仰',
+        why: 'ACE 的抗力球反向抬腿寫，腿抬過頭會讓下背過度後仰，要避免。抬到跟上身成一直線就停。',
+        basis: 'source',
+        src: ['ace-64'],
+        anim: true,
+      },
+      {
+        what: '用甩的，放下時直接掉下去',
+        why: 'ACE 的長椅反向抬腿寫要慢慢放下；用甩的、借力做，效果較差。',
+        basis: 'source',
+        src: ['ace-hamstrings', 'ace-mistakes'],
+        anim: true,
+      },
+    ],
+  },
+  combo_twist: {
+    title: '站姿轉體',
+    alt: '站地式轉體示意圖（從上面看）：雙腳站穩握住把手，腳、髖、胸口一起轉到另一側。',
+    muscles: { names: [['腰側', '腹內斜肌、腹外斜肌']], fig: 'obliques', src: ['ace-core', 'ace-cat-obliques-4'], note: '軀幹轉動的動作、纜繩版' },
+    tips: [
+      '雙腳比肩膀寬，站穩握好把手。',
+      '蹬地把重心移過去，髖、肚子、胸口一起轉。',
+      '背打直，核心繃緊。',
+      '慢慢轉回，兩邊都要做。',
+    ],
+    anim: true,
+    mistakes: [
+      {
+        what: '只用手臂甩，腳和髖沒一起轉',
+        why: 'ACE 說坐著轉時髖部幫不上忙，手臂甩動會讓腰椎負擔過大，建議改成站著做。站著但腳和髖沒跟著轉也一樣（這點是 Claude 推論）。',
+        basis: 'source',
+        src: ['ace-avoid3'],
+        anim: true,
+      },
+      {
+        what: '身體往轉的方向歪',
+        why: 'ACE 的藥球轉體寫頭、胸、上身要一起轉，上身不要往轉的方向倒。',
+        basis: 'source',
+        src: ['ace-106'],
+        anim: true,
+      },
+    ],
+  },
+  jammer: {
+    title: '站姿推舉',
+    alt: '站地式推舉示意圖：微蹲、握把在胸前，站起來的同時把手往前上方推直。',
+    muscles: { names: [['肩膀', ''], ['臀部', ''], ['大腿', '']], fig: 'delts_glutes_quads', src: ['ace-236'], note: '槓鈴版；原文只寫部位，沒寫肌肉名稱' },
+    tips: [
+      '雙腳比肩膀略寬，握把在胸前、下巴下方。',
+      '屁股往後坐、微蹲，背打直。',
+      '腳踩地站起來，力量從髖部傳到肩膀，順勢把手推直。',
+      '慢慢放回胸前。',
+    ],
+    anim: true,
+    mistakes: [
+      {
+        what: '往上推時拱背',
+        why: 'ACE 的槓鈴版寫明往上推時不要拱背。核心繃緊、背打直。',
+        basis: 'source',
+        src: ['ace-236'],
+        anim: true,
+      },
+      {
+        what: '只用手推，沒用腿和髖帶動',
+        why: 'ACE 寫力量從髖部開始，經過軀幹再到肩膀和手臂。腿沒出力就變成單純的手推（這點是 Claude 推論）。',
+        basis: 'source',
+        src: ['ace-236'],
+        anim: true,
+      },
+    ],
+  },
+  high_pull: {
+    title: '深蹲高拉',
+    alt: '站地式深蹲高拉示意圖：微蹲握住把手，蹬地站起來，順勢把握把拉到胸口高度。',
+    muscles: { names: [['肩頸到上背', '斜方肌'], ['臀部', '臀大肌'], ['大腿前側', '股四頭肌']], fig: 'traps_glutes_quads', src: ['ace-barbell9', 'ace-hipthrust'], note: '上半身出自槓鈴高拉，臀部、大腿出自槓鈴深蹲' },
+    tips: [
+      '雙腳與髖同寬，屁股往後坐、背打直，握好把手。',
+      '用力蹬地站起來，髖部往前頂。',
+      '順勢把握把貼著身體往上拉到胸口高度，手肘往兩側打開。',
+      '慢慢放回。',
+    ],
+    anim: true,
+    mistakes: [
+      {
+        what: '手肘抬太高，夾到肩膀',
+        why: 'ACE 說直立划船（跟這個動作的上半段很像）手肘往上抬時，肩膀會內旋、夾到肌腱。握把拉到胸口高度就好。',
+        basis: 'source',
+        src: ['ace-upper', 'ace-picks'],
+        anim: true,
+      },
+      {
+        what: '只用手臂拉，沒用腿出力',
+        why: 'ACE 的槓鈴高拉寫力量來自下半身，手臂和肩膀只是控制路線。',
+        basis: 'source',
+        src: ['ace-explosive'],
+        anim: true,
+      },
+    ],
+  },
+  neck4: {
+    title: '頸部訓練',
+    alt: '四向頸部訓練機示意圖：坐直、肩膀放鬆，頭靠著墊子慢慢往一個方向推。',
+    muscles: { names: [['頸部', '']], fig: 'neck', src: ['ace-204'], note: '徒手伸展版；原文只寫部位，沒寫肌肉名稱' },
+    tips: [
+      '沒有人教過就先不要做。調整座椅，讓墊子貼住頭部。',
+      '肩膀放鬆不動，慢慢往一個方向推。',
+      '停一下。',
+      '慢慢放回，四個方向輪流做。',
+    ],
+    anim: true,
+    mistakes: [
+      {
+        what: '找不到權威來源寫這台最容易受傷的姿勢',
+        why: '一般提醒：從最輕的重量開始，慢慢推、慢慢放；頸部會痛、手會麻就停下來。',
+        basis: 'none',
+        anim: false,
+      },
+      {
+        what: '動太快、用甩的',
+        why: 'ACE 的頸部伸展寫每個方向都要慢慢、有控制地移動，肩膀不動（講的是伸展，不是練力量）；用甩的、借力做，效果較差。',
+        basis: 'source',
+        src: ['ace-204', 'ace-mistakes'],
+        anim: true,
+      },
+    ],
+  },
 };
 
 /**
@@ -951,6 +1370,35 @@ export const SOURCES = {
   'ace-cat-glutes-3': { org: 'ACE', title: '動作庫「臀大肌」清單第 3 頁', url: 'https://www.acefitness.org/resources/everyone/exercise-library/body-part/butt-hips/gluteus-maximus(glutes)/?page=3' },
   'ace-cat-abs-2': { org: 'ACE', title: '動作庫「腹直肌」清單第 2 頁', url: 'https://www.acefitness.org/resources/everyone/exercise-library/body-part/abs/rectus-abdominus(abs)/?page=2' },
   'ace-cat-obliques-4': { org: 'ACE', title: '動作庫「腹斜肌」清單第 4 頁', url: 'https://www.acefitness.org/resources/everyone/exercise-library/body-part/abs/obliques/?page=4' },
+  // 12-31 補 14 台用到的（v1.7.0）
+  'ace-nyt': { org: 'ACE', title: '避免在健身房受傷（紐約時報報導）', url: 'https://www.acefitness.org/about-ace/press-room/in-the-news/8155/how-to-avoid-hurting-yourself-at-the-gym-the-new-york-times/' },
+  'ace-cat-delts': { org: 'ACE', title: '動作庫「三角肌前束、中束」清單', url: 'https://www.acefitness.org/resources/everyone/exercise-library/body-part/shoulders/anterior-and-medial-deltoids(delts)/' },
+  'ace-cat-triceps': { org: 'ACE', title: '動作庫「肱三頭肌」清單', url: 'https://www.acefitness.org/resources/everyone/exercise-library/body-part/arms/triceps/' },
+  'ace-cat-glutes': { org: 'ACE', title: '動作庫「臀大肌」清單', url: 'https://www.acefitness.org/resources/everyone/exercise-library/body-part/butt-hips/gluteus-maximus(glutes)/' },
+  'ace-cat-quads': { org: 'ACE', title: '動作庫「股四頭肌」清單', url: 'https://www.acefitness.org/resources/everyone/exercise-library/body-part/legs-thighs/quadriceps(quads)/' },
+  'ace-squatdepth': { org: 'ACE', title: '深蹲該蹲多深的文章', url: 'https://www.acefitness.org/resources/pros/expert-articles/7406/how-low-to-go-examining-squat-depth-from-a-safety-and-biomechanical-perspective/' },
+  'nsca-zercher': { org: 'NSCA', title: 'Zercher 深蹲的教科書節錄', url: 'https://www.nsca.com/education/articles/kinetic-select/zercher-squat-field-alternative-for-front-squat/' },
+  'ace-biceps10': { org: 'ACE', title: '二頭肌訓練文章', url: 'https://www.acefitness.org/resources/everyone/blog/5605/10-minute-biceps-workout/' },
+  'ace-cat-biceps-2': { org: 'ACE', title: '動作庫「肱二頭肌」清單第 2 頁', url: 'https://www.acefitness.org/resources/everyone/exercise-library/body-part/arms/biceps/?page=2' },
+  'ace-44': { org: 'ACE', title: '坐姿啞鈴彎舉', url: 'https://www.acefitness.org/resources/everyone/exercise-library/44/seated-biceps-curl/' },
+  'ace-biceps': { org: 'ACE', title: '二頭肌動作研究', url: 'https://www.acefitness.org/continuing-education/prosource/august-2014/4933/ace-study-reveals-best-biceps-exercises/' },
+  'ace-grip': { org: 'ACE', title: '增加握力的文章', url: 'https://www.acefitness.org/resources/pros/expert-articles/5765/how-to-improve-grip-strength/' },
+  'ace-functional6': { org: 'ACE', title: '6 種功能性訓練動作（含北歐腿彎舉）', url: 'https://www.acefitness.org/resources/pros/expert-articles/5616/6-functional-strength-and-conditioning-exercises-you-re-not-using-with-your-clients/' },
+  'ace-hamstrings': { org: 'ACE', title: '腿後肌動作研究', url: 'https://www.acefitness.org/continuing-education/certified/special-research-issue/7228/what-is-the-best-exercise-for-the-hamstrings/' },
+  'ace-23': { org: 'ACE', title: '勾腳尖（彈力帶）', url: 'https://www.acefitness.org/resources/everyone/exercise-library/23/ankle-flexion/' },
+  'ace-legmuscles': { org: 'ACE', title: '腿部肌肉功能表', url: 'https://www.acefitness.org/fitness-certifications/ace-answers/exam-preparation-blog/3594/muscles-that-move-the-leg/' },
+  'ace-cat-tibialis': { org: 'ACE', title: '動作庫「脛前肌」清單', url: 'https://www.acefitness.org/resources/everyone/exercise-library/body-part/legs-calves-and-shins/tibialis-anterior/' },
+  'ace-glutes': { org: 'ACE', title: '臀部訓練文章', url: 'https://www.acefitness.org/resources/pros/expert-articles/8807/strength-training-the-glutes-an-evidence-based-approach/' },
+  'ace-buttmoves': { org: 'ACE', title: '8 個臀部動作的文章', url: 'https://www.acefitness.org/resources/pros/expert-articles/6355/8-butt-toning-moves/' },
+  'ace-glutedrills': { org: 'ACE', title: '6 個臀部訓練的文章', url: 'https://www.acefitness.org/resources/pros/expert-articles/5419/6-creative-drills-for-building-strong-glutes/' },
+  'nsca-ghr': { org: 'NSCA', title: '臀腿挺身的教科書節錄', url: 'https://www.nsca.com/education/articles/kinetic-select/glute-ham-raise/' },
+  'nsca-chains': { org: 'NSCA', title: '核心訓練的教科書節錄', url: 'https://www.nsca.com/education/articles/kinetic-select/closed-chain-open-chained-core-exercises/' },
+  'ace-64': { org: 'ACE', title: '抗力球反向抬腿', url: 'https://www.acefitness.org/resources/everyone/exercise-library/64/stability-ball-reverse-extensions/' },
+  'ace-avoid3': { org: 'ACE', title: '3 個教練會避開的動作', url: 'https://www.acefitness.org/resources/pros/expert-articles/6488/3-exercises-good-trainers-always-avoid/' },
+  'ace-236': { org: 'ACE', title: '槓鈴推舉（槓的一端頂在地上）', url: 'https://www.acefitness.org/resources/everyone/exercise-library/236/barbell-jammers/' },
+  'ace-barbell9': { org: 'ACE', title: '9 種槓鈴動作的文章', url: 'https://www.acefitness.org/resources/everyone/blog/5366/9-exercises-you-didn-t-know-you-could-do-with-a-barbell/' },
+  'ace-explosive': { org: 'ACE', title: '上半身爆發力訓練文章', url: 'https://www.acefitness.org/resources/pros/expert-articles/5610/explosive-upper-body-exercises/' },
+  'ace-204': { org: 'ACE', title: '頸部前後伸展', url: 'https://www.acefitness.org/resources/everyone/exercise-library/204/neck-flexion-and-extension/' },
 };
 /** 「一般原則」的依據：ACE 說借力、沒做完整範圍效果較差；NSCA 說力量只在有練到的範圍增加；ACSM 說完整範圍力量增加較多。 */
 export const GENERAL_SOURCES = ['ace-mistakes', 'nsca-machines', 'acsm-2026'];

@@ -10,13 +10,14 @@ export const BODY_PARTS = ['胸', '背', '肩', '手臂', '腿', '臀', '核心'
 export const BRANDS = ['HOIST', 'Matrix', 'Hammer Strength'];
 
 // 每筆：[中文, 英文, 部位, 動作類型（對應 illus/<動作>.svg 示意圖和 js/guides.js 的操作要點；null＝沒有示意圖）, 舊名稱（可省略）]
+// 一台機器能做兩種動作的（臀腿／反向挺髖），動作類型寫成陣列：第一種是 motion（清單縮圖、練哪裡用這種），全部在 motions（「怎麼操作」可以切換）。
 function brandItems(brand, token, rows) {
   return rows.map(([zh, en, bodyPart, motion, oldNames]) => ({
     name: `${zh}（${token} ${en}）`,
     bodyPart,
     brand,
     en,
-    ...(motion ? { motion } : {}),
+    ...(Array.isArray(motion) ? { motion: motion[0], motions: motion } : motion ? { motion } : {}),
     ...(oldNames ? { oldNames } : {}),
   }));
 }
@@ -87,7 +88,7 @@ const MATRIX = [
   ['小腿伸展訓練機', 'Calf Extension', '腿', 'calf'],
   ['臀部訓練機', 'Glute', '臀', 'glute_kickback'],
   ['臀推訓練機', 'Hip Thrust', '臀', 'hip_thrust'],
-  ['髖部旋轉訓練機', 'Rotary Hip', '臀', null], // Aura
+  ['髖部旋轉訓練機', 'Rotary Hip', '臀', 'rotary_hip'], // Aura
   ['腹部訓練機', 'Abdominal Crunch', '核心', 'ab_crunch', ['腹部訓練機']], // 12-12 照片上的機台
   ['腰部轉轉機', 'Rotary Torso', '核心', 'rotary_torso'],
 ];
@@ -117,7 +118,7 @@ const HAMMER = [
   ['聳肩機', 'Seated / Standing Shrug', '肩', 'shrug'],
   ['坐姿二頭彎舉', 'Seated Biceps', '手臂', 'biceps_curl'],
   ['坐姿撐體', 'Seated Dip', '手臂', 'seated_dip'],
-  ['握力訓練機', 'Gripper', '手臂', null],
+  ['握力訓練機', 'Gripper', '手臂', 'gripper'],
   ['腿推機', 'Linear Leg Press', '腿', 'leg_press'],
   ['哈克深蹲', 'Hack Squat', '腿', 'squat_machine'],
   ['反向 V 深蹲', 'Reverse V-Squat', '腿', 'squat_machine'],
@@ -128,16 +129,16 @@ const HAMMER = [
   ['腿伸展', 'Iso-Lateral Leg Extension', '腿', 'leg_ext'],
   ['腿彎舉', 'Iso-Lateral Leg Curl', '腿', 'seated_leg_curl'],
   ['跪姿腿彎舉', 'Iso-Lateral Kneeling Leg Curl', '腿', 'prone_leg_curl'],
-  ['輔助北歐腿彎舉', 'Assisted Nordic Ham', '腿', null],
+  ['輔助北歐腿彎舉', 'Assisted Nordic Ham', '腿', 'nordic_curl'],
   ['坐姿提踵', 'Seated Calf Raise', '腿', 'calf'],
-  ['脛前肌訓練機', 'Tibia Dorsi-Flexion', '腿', null],
+  ['脛前肌訓練機', 'Tibia Dorsi-Flexion', '腿', 'tibia'],
   ['臀推機', 'Glute Drive', '臀', 'hip_thrust'],
-  ['臀腿／反向挺髖', 'Glute Ham / Reverse Hyper', '臀', null],
+  ['臀腿／反向挺髖', 'Glute Ham / Reverse Hyper', '臀', ['glute_ham', 'reverse_hyper']],
   ['腹斜肌訓練機', 'Abdominal / Oblique Crunch', '核心', 'ab_crunch'],
-  ['站地式轉體', 'Ground Base Combo Twist', '核心', null],
-  ['站地式推舉', 'Ground Base Jammer', '其他', null],
-  ['站地式深蹲高拉', 'Ground Base Squat / High Pull', '其他', null],
-  ['四向頸部訓練機', '4-Way Neck', '其他', null],
+  ['站地式轉體', 'Ground Base Combo Twist', '核心', 'combo_twist'],
+  ['站地式推舉', 'Ground Base Jammer', '其他', 'jammer'],
+  ['站地式深蹲高拉', 'Ground Base Squat / High Pull', '其他', 'high_pull'],
+  ['四向頸部訓練機', '4-Way Neck', '其他', 'neck4'],
 ];
 
 // 通用名稱（沒有品牌：自由重量、看不出品牌的機台）。原本的「腿推機」「臀部訓練機（後踢臀）」「二頭彎舉訓練機」
@@ -146,8 +147,8 @@ const GENERIC = [
   { name: '胸推機', bodyPart: '胸', motion: 'chest_press' },
   { name: '上斜胸推機', bodyPart: '胸', motion: 'incline_press' },
   { name: '蝴蝶機（夾胸機）', bodyPart: '胸', motion: 'pec_fly' },
-  { name: '槓鈴臥推', bodyPart: '胸' },
-  { name: '啞鈴臥推', bodyPart: '胸' },
+  { name: '槓鈴臥推', bodyPart: '胸', motion: 'barbell_bench' },
+  { name: '啞鈴臥推', bodyPart: '胸', motion: 'dumbbell_bench' },
 
   { name: '滑輪下拉（高位下拉）', bodyPart: '背', motion: 'lat_pulldown' },
   { name: '坐姿划船機', bodyPart: '背', motion: 'seated_row' },
@@ -160,14 +161,14 @@ const GENERIC = [
   { name: '反向飛鳥機', bodyPart: '肩', motion: 'rear_delt' },
 
   { name: '三頭伸展機', bodyPart: '手臂', motion: 'triceps_ext' },
-  { name: '繩索三頭下壓', bodyPart: '手臂' },
-  { name: '啞鈴彎舉', bodyPart: '手臂' },
+  { name: '繩索三頭下壓', bodyPart: '手臂', motion: 'rope_pushdown' },
+  { name: '啞鈴彎舉', bodyPart: '手臂', motion: 'dumbbell_curl' },
 
   { name: '腿伸展機', bodyPart: '腿', motion: 'leg_ext' },
   { name: '腿彎舉機', bodyPart: '腿', motion: 'seated_leg_curl' },
   { name: '髖外展訓練機', bodyPart: '腿', motion: 'abductor' },
   { name: '小腿提踵機', bodyPart: '腿', motion: 'calf' },
-  { name: '深蹲（槓鈴）', bodyPart: '腿' },
+  { name: '深蹲（槓鈴）', bodyPart: '腿', motion: 'barbell_squat' },
   { name: '史密斯機', bodyPart: '腿' },
 
   { name: '臀推機', bodyPart: '臀', motion: 'hip_thrust' },

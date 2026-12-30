@@ -1,0 +1,16 @@
+<!-- 健身紀錄 器材清單縮圖（原創線條圖；tools/make_thumbs.py 從 illus/ 的靜態示意圖產生，不要手改） -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="39.5 -0.3 309.6 193.5" width="160" height="100" aria-hidden="true">
+  <polyline points="25,182 300,182" stroke="#3a414b" stroke-width="6.4" stroke-linecap="round" fill="none"/>
+  <polyline points="289.5,122.6 289.5,182" stroke="#3a414b" stroke-width="6.4" stroke-linecap="round" fill="none"/>
+  <polyline points="289.5,122.6 153,14.9" stroke="#5b6470" stroke-width="14.4" stroke-linecap="round" fill="none"/>
+  <polyline points="245.2,77.4 244.8,80.7 243.5,83.9 241.4,86.5 238.7,88.6 235.6,89.9 232.2,90.4 228.8,89.9 225.7,88.6 223,86.5 220.9,83.9 219.7,80.7 219.2,77.4 219.7,74 220.9,70.9 223,68.2 225.7,66.1 228.8,64.8 232.2,64.4 235.6,64.8 238.7,66.1 241.4,68.2 243.5,70.9 244.8,74 245.2,77.4" stroke="#5b6470" stroke-width="14.4" stroke-linecap="round" fill="none"/>
+  <circle cx="289.5" cy="122.6" r="8.75" fill="#5b6470"/>
+  <circle cx="113" cy="32.2" r="15" fill="#eef0f3"/>
+  <polyline points="104,100.6 110.7,53.1" stroke="#eef0f3" stroke-width="11.2" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+  <polyline points="109.4,139.2 100,175" stroke="#eef0f3" stroke-width="11.2" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+  <polyline points="96,177.5 118,177.5" stroke="#eef0f3" stroke-width="11.2" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+  <polyline points="103.8,87.4 101,90.1 98.8,92.8 97.2,95.5 96.3,98.3 96,101.1 96.3,103.9 97.3,106.8 98.9,109.8 101.2,112.7 104.1,115.7" stroke="#ffc928" stroke-width="11.2" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+  <polyline points="104,100.6 109.4,139.2" stroke="#ffc928" stroke-width="11.2" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+  <polyline points="136.2,37.3 153,14.9" stroke="#eef0f3" stroke-width="11.2" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+  <polyline points="110.7,53.1 136.2,37.3" stroke="#ffc928" stroke-width="11.2" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+</svg>

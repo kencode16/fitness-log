@@ -6,18 +6,19 @@
 - 網址：https://kencode16.github.io/fitness-log/
 - 原始碼：https://github.com/kencode16/fitness-log（公開；裡面只有程式，沒有任何個人紀錄或照片）
 
-## 功能（v1.6.0）
+## 功能（v1.7.0）
 
-- 新增紀錄：拍照或從相簿選，一筆最多 4 張（例如一張拍器材名稱、一張拍配重片插銷）
+- 新增重訓：拍照或從相簿選，一筆最多 4 張（例如一張拍器材名稱、一張拍配重片插銷）
 - AI 辨識照片：自動填器材、部位、重量（kg／lb），並說明它怎麼判斷；結果一定要自己確認再存
 - 手動填寫：部位、器材（內建清單＋自己新增）、重量、組數、日期時間、備註
 - 先點部位，器材選單就只列那個部位的器材；點「全部」列回全部（v1.1.0）
 - 內建 127 台器材：HOIST、Matrix、Hammer Strength 三個品牌＋通用名稱，名稱寫成「中文（品牌 機台英文名）」，選單按品牌分組（v1.2.0）
 - 選了器材會顯示「怎麼操作」：示意圖（原創線條圖，30 種動作）、4 點操作要點、YouTube 搜尋連結；常用的 5 台可以直接在 App 裡播挑好的教學影片（要網路）（v1.3.0）
-- 示意圖做成動畫（照節奏：用力 2 秒、停 1 秒、慢慢放回 3 秒，可暫停），加「⚠ 常見錯誤」：每種動作 2 個錯誤示範（最容易受傷、效果最差）和出處；30 種動作都有（v1.4.0）
+- 示意圖做成動畫（照節奏：用力 2 秒、停 1 秒、慢慢放回 3 秒，可暫停），加「⚠ 常見錯誤」：每種動作 2 個錯誤示範（最容易受傷、效果最差）和出處；v1.4.0 做 30 種動作，v1.7.0 補到 45 種（史密斯機、繩索滑輪機、壺鈴還沒有）
 - 選器材用有縮圖的全螢幕清單：動作縮圖、人體小圖（練到的肌肉塗黃）、「練：…」（v1.5.0 先做 4 種動作，v1.6.0 補到全部 30 種）
-- 主畫面兩顆大按鈕：「＋ 新增紀錄」「查看過往紀錄」（v1.6.0）
-- 查看過往紀錄（v1.6.0）：照器材（最重紀錄、重量變化折線圖、每次的重量和組數）、月曆（有練的日子標黃）、照日期（全部紀錄一長串）
+- 主畫面三顆大按鈕：「＋ 新增重訓」「＋ 新增有氧」「查看過往紀錄」（v1.7.0；v1.6.0 是兩顆）
+- 有氧紀錄（v1.7.0）：跑步機、室外跑步、健走／爬山、飛輪、健身車、室外騎車、划船機、橢圓機、登階機、游泳、跳繩、其他；記時間（必填）、距離、檔位（坡度、速度、阻力）、平均心率、熱量，自動算配速；中途換檔位可以「加一段」
+- 查看過往紀錄（v1.6.0）：照項目（重訓：最重紀錄、重量變化折線圖；有氧：最遠、最快、配速／距離／時間／檔位／心率／熱量折線圖、只看同檔位）、月曆（有練的日子標黃）、照日期（全部紀錄一長串）
 - 選器材時會顯示「上次同器材的重量和組數」（v1.3.1 起是黃框大字，出現時閃 2 下）
 - 修改、刪除（刪除前會確認）
 - 備份匯出／匯入（一個 JSON 檔，含照片；不含 API 金鑰）
@@ -60,6 +61,7 @@ js/ai.js                AI 辨識（Claude API）：提示詞、回傳格式、�
 js/image.js             照片縮圖、轉檔
 js/backup.js            備份匯出／匯入與檢查
 js/equipment.js         內建器材清單、部位、每台的動作類型
+js/cardio.js            有氧：項目、欄位檢查、總計、配速、同檔位比較（只計算）
 js/history.js           過往紀錄的計算和折線圖（只讀紀錄，不寫）
 js/guides.js            操作說明：動作類型→示意圖、操作要點；常用器材的教學影片
 illus/                  器材示意圖（SVG，Claude 畫的原創線條圖，一種動作一張）
@@ -82,15 +84,18 @@ tests/                  自動測試（假的 AI 伺服器＋headless Chrome）
 ```bash
 python3 -I tests/make_fixtures.py   # 第一次：產生假照片
 python3 -I tests/e2e_check.py       # 跑整套，全部 ✓ 才算過
-# 比較快：分三段同時跑（會同時開 3 個 Chrome），三段都過才算過
-for x in "main 9441" "anim 9442" "history 9443"; do set -- $x; python3 -I tests/e2e_check.py --part $1 --port $2 & done; wait
+# 比較快：四段分三條同時跑（同時最多 3 個 Chrome），四段都過才算過
+python3 -I tests/e2e_check.py --part main --port 9441 &
+python3 -I tests/e2e_check.py --part anim --port 9442 &
+(python3 -I tests/e2e_check.py --part history --port 9443; python3 -I tests/e2e_check.py --part cardio --port 9444) &
+wait
 ```
 
 看示意圖：`python3 -I tests/illus_sheet.py --port 9471 --out tests/output/illus.png [動作名稱…]`（不給名稱＝全部排成一張圖）。
 
-改動畫：改 `tools/animkit/` 裡那種動作的檔後跑 `python3 -I tools/make_anim.py [動作…]`（例如 `chest_press`，不給＝全部 30 種；會重寫 illus/anim/ 和那幾種動作的靜態圖），再跑 `python3 -I tools/make_thumbs.py [動作…]` 重產縮圖。
-人體小圖：要塗黃的部位寫在 `tools/make_body.py` 的 FIGURES，跑 `python3 -I tools/make_body.py`；哪個動作用哪張、練哪裡、出處寫在 js/guides.js 的 `muscles`。新增的圖要加進 sw.js 的快取清單（e2e 測試會檢查）。
-看各時間點的畫面：`python3 -I tests/anim_frames.py --port 9472 --out tests/output/anim_frames.png [檔名…]`（例如 `seated_row seated_row-1`，不給＝全部）；檢查字有沒有超出畫面或疊在一起：`python3 -I tests/anim_layout.py --port 9473 [檔名…]`（e2e 測試也會跑）。改 core.py 會影響全部 30 種，要重產全部、逐張看。
+改動畫：改 `tools/animkit/` 裡那種動作的檔後跑 `python3 -I tools/make_anim.py [動作…]`（例如 `chest_press`，不給＝全部 45 種；會重寫 illus/anim/ 和那幾種動作的靜態圖），再跑 `python3 -I tools/make_thumbs.py [動作…]` 重產縮圖。
+人體小圖：要塗黃的部位寫在 `tools/make_body.py` 的 FIGURES，跑 `python3 -I tools/make_body.py`；哪個動作用哪張、練哪裡、出處寫在 js/guides.js 的 `muscles`。新增或刪除圖之後跑 `python3 -I tools/make_sw_assets.py`，把圖列進 sw.js 的離線快取清單（e2e 測試會檢查）。
+看各時間點的畫面：`python3 -I tests/anim_frames.py --port 9472 --out tests/output/anim_frames.png [檔名…]`（例如 `seated_row seated_row-1`，不給＝全部）；檢查字有沒有超出畫面或疊在一起：`python3 -I tests/anim_layout.py --port 9473 [檔名…]`（e2e 測試也會跑）。改 core.py 會影響全部 45 種，要重產全部、逐張看。
 
 手動看畫面：`python3 -I tests/mock_server.py 9431`，瀏覽器開 `http://127.0.0.1:9431/index.html?devapi=/mock-api`（AI 會打到假伺服器，不花錢）。控制假 AI 的回答見 `tests/mock_server.py` 開頭說明。
 

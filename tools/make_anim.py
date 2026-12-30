@@ -40,6 +40,12 @@ OWNERS = {
     "squat_machine": "legs_a", "leg_ext": "legs_a", "calf": "legs_a",
     "seated_leg_curl": "legs_b", "prone_leg_curl": "legs_b", "glute_kickback": "legs_b",
     "abductor": "hips_core", "hip_thrust": "hips_core", "rotary_torso": "hips_core",
+    # 12-31 補的 14 台（v1.7.0；臀腿／反向挺髖一台兩種動作）
+    "barbell_bench": "free_bar", "dumbbell_bench": "free_bar", "barbell_squat": "free_bar",
+    "dumbbell_curl": "arms_b", "rope_pushdown": "arms_b", "gripper": "arms_b",
+    "nordic_curl": "posterior", "glute_ham": "posterior", "reverse_hyper": "posterior",
+    "combo_twist": "ground", "jammer": "ground", "high_pull": "ground",
+    "tibia": "joints", "rotary_hip": "joints", "neck4": "joints",
 }
 
 
