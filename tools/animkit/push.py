@@ -6,8 +6,8 @@
 """
 import math
 
-from .core import (DUR, HOLD, PUSH, RED, W_BACK, W_PUSH, Scene, add, circle_pts, ease, ghost_caption, ik, lerp,
-                   lerp2, phase_labels, prog, top_label, view_label)
+from .core import (DUR, GRAY_TEXT, HOLD, PUSH, RED, W_BACK, W_PUSH, Scene, add, circle_pts, ease, ghost_caption, ik, lerp,
+                   lerp2, phase_labels, prog, tempo_prog, top_label, view_label)
 
 BODY = "#eef0f3"
 JOINT = "#5b6470"
@@ -242,6 +242,26 @@ def ps_pt(lean, k):
     return add(PS_HIP, ps_dir(lean), k)
 
 
+# 從上面看（錯誤②）：頭朝上方＝往前；上臂平舉、前臂直立，所以只看得到上臂
+PT_Y, PT_SH, PT_UA = 118.0, 32.0, 58.0
+PT_OVER = 30.0                                                   # 打開過頭：往後超過身體幾度
+PT_TH_END = math.degrees(math.acos((14.0 - PT_SH) / PT_UA))      # 夾到底：兩邊擋墊在身體前方中間碰到
+
+
+def pt_elbow(th, side):
+    """th＝上臂往前幾度（0＝跟身體齊平、負的＝往後超過身體）。"""
+    r = math.radians(th)
+    return (160 + side * (PT_SH + PT_UA * math.cos(r)), PT_Y - PT_UA * math.sin(r))
+
+
+def pt_pad(th, side):
+    """擋墊：貼在前臂的前側，順著上臂的方向。"""
+    r = math.radians(th)
+    u, n = (side * math.cos(r), -math.sin(r)), (-side * math.sin(r), -math.cos(r))
+    e = add(pt_elbow(th, side), n, 10.0)
+    return [add(e, u, -10.0), add(e, u, 6.0)]
+
+
 def pec_fly():
     th = lambda t: PF_TH_END * prog(t)
 
@@ -258,7 +278,8 @@ def pec_fly():
     phase_labels(sc, 20, 142, "往中間夾 2 秒", "慢慢打開 3 秒")
     mark = [(1.2, PUSH + HOLD)]
     sc.marker(1, lambda t: (160, 112), "背貼椅背", 208, 142, win=mark)
-    sc.marker(2, lambda t: add(pf_arm(th(t), 1)[2], (0, 6)), "夾到中間就停", 214, 40, win=mark)
+    # ② 在打開到底的前後才出現（12-30 改：原本寫「夾到中間就停」，ACE 原文說的是往外打開時不要超過身體）
+    sc.marker(2, lambda t: add(pf_arm(th(t), 1)[2], (0, 6)), "別開過頭", 240, 40, win=[(0.0, 0.5), (4.5, DUR + 1)])
     correct = sc
 
     # 錯誤 ①：推的時候背離開椅背、上身往前傾（側面看）
@@ -296,24 +317,27 @@ def pec_fly():
     ghost_caption(sc, "灰色虛線＝正確：背貼椅背；推不動就減重")
     wrong1 = sc
 
-    # 錯誤 ②：夾到最後兩手越過身體中線（正面）。只稍微越過（各約 7 px），前臂接近直立、不交叉成大 X
-    # （12-22 使用者看過預覽：大 X 像錯誤記號，同意改成這樣）
-    EL_IN, HAND_OVER = 3.0, 7.0                                       # 手肘停在中線外 3、手越過中線 7
-    th_over = math.degrees(math.acos((136.0 - (160.0 - EL_IN)) / PF_UA))
-    tilt_max = math.degrees(math.asin((EL_IN + HAND_OVER) / PF_FA))   # 前臂只往內倒這麼多（約 14 度）
-    th2 = lambda t: th_over * prog(t)
-    tilt2 = lambda t: tilt_max * ease(max(0.0, (prog(t) - 0.55) / 0.45))
-    pad2 = lambda t: min(th2(t), PF_TH_END)                           # 擋墊在中間碰到就停住
-    sc = pf_scene("錯誤示範（正面）：蝴蝶機夾到最後兩手越過身體中線", 2.5, pad2, chest="p")
+    # 錯誤 ②：往外打開時手臂超過身體（從上面看，往前＝往上；正面看不出手臂有沒有往後）
+    # 12-30 改：原本畫「夾到最後兩手越過中線」，跟 ACE 原文（打開那一步，手不要超過腋下那個面）對不上
+    th2 = lambda t: lerp(-PT_OVER, PT_TH_END, tempo_prog(1.8, 0.4, 2.4, start=0.6)(t))   # 打開過頭的樣子多停一下
+    sc = Scene("錯誤示範（從上面看）：蝴蝶機往外打開時，手臂往後超過身體", 5.8)
+    sc.poly("m", lambda t: [(132, PT_Y + 22), (188, PT_Y + 22)])                  # 椅背
+    sc.text("椅背", 160, PT_Y + 46, GRAY_TEXT, size=12, anchor="middle", weight=600)
+    sc.text("前面", 160, 46, GRAY_TEXT, size=12, anchor="middle", weight=600)
+    sc.poly("g", lambda t: [(36, PT_Y), (284, PT_Y)])                             # 身體的平面
     for s in (-1, 1):
-        sc.poly("g", lambda t, s=s: list(pf_arm(PF_TH_END, s)))
+        sc.poly("m", lambda t, s=s: pt_pad(th2(t), s))
+    sc.poly("p", lambda t: [(160 - PT_SH, PT_Y), (160 + PT_SH, PT_Y)])
+    sc.dot(BODY, lambda t: (160, PT_Y - 2), 14)
+    behind = [(0.0, 1.15), (4.35, DUR + 1)]                                       # 手臂在虛線後面的時段
     for s in (-1, 1):
-        sc.poly("p", lambda t, s=s: list(pf_arm(th2(t), s, tilt2(t))[:2]))
-        sc.poly("r", lambda t, s=s: list(pf_arm(th2(t), s, tilt2(t))[1:]))
+        sc.poly("r", lambda t, s=s: [(160 + s * PT_SH, PT_Y), pt_elbow(th2(t), s)])
+        sc.dot(RED, lambda t, s=s: pt_elbow(th2(t), s), 6)                        # 前臂是直立的，從上面看是一個點
+        sc.ring(RED, lambda t, s=s: pt_elbow(th2(t), s), 13, win=behind)
     sc.cross()
-    # 標題放在紅叉正下方：紅叉左邊是手臂打開時右手和擋墊的位置，放那裡會壓到
-    sc.text("手越過中線", 309, 58, RED, size=15, anchor="end")
-    ghost_caption(sc, "灰色虛線＝正確：夾到身體前方中間就停")
+    view_label(sc, "從上面看")
+    top_label(sc, "手臂開過頭")
+    ghost_caption(sc, "灰色虛線＝正確：打開到跟身體齊平就停")
     wrong2 = sc
     return correct, wrong1, wrong2
 

@@ -147,8 +147,8 @@ export const MOTIONS = {
         anim: true,
       },
       {
-        what: '雙手合攏時越過身體中線',
-        why: 'ACE 寫明手不要越過身體中線。夾到身體前方中間就停。',
+        what: '往外打開時，手臂往後超過身體',
+        why: 'ACE 寫明往外打開時，手不要超過身體（大約腋下的位置）。打開到手臂跟身體齊平、胸口有伸展感就停。',
         basis: 'source',
         src: ['ace-161'],
         anim: true,
