@@ -895,7 +895,7 @@ export const MOTIONS = {
     muscles: { names: [['胸部', '胸大肌'], ['肩膀前側', '三角肌前束、中束'], ['上臂後側', '肱三頭肌']], fig: 'chest_delts_triceps', src: ['ace-19', 'ace-cat-pecs', 'ace-cat-delts', 'ace-cat-triceps'] },
     tips: [
       '躺平，肩胛往下往後收，頭、肩、屁股、雙腳全程貼穩。',
-      '啞鈴舉在胸口上方，手腕打直。',
+      '手臂伸直把啞鈴舉在上方，手腕打直。',
       '慢慢放到胸口中段的兩側、靠近腋下。',
       '往上推到手肘伸直。',
     ],
@@ -966,7 +966,7 @@ export const MOTIONS = {
       },
       {
         what: '往上彎時手肘往前移',
-        why: 'ACE 寫明往上彎時手肘不要往前移；研究也說手臂往前擺會多用到肩膀前側。上臂固定貼住身側。',
+        why: 'ACE 的標準做法寫往上彎時手肘不要往前移；研究也說手臂往前擺會多用到肩膀前側（ACE 同一頁另外列了手肘往前的變化版）。上臂固定貼住身側。',
         basis: 'source',
         src: ['ace-44', 'ace-biceps'],
         anim: true,
