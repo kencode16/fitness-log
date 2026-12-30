@@ -3,15 +3,18 @@
 import { readAllForBackup, writeAllFromBackup } from './db.js';
 import { bufferToBase64, base64ToBuffer } from './image.js';
 import { BODY_PARTS } from './equipment.js';
+import { isCardio, cleanCardio } from './cardio.js';
 
 const FORMAT = 'fitness-log-backup';
-const FORMAT_VERSION = 1;
+// 1＝只有重訓；2＝裡面有有氧紀錄（v1.7.0）。只有重訓時照舊寫 1，舊版 App 還能匯入；
+// 有有氧時寫 2，舊版 App 會提示「請更新 App」，不會匯入到一半才出錯。
+const FORMAT_VERSIONS = [1, 2];
 
 export async function buildBackupFile() {
   const { records, photos, settings } = await readAllForBackup();
   const payload = {
     format: FORMAT,
-    version: FORMAT_VERSION,
+    version: records.some(isCardio) ? 2 : 1,
     exportedAt: new Date().toISOString(),
     records,
     photos: photos.map((p) => ({ ...p, data: bufferToBase64(p.data), thumb: bufferToBase64(p.thumb) })),
@@ -32,7 +35,7 @@ export async function importBackupFile(file) {
     throw new Error('這不是備份檔（讀不出內容）。');
   }
   if (!data || data.format !== FORMAT) throw new Error('這不是健身紀錄的備份檔。');
-  if (data.version !== FORMAT_VERSION) throw new Error(`備份檔版本（${data.version}）跟 App 不合，請更新 App 後再試。`);
+  if (!FORMAT_VERSIONS.includes(data.version)) throw new Error(`備份檔版本（${data.version}）跟 App 不合，請更新 App 後再試。`);
   if (!Array.isArray(data.records) || !Array.isArray(data.photos) || !Array.isArray(data.settings)) {
     throw new Error('備份檔內容不完整。');
   }
@@ -52,6 +55,7 @@ function bad(what, i) {
 }
 
 function checkRecord(r, i) {
+  if (isCardio(r)) return cleanCardio(r) || bad('紀錄', i);
   if (!r || typeof r.id !== 'string' || typeof r.equipment !== 'string' || typeof r.date !== 'string') bad('紀錄', i);
   const weight = Number(r.weight);
   if (!Number.isFinite(weight) || weight <= 0) bad('紀錄', i);

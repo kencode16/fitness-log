@@ -2,6 +2,7 @@
 // 紀錄一律是 db.listRecords() 的順序：最新的在最前面。
 
 import { findByOldName } from './equipment.js';
+import { isCardio, cardioKey } from './cardio.js';
 
 export const LB_IN_KG = 0.45359237;
 
@@ -18,11 +19,16 @@ export function machineKey(name) {
   return findByOldName(name)?.name || name;
 }
 
-/** 依器材分組，最近做的器材排最前面；每組裡的紀錄也是最新的在前。 */
+/** 這筆紀錄屬於哪一組：重訓是器材名稱，有氧是項目代號（v1.7.0；「划船機」重訓、有氧都有，不能混在一起）。 */
+export function recordKey(r) {
+  return isCardio(r) ? cardioKey(r) : machineKey(r.equipment);
+}
+
+/** 依器材（有氧依項目）分組，最近做的排最前面；每組裡的紀錄也是最新的在前。 */
 export function groupByMachine(records) {
   const groups = new Map();
   for (const r of records) {
-    const key = machineKey(r.equipment);
+    const key = recordKey(r);
     if (!groups.has(key)) groups.set(key, []);
     groups.get(key).push(r);
   }
@@ -146,11 +152,12 @@ function pickDateLabels(xs, minGap) {
 /**
  * 折線圖。points 是 dailyMax() 的結果（至少 2 天）；點、拖曳或按左右鍵選一天，呼叫 onPick(那一天)。
  * 橫軸照真實日期間隔畫，隔很久沒練會看得出來。
+ * 有氧用的選項（v1.7.0）：ticksOf 自己算直軸刻度、fmtTick 刻度的字、invert 數字小的畫在上面（配速越小越快）。
  */
-export function lineChart(points, { width, height = 200, unit, label, onPick }) {
+export function lineChart(points, { width, height = 200, unit, label, onPick, ticksOf = niceTicks, fmtTick = String, invert = false }) {
   const M = { l: 44, r: 18, t: 24, b: 26 };
-  const ticks = niceTicks(Math.min(...points.map((p) => p.value)), Math.max(...points.map((p) => p.value)));
-  const [y0, y1] = [ticks[0], ticks[ticks.length - 1]];
+  const ticks = ticksOf(Math.min(...points.map((p) => p.value)), Math.max(...points.map((p) => p.value)));
+  const [y0, y1] = invert ? [ticks[ticks.length - 1], ticks[0]] : [ticks[0], ticks[ticks.length - 1]];
   const [t0, t1] = [dayTime(points[0].day), dayTime(points[points.length - 1].day)];
   const X = (day) => round1(M.l + ((dayTime(day) - t0) / (t1 - t0)) * (width - M.l - M.r));
   const Y = (v) => round1(height - M.b - ((v - y0) / (y1 - y0)) * (height - M.t - M.b));
@@ -161,9 +168,10 @@ export function lineChart(points, { width, height = 200, unit, label, onPick }) 
   const svg = s('svg', { viewBox: `0 0 ${width} ${height}`, width, height, class: 'hc', role: 'img', tabindex: '0', 'aria-label': label });
   for (const t of ticks) {
     svg.append(s('line', { class: 'hc-grid', x1: M.l, x2: width - M.r, y1: Y(t), y2: Y(t) }));
-    svg.append(s('text', { class: 'hc-axis', x: M.l - 8, y: Y(t) + 4, 'text-anchor': 'end' }, String(t)));
+    svg.append(s('text', { class: 'hc-axis', x: M.l - 8, y: Y(t) + 4, 'text-anchor': 'end' }, fmtTick(t)));
   }
-  svg.append(s('text', { class: 'hc-axis', x: M.l - 8, y: 11, 'text-anchor': 'end' }, unit));
+  // 單位字短的靠右對齊刻度；長的（例如「500 公尺」）從最左邊開始寫，才不會被切掉
+  svg.append(s('text', { class: 'hc-axis', ...(unit.length > 2 ? { x: 2 } : { x: M.l - 8, 'text-anchor': 'end' }), y: 11 }, unit));
 
   const oneYear = points[0].day.slice(0, 4) === points[last].day.slice(0, 4);
   for (const i of pickDateLabels(xs, oneYear ? 52 : 84)) {

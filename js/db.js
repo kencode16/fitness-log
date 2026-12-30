@@ -2,6 +2,7 @@
 //
 // 資料表：
 //   records  紀錄  { id, date('YYYY-MM-DDTHH:mm'), equipment, bodyPart, weight, unit('kg'|'lb'), sets|null, note, photoIds[], ai|null, createdAt, updatedAt }
+//            有氧紀錄（v1.7.0）也放這裡：kind:'cardio'，沒有 weight／unit／sets，改放 activity、segs…（格式見 js/cardio.js）；重訓紀錄沒有 kind
 //   photos   照片  { id, recordId, type:'image/jpeg', data:ArrayBuffer(長邊約 1600px), thumb:ArrayBuffer(長邊約 400px), w, h, createdAt }
 //   settings 設定  { key, value }   ← API 金鑰也在這裡，但匯出備份時一定排除
 

@@ -7,11 +7,15 @@ import { motionGuide, VIDEOS, isVideoId, SOURCES, ORGS, GENERAL_RULES } from './
 import { preparePhoto, bufferToUrl, bufferToBase64 } from './image.js';
 import { recognize, describeError, needsKeyFix, checkKey, AI_MODEL } from './ai.js';
 import { buildBackupFile, importBackupFile } from './backup.js';
-import { groupByMachine, heaviest, chartUnit, dailyMax, convertWeight, machineKey, groupByDay, monthCells, shiftMonth, lineChart } from './history.js';
+import { groupByMachine, heaviest, chartUnit, dailyMax, convertWeight, recordKey, groupByDay, monthCells, shiftMonth, lineChart } from './history.js';
+import * as cardio from './cardio.js';
 
-export const APP_VERSION = '1.6.0'; // 改版時 sw.js 的 VERSION 也要一起改
+const { isCardio, cardioType } = cardio;
+
+export const APP_VERSION = '1.7.0'; // 改版時 sw.js 的 VERSION 也要一起改
 const MAX_PHOTOS = 4;
 const NEW_EQUIP = '__new__';
+const FORM_VIEWS = ['form', 'cardio']; // 有「怎麼操作」的兩個表單
 
 const $ = (id) => document.getElementById(id);
 
@@ -21,8 +25,11 @@ const state = {
   apiKey: '',
   custom: [],
   records: [],
-  histTab: 'equip', // 過往紀錄目前看哪一頁：equip 照器材／cal 月曆／date 照日期
-  machine: '', // 正在看哪一台器材的過往紀錄
+  histTab: 'equip', // 過往紀錄目前看哪一頁：equip 照項目／cal 月曆／date 照日期
+  histKind: '', // 照項目只看哪一類：'' 全部／lift 重訓／cardio 有氧
+  machine: '', // 正在看哪一台器材（或哪一種有氧）的過往紀錄：history.js 的 recordKey
+  metric: '', // 有氧折線圖目前看什麼（cardio.js 的 metricsOf）
+  gears: {}, // 有氧折線圖只看哪個檔位，例如 { level: 5 }；空的是全部
   calMonth: '', // 月曆目前的月份 'YYYY-MM'
   calDay: '', // 月曆選的那天 'YYYY-MM-DD'
   scroll: {}, // 過往紀錄、單台器材離開時捲到哪裡，返回時捲回去
@@ -80,6 +87,8 @@ function shortDay(ymd) {
 
 const trimNum = (n) => String(Math.round(Number(n) * 100) / 100);
 const fmtWeight = (r) => `${trimNum(r.weight)} ${r.unit}`;
+const mainValue = (r) => (isCardio(r) ? cardio.mainText(r) : fmtWeight(r)); // 清單右邊的大字
+const setsText = (r) => (isCardio(r) ? cardio.subText(r) : r.sets ? `${r.sets} 組` : '');
 
 let toastTimer = 0;
 function toast(msg) {
@@ -120,9 +129,9 @@ function closeViewer() {
 
 function show(view, title) {
   if (state.view === 'history' || state.view === 'machine') state.scroll[state.view] = window.scrollY;
-  for (const v of ['home', 'history', 'machine', 'form', 'detail', 'settings']) $(`view-${v}`).hidden = v !== view;
-  if (view !== 'form') stopGuideVideo();
-  holdGuideAnim(view !== 'form'); // 離開表單時動畫先停，回來再照原本的狀態播
+  for (const v of ['home', 'history', 'machine', 'form', 'cardio', 'detail', 'settings']) $(`view-${v}`).hidden = v !== view;
+  if (!FORM_VIEWS.includes(view)) stopGuideVideo();
+  holdGuideAnim(!FORM_VIEWS.includes(view)); // 離開表單時動畫先停，回來再照原本的狀態播
   state.view = view;
   $('title').textContent = title;
   $('btn-back').hidden = view === 'home';
@@ -158,7 +167,7 @@ async function goHome() {
   await updateBackupReminder();
 }
 
-// ---------- 過往紀錄（v1.6.0）：照器材／月曆／照日期 ----------
+// ---------- 過往紀錄（v1.6.0）：照項目／月曆／照日期（重訓、有氧都在這裡） ----------
 
 /** back＝從單筆內容或單台器材返回：停在原本那一頁、捲回原本的位置。 */
 async function goHistory(tab = 'equip', back = false) {
@@ -184,6 +193,9 @@ function renderHistory(tab) {
   const none = state.records.length === 0;
   $('list-empty').hidden = !none;
   for (const t of ['equip', 'cal', 'date']) $(`hist-${t}`).hidden = none || t !== tab;
+  const both = state.records.some(isCardio) && state.records.some((r) => !isCardio(r));
+  if (!both) state.histKind = '';
+  $('hist-kind').hidden = tab !== 'equip' || !both; // 重訓、有氧都有記才需要篩選
   revokeScope('list');
   for (const id of ['hist-equip', 'cal-day', 'list']) $(id).replaceChildren();
   if (none) return;
@@ -192,21 +204,38 @@ function renderHistory(tab) {
   else renderDateList();
 }
 
-/** 照器材：只列做過的器材，最近做的在最前面。 */
+/** 照項目：只列做過的器材和有氧項目，最近做的在最前面。 */
 function renderMachineList() {
-  $('hist-equip').replaceChildren(...groupByMachine(state.records).map(({ name, records }) => {
+  for (const b of $('hist-kind').querySelectorAll('button')) {
+    const on = b.dataset.kind === state.histKind;
+    b.classList.toggle('on', on);
+    b.setAttribute('aria-checked', String(on));
+  }
+  const list = state.records.filter((r) => !state.histKind || isCardio(r) === (state.histKind === 'cardio'));
+  $('hist-equip').replaceChildren(...groupByMachine(list).map(({ name, records }) => {
     const b = el('button', 'item');
     b.type = 'button';
     b.dataset.name = name;
-    const [main, sub] = splitEquipName(name);
+    const [main, sub] = groupTitle(records[0]);
     const info = el('div', 'info');
     info.append(el('div', 'eq-name', main));
     if (sub) info.append(el('div', 'eq-sub', sub));
     info.append(el('div', 'sub', `上次：${shortDay(records[0].date.slice(0, 10))}`));
-    b.append(equipPics(name, records[0].bodyPart).pics[0], info, el('div', 'w', fmtWeight(records[0])));
+    b.append(groupPic(records[0]), info, el('div', 'w', mainValue(records[0])));
     b.addEventListener('click', () => openMachine(name));
     return b;
   }));
+}
+
+/** 一組紀錄的標題（兩行）：重訓是器材名稱，有氧是項目名稱。 */
+function groupTitle(r) {
+  if (!isCardio(r)) return splitEquipName(recordKey(r));
+  return [r.activity === 'other' ? r.equipment : cardioType(r.activity).name, '有氧'];
+}
+
+function groupPic(r) {
+  if (!isCardio(r)) return equipPics(recordKey(r), r.bodyPart).pics[0];
+  return motionGuide(r.activity) ? picImg('eq-thumb', `illus/thumb/${r.activity}.svg`, 104, 65) : el('span', 'eq-part', '有氧');
 }
 
 function renderCalendar() {
@@ -266,9 +295,9 @@ function recordItem(r) {
   const info = el('div', 'info');
   info.append(el('div', 'name', r.equipment));
   const sub = el('div', 'sub');
-  sub.append(el('span', 'tag', r.bodyPart), document.createTextNode(` ${r.date.slice(11, 16)}${r.sets ? ` · ${r.sets} 組` : ''}`));
+  sub.append(el('span', 'tag', r.bodyPart), document.createTextNode(` ${[r.date.slice(11, 16), setsText(r)].filter(Boolean).join(' · ')}`));
   info.append(sub);
-  item.append(pic, info, el('div', 'w', fmtWeight(r)));
+  item.append(pic, info, el('div', 'w', mainValue(r)));
   item.addEventListener('click', () => openDetail(r.id));
   return item;
 }
@@ -304,20 +333,42 @@ async function loadThumb(photoId, box) {
 
 async function openMachine(name, back = false) {
   state.records = await db.listRecords();
-  const recs = state.records.filter((r) => machineKey(r.equipment) === name);
+  const recs = state.records.filter((r) => recordKey(r) === name);
   if (!recs.length) return goHistory(state.histTab, true); // 這台的紀錄都刪掉或改成別台了
   state.machine = name;
   const y = back ? state.scroll.machine || 0 : 0;
+  const aerobic = isCardio(recs[0]);
 
-  const [main, sub] = splitEquipName(name);
+  const [main, sub] = groupTitle(recs[0]);
   const t = el('div', 'eq-text');
   t.append(el('h2', null, main));
   if (sub) t.append(el('span', 'eq-sub', sub));
-  $('m-head').replaceChildren(equipPics(name, recs[0].bodyPart).pics[0], t);
+  $('m-head').replaceChildren(groupPic(recs[0]), t);
 
-  const best = heaviest(recs);
-  $('m-best').textContent = fmtWeight(best);
-  $('m-best-when').textContent = `第一次做到：${dayLabel(best.date.slice(0, 10))}`;
+  $('m-best-box').hidden = aerobic;
+  $('m-bests').hidden = !aerobic;
+  $('m-cardio').hidden = !aerobic;
+  $('m-chart-title').textContent = aerobic ? '進步' : '重量變化';
+  const tops = new Map(); // 紀錄 id → 清單上的標籤（最重／最遠、最快）
+  if (aerobic) {
+    if (!back) {
+      state.metric = '';
+      state.gears = {};
+    }
+    const bests = cardio.bestList(cardioType(recs[0].activity), recs);
+    for (const b of bests) tops.set(b.rec.id, [...(tops.get(b.rec.id) || []), b.title]);
+    $('m-bests').replaceChildren(...bests.map((b) => {
+      const box = el('div');
+      box.append(el('span', 'label', b.title), el('p', 'big-weight', b.text),
+        el('p', 'hint', `第一次做到：${shortDay(b.rec.date.slice(0, 10))}`));
+      return box;
+    }));
+  } else {
+    const best = heaviest(recs);
+    tops.set(best.id, ['最重']);
+    $('m-best').textContent = fmtWeight(best);
+    $('m-best-when').textContent = `第一次做到：${dayLabel(best.date.slice(0, 10))}`;
+  }
   $('m-count').textContent = `每次的紀錄（共 ${recs.length} 筆）`;
   $('m-list').replaceChildren(...recs.map((r) => {
     const b = el('button', 'item');
@@ -325,19 +376,20 @@ async function openMachine(name, back = false) {
     b.dataset.id = r.id;
     const info = el('div', 'info');
     info.append(el('div', 'eq-name', dayLabel(r.date.slice(0, 10))),
-      el('div', 'sub', `${r.date.slice(11, 16)}${r.sets ? ` · ${r.sets} 組` : ''}`));
+      el('div', 'sub', [r.date.slice(11, 16), setsText(r)].filter(Boolean).join(' · ')));
     b.append(info);
-    if (r.id === best.id) b.append(el('span', 'tag best', '最重'));
-    b.append(el('div', 'w', fmtWeight(r)));
+    for (const s of tops.get(r.id) || []) b.append(el('span', 'tag best', s));
+    b.append(el('div', 'w', mainValue(r)));
     b.addEventListener('click', () => openDetail(r.id));
     return b;
   }));
-  show('machine', '器材紀錄'); // 先切過來，折線圖才量得到寬度
+  show('machine', aerobic ? '有氧紀錄' : '器材紀錄'); // 先切過來，折線圖才量得到寬度
   renderMachineChart(recs);
   window.scrollTo(0, y);
 }
 
 function renderMachineChart(recs) {
+  if (isCardio(recs[0])) return renderCardioChart(recs);
   const { unit, mixed } = chartUnit(recs, state.unit);
   const points = dailyMax(recs, unit);
   const enough = points.length >= 2;
@@ -361,6 +413,74 @@ function renderMachineChart(recs) {
   $('m-chart-note').textContent = ['點圖上的點看那天的重量。',
     points.length < recs.length ? '同一天有好幾筆時，取最重的那筆。' : '',
     mixed ? `kg 和 lb 都有記，圖上換算成 ${unit}。` : ''].join('');
+}
+
+/**
+ * 有氧的折線圖（使用者 12-31 選的，Q45）：可切換看配速、距離、時間、檔位、心率、熱量，也可以只看同檔位。
+ * 只列有填過的數字；配速越小越快，所以圖上下顛倒，讓「往上＝進步」。
+ */
+function renderCardioChart(recs) {
+  const type = cardioType(recs[0].activity);
+  const choices = cardio.gearChoices(type, recs);
+  for (const c of choices) if (!c.values.includes(state.gears[c.key])) delete state.gears[c.key];
+  const metrics = cardio.metricsOf(type).filter((m) => recs.some((r) => cardio.metricValue(type, r, m.id) != null));
+  const m = metrics.find((x) => x.id === state.metric) || metrics[0];
+  state.metric = m.id;
+  const redraw = () => renderCardioChart(recs);
+  $('m-metrics').replaceChildren(...metrics.map((x) => radioChip(x.name, x === m, () => { state.metric = x.id; redraw(); }, x.id)));
+  $('m-gears').replaceChildren(...choices.map((c) => {
+    const lab = el('label', 'c-field');
+    const sel = el('select');
+    sel.dataset.gear = c.key;
+    sel.append(new Option('全部', ''), ...c.values.map((v) => new Option(`只看${c.label} ${trimNum(v)}`, String(v))));
+    sel.value = state.gears[c.key] == null ? '' : String(state.gears[c.key]);
+    sel.addEventListener('change', () => {
+      if (sel.value === '') delete state.gears[c.key];
+      else state.gears[c.key] = Number(sel.value);
+      redraw();
+    });
+    lab.append(el('span', 'label', c.label), sel);
+    return lab;
+  }));
+
+  const filtered = Object.keys(state.gears).length > 0;
+  const points = cardio.dailyBest(type, recs, m, state.gears);
+  const enough = points.length >= 2;
+  $('m-readout').hidden = !enough;
+  if (!enough) {
+    $('m-chart').replaceChildren();
+    $('m-chart-note').textContent = `${filtered ? '這個檔位' : '這個項目'}目前${points.length ? '只有 1 天' : '沒有'}${m.name}的紀錄，有 2 天以上才畫得出折線圖。`;
+    return;
+  }
+  const [a, b] = [points[0], points[points.length - 1]];
+  $('m-chart').replaceChildren(lineChart(points, {
+    width: Math.max(280, Math.round($('m-chart').clientWidth)),
+    unit: m.unit,
+    label: `${m.name}變化折線圖：${dayLabel(a.day)} ${m.fmt(a.value)}，到 ${dayLabel(b.day)} ${m.fmt(b.value)}，共 ${points.length} 天`,
+    ...(m.clock ? { ticksOf: cardio.clockTicks, fmtTick: cardio.fmtClock, invert: true } : {}),
+    onPick: ({ day, value, rec }) => {
+      $('m-readout').replaceChildren(el('strong', null, m.fmt(value)),
+        el('span', null, [...new Set([dayLabel(day), cardio.mainText(rec), cardio.fmtDuration(cardio.totals(type, rec.segs).sec)])].join(' · ')));
+    },
+  }));
+  const perDay = { max: '最大', min: '最快', last: '最後一次' }[m.best];
+  $('m-chart-note').textContent = ['點圖上的點看那天的紀錄。',
+    m.clock ? '線越往上越快。' : '',
+    points.length < recs.length && !filtered ? `同一天有好幾筆時，取${perDay}的那筆。` : '',
+    m.gear ? '分好幾段時，取最高的檔位。' : '',
+    filtered && (m.id === 'hr' || m.id === 'kcal') ? `${m.name}是整筆的，只算整筆都是這個檔位的紀錄。` : '',
+    filtered && m.id !== 'hr' && m.id !== 'kcal' ? '只算這個檔位的那幾段。' : ''].join('');
+}
+
+/** 單選的小按鈕（折線圖切換、泳姿、有氧項目用過的名稱、一台機器的兩種動作）。 */
+function radioChip(label, on, onClick, id) {
+  const b = el('button', on ? 'on' : '', label);
+  b.type = 'button';
+  if (id != null) b.dataset.id = id;
+  b.setAttribute('role', 'radio');
+  b.setAttribute('aria-checked', String(on));
+  b.addEventListener('click', onClick);
+  return b;
 }
 
 /** 離開單筆內容（按返回、刪除後）：回到打開它的地方。 */
@@ -625,11 +745,12 @@ function markDirty() {
   if (state.edit) state.edit.dirty = true;
 }
 
-async function openForm(recordId = null) {
+/** 開始新增或修改一筆（重訓、有氧共用）：準備 state.edit，修改時把照片讀進來。 */
+async function startEdit(rec, kind) {
   cancelAI();
   revokeScope('form');
-  const rec = recordId ? await db.getRecord(recordId) : null;
   state.edit = {
+    kind, // 'lift' 或 'cardio'：決定照片放哪個表單
     id: rec?.id || db.newId(),
     isNew: !rec,
     createdAt: rec?.createdAt || Date.now(),
@@ -646,6 +767,12 @@ async function openForm(recordId = null) {
       state.edit.photos.push({ id: p.id, isNew: false, data: p.data, thumb: p.thumb, w: p.w, h: p.h, url: track('form', bufferToUrl(p.thumb)) });
     }
   }
+}
+
+async function openForm(recordId = null) {
+  const rec = recordId ? await db.getRecord(recordId) : null;
+  await startEdit(rec, 'lift');
+  $('f-guide-slot').append($('guide'));
   setBodyPart(rec?.bodyPart || '');
   fillEquipmentSelect(rec?.equipment || '');
   $('f-weight').value = rec ? trimNum(rec.weight) : '';
@@ -657,13 +784,13 @@ async function openForm(recordId = null) {
   hideAIStatus();
   renderPhotoStrip();
   updateLastTime();
-  show('form', rec ? '修改紀錄' : '新增紀錄');
+  show('form', rec ? '修改重訓' : '新增重訓');
 }
 
 function backToForm() {
   const v = $('f-equipment').value;
   fillEquipmentSelect(v);
-  show('form', state.edit.isNew ? '新增紀錄' : '修改紀錄');
+  show('form', state.edit.isNew ? '新增重訓' : '修改重訓');
   if (state.apiKey && $('btn-ai-settings').hidden === false) hideAIStatus();
   renderPhotoStrip();
 }
@@ -681,7 +808,8 @@ async function cancelForm() {
 function renderPhotoStrip() {
   const edit = state.edit;
   if (!edit) return;
-  const strip = $('photo-strip');
+  const pre = edit.kind === 'cardio' ? 'c-' : '';
+  const strip = $(`${pre}photo-strip`);
   strip.replaceChildren();
   edit.photos.forEach((p, i) => {
     const box = el('div', 'thumb');
@@ -698,8 +826,8 @@ function renderPhotoStrip() {
   });
   const full = edit.photos.length >= MAX_PHOTOS;
   for (const id of ['camera', 'album']) {
-    $(`in-${id}`).disabled = full;
-    $(`lbl-${id}`).classList.toggle('disabled', full);
+    $(`${pre}in-${id}`).disabled = full;
+    $(`${pre}lbl-${id}`).classList.toggle('disabled', full);
   }
   $('btn-ai').disabled = edit.photos.length === 0 || !!state.aiAbort;
 }
@@ -738,14 +866,18 @@ function updateLastTime() {
   // 改過名的器材，舊名稱的紀錄也算同一台
   const names = name && name !== NEW_EQUIP ? sameMachineNames(name) : [];
   const prev = names.length
-    ? state.records.find((r) => names.includes(r.equipment) && r.id !== state.edit?.id)
+    ? state.records.find((r) => !isCardio(r) && names.includes(r.equipment) && r.id !== state.edit?.id)
     : null;
   renderGuide();
+  showLastTime(box, prev, prev ? `${fmtWeight(prev)}${prev.sets ? ` × ${prev.sets} 組` : ''}` : '');
+}
+
+/** 黃框「上次…」（重訓、有氧共用）；沒有上次就收起來。 */
+function showLastTime(box, prev, what) {
   if (!prev) {
     box.hidden = true;
     return;
   }
-  const what = `${fmtWeight(prev)}${prev.sets ? ` × ${prev.sets} 組` : ''}`;
   // 換到別台（或第一次出現）才閃；同一台重畫（例如點同一個部位）不重閃
   const changed = box.hidden || box.dataset.prev !== String(prev.id);
   box.replaceChildren(el('span', 'lt-when', `上次（${dayLabel(prev.date.slice(0, 10))}）`), el('span', 'lt-what', what));
@@ -761,17 +893,28 @@ function updateLastTime() {
 /** 選到的器材的操作說明：示意圖、操作要點、挑好的影片（點了才載入）、YouTube 搜尋連結。 */
 function renderGuide() {
   const name = $('f-equipment').value;
-  const box = $('guide');
   renderEquipPick();
-  stopGuideVideo();
-  if (!name || name === NEW_EQUIP) {
-    box.hidden = true;
-    clearGuideAnim();
-    return;
-  }
+  if (!name || name === NEW_EQUIP) return hideGuide();
   const e = findEquipment(equipmentList(), name) || findByOldName(name);
-  const g = motionGuide(e?.motion);
-  $('guide-title').textContent = g ? g.title : (e?.name || name);
+  showGuide({ name: e?.name || name, motions: e?.motions || (e?.motion ? [e.motion] : []), query: searchQuery(e, name) });
+}
+
+function hideGuide() {
+  $('guide').hidden = true;
+  stopGuideVideo();
+  clearGuideAnim();
+}
+
+/** 顯示「怎麼操作」。motions 有兩種以上時（例如臀腿／反向挺髖），上面多一排按鈕切換動作；id 是目前看的那種。 */
+function showGuide(target, id = target.motions[0]) {
+  const { name, motions, query } = target;
+  const box = $('guide');
+  stopGuideVideo();
+  const g = motionGuide(id);
+  $('guide-variants').hidden = motions.length < 2;
+  $('guide-variants').replaceChildren(...(motions.length < 2 ? []
+    : motions.map((m) => radioChip(motionGuide(m).title, m === id, () => showGuide(target, m), m))));
+  $('guide-title').textContent = g ? g.title : name;
   renderMuscles(g);
   const img = $('guide-img');
   if (g) {
@@ -786,13 +929,13 @@ function renderGuide() {
   $('guide-tips').replaceChildren(...(g ? g.tips.map((t) => el('li', null, t)) : []));
   $('guide-tips').hidden = !g;
   $('guide-note').hidden = !g;
-  const v = VIDEOS[e?.name || name];
+  const v = VIDEOS[name];
   $('guide-video').hidden = !(v && isVideoId(v.id));
   if (v && isVideoId(v.id)) {
     $('btn-guide-video').dataset.video = v.id;
     $('guide-video-info').textContent = `影片：${v.title}（${v.channel}）`;
   }
-  $('guide-yt').href = `https://www.youtube.com/results?search_query=${encodeURIComponent(searchQuery(e, name))}`;
+  $('guide-yt').href = `https://www.youtube.com/results?search_query=${encodeURIComponent(query)}`;
   box.hidden = false;
 }
 
@@ -840,7 +983,7 @@ function guideSvgs(scope = $('guide-anim')) {
 
 /** 放進畫面（或換到這個畫面）的動畫：從頭播；暫停中（含手機開「減少動態效果」）就停在代表性的那一格。 */
 function startSvg(svg) {
-  if (anim.paused || state.view !== 'form') {
+  if (anim.paused || !FORM_VIEWS.includes(state.view)) {
     svg.pauseAnimations();
     if (anim.paused) svg.setCurrentTime(parseFloat(svg.getAttribute('data-still')) || 0);
   } else {
@@ -934,7 +1077,7 @@ function renderMuscles(g) {
   src.append('出處：');
   appendByOrg(src, mu.src);
   if (mu.note) src.append(`（${mu.note}）`);
-  p.replaceChildren(el('span', 'gm-what', `練到：${mu.names.map(([a, b]) => `${a}（${b}）`).join('、')}`), src);
+  p.replaceChildren(el('span', 'gm-what', `練到：${mu.names.map(([a, b]) => (b ? `${a}（${b}）` : a)).join('、')}`), src);
   p.hidden = false;
 }
 
@@ -1034,7 +1177,6 @@ async function save() {
   const bodyPart = currentBodyPart() || findEquipment(equipmentList(), equipment)?.bodyPart
     || findByOldName(equipment)?.bodyPart || '其他';
 
-  const now = Date.now();
   const record = {
     id: edit.id,
     date: date.slice(0, 16),
@@ -1047,32 +1189,275 @@ async function save() {
     photoIds: edit.photos.map((p) => p.id),
     ai: edit.ai,
     createdAt: edit.createdAt,
-    updatedAt: now,
+    updatedAt: Date.now(),
   };
+  await persist(record, $('btn-save'), showErr, async () => {
+    // AI 或手動輸入的新器材，存檔成功後才加進「我的器材」（內建器材改名前的舊名稱不算新器材）
+    if (!findEquipment(allEquipment(state.custom), equipment) && !findByOldName(equipment)) {
+      try { await addCustomEquipment(equipment, bodyPart); } catch { /* 器材清單沒加到不影響紀錄 */ }
+    }
+  });
+}
+
+/** 把一筆紀錄和照片寫進資料庫（重訓、有氧共用）；沒存成功會留在表單上顯示原因。 */
+async function persist(record, btn, showErr, afterSave) {
+  const edit = state.edit;
+  const now = record.updatedAt;
   const newPhotos = edit.photos
     .filter((p) => p.isNew)
     .map((p) => ({ id: p.id, recordId: edit.id, type: 'image/jpeg', data: p.data, thumb: p.thumb, w: p.w, h: p.h, createdAt: now }));
 
-  $('btn-save').disabled = true;
+  btn.disabled = true;
   try {
     await db.saveRecord(record, newPhotos, edit.removed);
   } catch (e) {
-    $('btn-save').disabled = false;
+    btn.disabled = false;
     return showErr(e?.name === 'QuotaExceededError'
       ? '手機空間不夠，這筆沒有存進去。請先匯出備份、清出空間再試。'
       : '這筆沒有存進去，請再試一次。');
   }
-  $('btn-save').disabled = false;
-  // AI 或手動輸入的新器材，存檔成功後才加進「我的器材」（內建器材改名前的舊名稱不算新器材）
-  if (!findEquipment(allEquipment(state.custom), equipment) && !findByOldName(equipment)) {
-    try { await addCustomEquipment(equipment, bodyPart); } catch { /* 器材清單沒加到不影響紀錄 */ }
-  }
+  btn.disabled = false;
+  await afterSave?.();
   cancelAI();
   state.edit = null;
   revokeScope('form');
   toast('已儲存');
   if (edit.isNew) await goHome();
   else await openDetail(record.id);
+}
+
+// ---------- 新增／修改 有氧（v1.7.0） ----------
+// 項目、欄位、檢查、總計的算法都在 cardio.js；這裡只管畫面。
+
+const cardioForm = { type: null, stroke: '' };
+
+async function openCardioForm(recordId = null) {
+  const rec = recordId ? await db.getRecord(recordId) : null;
+  await startEdit(rec, 'cardio');
+  $('c-guide-slot').append($('guide'));
+  $('c-hr').value = rec?.hr ?? '';
+  $('c-kcal').value = rec?.kcal ?? '';
+  $('c-date').value = rec?.date || localStamp(new Date());
+  $('c-note').value = rec?.note || '';
+  $('c-name').value = rec?.activity === 'other' ? rec.equipment : '';
+  $('c-error').hidden = true;
+  cardioForm.type = null;
+  cardioForm.stroke = rec?.stroke || '';
+  renderPhotoStrip();
+  chooseCardio(rec ? cardioType(rec.activity) : null, rec?.segs);
+  show('cardio', rec ? '修改有氧' : '新增有氧');
+}
+
+/** 選一個有氧項目：換成那個項目要填的格子。已經填的時間、距離這些共同欄位會留著。 */
+function chooseCardio(type, segs = null) {
+  const before = segs || (cardioForm.type ? readSegInputs() : [{}]);
+  const same = cardioForm.type && type && cardioForm.type.unit === type.unit; // 單位不同（公里、公尺）時距離不能照搬
+  cardioForm.type = type;
+  $('c-types').replaceChildren(...cardio.CARDIO_TYPES.map((t) => {
+    const b = radioChip('', t === type, () => {
+      if (t === cardioForm.type) return;
+      markDirty();
+      chooseCardio(t);
+    }, t.id);
+    if (motionGuide(t.id)) b.append(picImg('', `illus/thumb/${t.id}.svg`, 104, 65));
+    b.append(el('span', null, cardio.shortName(t)));
+    return b;
+  }));
+  $('c-body').hidden = !type;
+  $('c-name-row').hidden = type?.id !== 'other';
+  if (!type) {
+    $('c-last').hidden = true;
+    hideGuide();
+    return;
+  }
+  if (type.id === 'other') renderCardioNames();
+  $('c-stroke-row').hidden = !type.strokes;
+  if (type.strokes) renderStrokes();
+  $('btn-add-seg').hidden = !type.gears.length;
+  const keep = segs || before.slice(0, type.gears.length ? before.length : 1).map((g) => (same ? g : { ...g, dist: '' }));
+  renderSegs(keep.length ? keep : [{}]);
+  updateCardioLast();
+  const g = motionGuide(type.id);
+  if (type.id === 'other') hideGuide();
+  else showGuide({ name: type.name, motions: g ? [g.id] : [], query: `${cardio.shortName(type)} 正確姿勢 教學` });
+}
+
+/** 「其他」用過的名稱：點了直接帶入，名稱一樣才會算成同一個項目。 */
+function renderCardioNames() {
+  const names = [...new Set(state.records.filter((r) => isCardio(r) && r.activity === 'other').map((r) => r.equipment))];
+  $('c-names').replaceChildren(...names.slice(0, 8).map((n) => radioChip(n, n === $('c-name').value.trim(), () => {
+    $('c-name').value = n;
+    markDirty();
+    renderCardioNames();
+    updateCardioLast();
+  })));
+}
+
+function renderStrokes() {
+  $('c-stroke').replaceChildren(...cardio.STROKES.map((n) => radioChip(n, n === cardioForm.stroke, () => {
+    cardioForm.stroke = n === cardioForm.stroke ? '' : n; // 再點一次取消
+    markDirty();
+    renderStrokes();
+  })));
+}
+
+function numInput(key, value, label) {
+  const i = el('input');
+  i.type = 'number';
+  i.inputMode = cardio.FIELDS[key]?.int || key === 'min' || key === 'sec' ? 'numeric' : 'decimal';
+  i.step = 'any';
+  i.dataset.key = key;
+  i.value = value ?? '';
+  if (key === 'sec') i.placeholder = '0';
+  if (label) i.setAttribute('aria-label', label);
+  return i;
+}
+
+/** 畫出每一段要填的格子。segs 可以是存好的紀錄（sec 秒數），也可以是還沒存的輸入（min、sec 兩格文字）。 */
+function renderSegs(segs) {
+  const { type } = cardioForm;
+  $('c-segs').replaceChildren(...segs.map((g, i) => {
+    const box = el('div', 'c-seg');
+    if (segs.length > 1) {
+      const head = el('div', 'c-seg-head');
+      const rm = el('button', 'btn small', '刪掉這段');
+      rm.type = 'button';
+      rm.addEventListener('click', () => {
+        const left = readSegInputs();
+        left.splice(i, 1);
+        markDirty();
+        renderSegs(left);
+      });
+      head.append(el('strong', null, `第 ${i + 1} 段`), rm);
+      box.append(head);
+    }
+    const saved = typeof g.sec === 'number';
+    const grid = el('div', 'c-grid');
+    const time = el('div', 'c-field wide');
+    const row = el('div', 'c-time');
+    const n = segs.length > 1 ? `第 ${i + 1} 段` : '';
+    row.append(numInput('min', saved ? Math.floor(g.sec / 60) : g.min, `${n}運動時間（分）`), el('span', null, '分'),
+      numInput('sec', saved ? (g.sec % 60 || '') : g.sec, `${n}運動時間（秒）`), el('span', null, '秒'));
+    time.append(el('span', 'label', '運動時間（必填）'), row);
+    grid.append(time);
+    for (const key of type.fields) {
+      const lab = el('label', 'c-field');
+      const unit = cardio.fieldUnit(type, key);
+      const name = cardio.fieldLabel(type, key);
+      lab.append(el('span', 'label', unit && !name.includes('（') ? `${name}（${unit}）` : name), numInput(key, g[key]));
+      grid.append(lab);
+    }
+    box.append(grid);
+    return box;
+  }));
+  $('btn-add-seg').disabled = segs.length >= cardio.MAX_SEGS;
+  updateCardioTotal();
+}
+
+/** 目前每一段填了什麼（還是文字，沒檢查）。 */
+function readSegInputs() {
+  return [...$('c-segs').children].map((box) => Object.fromEntries([...box.querySelectorAll('input')].map((i) => [i.dataset.key, i.value])));
+}
+
+/** 檢查並轉成要存的格式；有問題就丟錯（訊息直接給使用者看）。 */
+function parseSegs() {
+  const { type } = cardioForm;
+  const raw = readSegInputs();
+  return raw.map((g, i) => {
+    const where = raw.length > 1 ? `第 ${i + 1} 段的` : '';
+    const seg = { sec: cardio.parseTime(g.min, g.sec, where) };
+    for (const key of type.fields) {
+      const v = cardio.parseField(type, key, g[key], where);
+      if (v != null) seg[key] = v;
+    }
+    return seg;
+  });
+}
+
+/** 邊填邊算總計；還沒填好（或填錯）就先不顯示，錯誤等按儲存再講。 */
+function updateCardioTotal() {
+  const { type } = cardioForm;
+  let line = '';
+  try {
+    const segs = parseSegs();
+    const t = cardio.totals(type, segs);
+    line = [segs.length > 1 || t.amount != null ? cardio.fmtDuration(t.sec) : '', t.amount == null ? '' : cardio.fmtAmount(type, t.amount),
+      t.rate == null ? '' : `平均 ${cardio.fmtRate(type, t.rate)}`].filter(Boolean).join('、');
+  } catch {
+    /* 還在填 */
+  }
+  $('c-total').textContent = line ? `總計：${line}` : '';
+  $('c-total').hidden = !line;
+}
+
+function updateCardioLast() {
+  const { type } = cardioForm;
+  const name = $('c-name').value.trim();
+  const prev = state.records.find((r) => isCardio(r) && cardioType(r.activity) === type && r.id !== state.edit?.id
+    && (type.id !== 'other' || r.equipment === name));
+  showLastTime($('c-last'), prev, prev ? [cardio.mainText(prev), cardio.subText(prev)].filter(Boolean).join(' · ') : '');
+}
+
+async function saveCardio() {
+  const edit = state.edit;
+  if (!edit) return;
+  const showErr = (m) => {
+    $('c-error').textContent = m;
+    $('c-error').hidden = false;
+    $('c-error').scrollIntoView({ block: 'center' });
+  };
+  $('c-error').hidden = true;
+  const { type } = cardioForm;
+  if (!type) return showErr('請先選項目。');
+  const name = type.id === 'other' ? $('c-name').value.trim().replace(/\s+/g, ' ') : type.name;
+  if (!name) return showErr('請填這個運動的名稱。');
+  let segs;
+  let hr;
+  let kcal;
+  try {
+    segs = parseSegs();
+    hr = cardio.parseInRange($('c-hr').value, cardio.HR_RANGE, '平均心率');
+    kcal = cardio.parseInRange($('c-kcal').value, cardio.KCAL_RANGE, '消耗熱量');
+  } catch (e) {
+    return showErr(e.message);
+  }
+  const date = $('c-date').value;
+  if (!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/.test(date)) return showErr('請填日期時間。');
+  await persist({
+    id: edit.id,
+    kind: 'cardio',
+    activity: type.id,
+    date: date.slice(0, 16),
+    equipment: name.slice(0, 30),
+    bodyPart: '有氧',
+    segs,
+    stroke: type.strokes && cardioForm.stroke ? cardioForm.stroke : null,
+    hr,
+    kcal,
+    note: $('c-note').value.trim().slice(0, 500),
+    photoIds: edit.photos.map((p) => p.id),
+    ai: null,
+    createdAt: edit.createdAt,
+    updatedAt: Date.now(),
+  }, $('btn-c-save'), showErr);
+}
+
+/** 單筆內容的有氧細節：一行一項，沒填的不列。 */
+function cardioRows(r) {
+  const type = cardioType(r.activity);
+  const t = cardio.totals(type, r.segs);
+  const seg = r.segs[0];
+  const one = r.segs.length === 1;
+  const rows = [['時間', cardio.fmtDuration(t.sec)]];
+  if (t.rate != null) rows.push([type.rate === 'kmh' ? '平均時速' : type.rate === 'min' ? '平均速度' : '平均配速', cardio.fmtRate(type, t.rate)]);
+  if (one && cardio.gearText(type, seg)) rows.push(['檔位', cardio.gearText(type, seg)]);
+  if (r.stroke) rows.push(['泳姿', r.stroke]);
+  if (type.id === 'swim' && seg.pool != null && seg.laps != null) rows.push(['池長、趟數', `${trimNum(seg.pool)} 公尺 × ${seg.laps} 趟`]);
+  if (seg.climb != null) rows.push(['爬升高度', `${trimNum(seg.climb)} 公尺`]);
+  if (!one) r.segs.forEach((g, i) => rows.push([`第 ${i + 1} 段`, cardio.segText(type, g)]));
+  if (r.hr) rows.push(['平均心率', `${r.hr} 下／分`]);
+  if (r.kcal) rows.push(['消耗熱量', `${r.kcal} 大卡`]);
+  return rows.flatMap(([k, v]) => [el('dt', null, k), el('dd', null, v)]);
 }
 
 // ---------- AI 辨識 ----------
@@ -1194,9 +1579,11 @@ async function openDetail(id) {
   }
   $('d-equipment').textContent = r.equipment;
   $('d-meta').textContent = `${r.bodyPart} · ${dayLabel(r.date.slice(0, 10))} ${r.date.slice(11, 16)}`;
-  $('d-weight').textContent = fmtWeight(r);
-  $('d-sets').textContent = r.sets ? `${r.sets} 組` : '';
-  $('d-sets').hidden = !r.sets;
+  $('d-weight').textContent = mainValue(r);
+  $('d-sets').textContent = !isCardio(r) && r.sets ? `${r.sets} 組` : '';
+  $('d-sets').hidden = isCardio(r) || !r.sets;
+  $('d-cardio').hidden = !isCardio(r);
+  $('d-cardio').replaceChildren(...(isCardio(r) ? cardioRows(r) : []));
   $('d-note').textContent = r.note || '';
   $('d-note').hidden = !r.note;
   const ai = r.ai;
@@ -1211,7 +1598,7 @@ async function deleteCurrent() {
   const r = await db.getRecord(state.detailId);
   if (!r) return;
   const n = r.photoIds?.length || 0;
-  const ok = await confirmModal(`確定刪除這筆紀錄嗎？\n${r.equipment}　${fmtWeight(r)}${n ? `（含 ${n} 張照片）` : ''}\n刪除後無法復原。`, '刪除');
+  const ok = await confirmModal(`確定刪除這筆紀錄嗎？\n${r.equipment}　${mainValue(r)}${n ? `（含 ${n} 張照片）` : ''}\n刪除後無法復原。`, '刪除');
   if (!ok) return;
   try {
     await db.deleteRecord(r.id);
@@ -1388,11 +1775,12 @@ async function importBackup(file) {
 
 function bindEvents() {
   $('btn-new').addEventListener('click', () => openForm());
+  $('btn-new-cardio').addEventListener('click', () => openCardioForm());
   $('btn-history').addEventListener('click', () => goHistory());
   $('btn-settings').addEventListener('click', () => openSettings('home'));
   $('btn-go-backup').addEventListener('click', () => openSettings('home'));
   $('btn-back').addEventListener('click', () => {
-    if (state.view === 'form') return cancelForm();
+    if (FORM_VIEWS.includes(state.view)) return cancelForm();
     if (state.view === 'settings' && state.settingsReturn === 'form' && state.edit) return backToForm();
     if (state.view === 'detail') return leaveDetail();
     if (state.view === 'machine') return goHistory(state.histTab, true);
@@ -1403,10 +1791,13 @@ function bindEvents() {
   for (const b of $('hist-tabs').querySelectorAll('button')) {
     b.addEventListener('click', () => { renderHistory(b.dataset.tab); window.scrollTo(0, 0); });
   }
+  for (const b of $('hist-kind').querySelectorAll('button')) {
+    b.addEventListener('click', () => { state.histKind = b.dataset.kind; renderMachineList(); });
+  }
   $('cal-prev').addEventListener('click', () => moveMonth(-1));
   $('cal-next').addEventListener('click', () => moveMonth(1));
   window.addEventListener('resize', () => { // 手機轉方向：折線圖照新的寬度重畫
-    if (state.view === 'machine') renderMachineChart(state.records.filter((r) => machineKey(r.equipment) === state.machine));
+    if (state.view === 'machine') renderMachineChart(state.records.filter((r) => recordKey(r) === state.machine));
   });
 
   // 表單
@@ -1492,8 +1883,25 @@ function bindEvents() {
   $('btn-cancel').addEventListener('click', cancelForm);
   $('btn-save').addEventListener('click', save);
 
+  // 有氧表單
+  $('view-cardio').addEventListener('input', markDirty);
+  $('c-segs').addEventListener('input', updateCardioTotal);
+  $('c-name').addEventListener('input', () => { renderCardioNames(); updateCardioLast(); });
+  $('btn-add-seg').addEventListener('click', () => {
+    markDirty();
+    renderSegs([...readSegInputs(), {}]);
+    $('c-segs').lastElementChild.querySelector('input').focus();
+  });
+  $('c-in-camera').addEventListener('change', (e) => { addFiles(e.target.files); e.target.value = ''; });
+  $('c-in-album').addEventListener('change', (e) => { addFiles(e.target.files); e.target.value = ''; });
+  $('btn-c-cancel').addEventListener('click', cancelForm);
+  $('btn-c-save').addEventListener('click', saveCardio);
+
   // 單筆
-  $('btn-edit').addEventListener('click', () => openForm(state.detailId));
+  $('btn-edit').addEventListener('click', async () => {
+    const r = await db.getRecord(state.detailId);
+    return isCardio(r) ? openCardioForm(r.id) : openForm(state.detailId);
+  });
   $('btn-delete').addEventListener('click', deleteCurrent);
 
   // 設定

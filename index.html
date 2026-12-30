@@ -31,7 +31,7 @@
 <main id="app">
   <p id="boot-msg" class="empty">載入中…</p>
 
-  <!-- 主畫面：兩顆大按鈕（v1.6.0） -->
+  <!-- 主畫面：三顆大按鈕（v1.6.0 兩顆；v1.7.0 新增紀錄分成重訓、有氧） -->
   <section id="view-home" class="view" hidden>
     <div id="install-hint" class="banner tip" hidden>
       <span>現在是在 Safari 裡開，資料會跟主畫面的 App 分開存。建議先「加入主畫面」，再從圖示打開來記錄（步驟在「設定」最下面）。</span>
@@ -40,18 +40,24 @@
       <span id="backup-reminder-text"></span>
       <button id="btn-go-backup" class="btn small">去備份</button>
     </div>
-    <button id="btn-new" class="btn primary home-btn">＋ 新增紀錄</button>
+    <button id="btn-new" class="btn primary home-btn">＋ 新增重訓</button>
+    <button id="btn-new-cardio" class="btn accent home-btn">＋ 新增有氧</button>
     <button id="btn-history" class="btn home-btn">查看過往紀錄</button>
   </section>
 
-  <!-- 過往紀錄：照器材／月曆／照日期（v1.6.0） -->
+  <!-- 過往紀錄：照項目／月曆／照日期（v1.6.0；重訓、有氧都在這裡） -->
   <section id="view-history" class="view" hidden>
     <div id="hist-tabs" class="seg full" role="radiogroup" aria-label="查看方式">
-      <button type="button" role="radio" data-tab="equip">照器材</button>
+      <button type="button" role="radio" data-tab="equip">照項目</button>
       <button type="button" role="radio" data-tab="cal">月曆</button>
       <button type="button" role="radio" data-tab="date">照日期</button>
     </div>
-    <p id="list-empty" class="empty" hidden>還沒有紀錄。<br>健身完按「＋ 新增紀錄」，拍下器材和配重片就能記錄。</p>
+    <p id="list-empty" class="empty" hidden>還沒有紀錄。<br>健身完回主畫面按「＋ 新增重訓」或「＋ 新增有氧」就能記錄。</p>
+    <div id="hist-kind" class="chips" role="radiogroup" aria-label="只看重訓或有氧" hidden>
+      <button type="button" role="radio" data-kind="">全部</button>
+      <button type="button" role="radio" data-kind="lift">重訓</button>
+      <button type="button" role="radio" data-kind="cardio">有氧</button>
+    </div>
     <div id="hist-equip" hidden></div>
     <div id="hist-cal" hidden>
       <div class="card">
@@ -68,18 +74,23 @@
     <div id="hist-date" hidden><div id="list"></div></div>
   </section>
 
-  <!-- 單台器材的過往紀錄：最重、折線圖、每次（v1.6.0） -->
+  <!-- 單台器材（或一種有氧）的過往紀錄：最重（最遠、最快）、折線圖、每次（v1.6.0；有氧 v1.7.0） -->
   <section id="view-machine" class="view" hidden>
     <div class="card">
       <div id="m-head" class="m-head"></div>
-      <div>
+      <div id="m-bests" class="m-bests" hidden></div>
+      <div id="m-best-box">
         <span class="label">最重紀錄</span>
         <p id="m-best" class="big-weight"></p>
         <p id="m-best-when" class="hint"></p>
       </div>
     </div>
     <div class="card">
-      <h2>重量變化</h2>
+      <h2 id="m-chart-title">重量變化</h2>
+      <div id="m-cardio" hidden>
+        <div id="m-metrics" class="chips" role="radiogroup" aria-label="折線圖看什麼"></div>
+        <div id="m-gears" class="m-gears"></div>
+      </div>
       <p id="m-readout" class="m-readout" aria-live="polite" hidden></p>
       <div id="m-chart"></div>
       <p id="m-chart-note" class="hint"></p>
@@ -90,7 +101,7 @@
     </div>
   </section>
 
-  <!-- 新增／修改 -->
+  <!-- 新增／修改 重訓 -->
   <section id="view-form" class="view" hidden>
     <div class="card">
       <div class="label-row"><span class="label">照片</span><span class="hint">最多 4 張：器材名稱、配重片插銷都可以拍</span></div>
@@ -125,8 +136,11 @@
       </div>
       <p id="last-time" class="last-time" hidden></p>
 
+      <!-- 「怎麼操作」只有一份，打開有氧表單時搬到那邊的 c-guide-slot -->
+      <div id="f-guide-slot">
       <details id="guide" class="guide" open hidden>
         <summary>怎麼操作：<span id="guide-title"></span></summary>
+        <div id="guide-variants" class="chips" role="radiogroup" aria-label="這台可以做的動作" hidden></div>
         <p id="guide-muscles" class="guide-muscles" hidden></p>
         <img id="guide-img" class="guide-img" width="320" height="200" alt="" hidden>
         <div id="guide-anim" hidden>
@@ -147,6 +161,7 @@
         </div>
         <a id="guide-yt" class="btn full" target="_blank" rel="noopener noreferrer">在 YouTube 搜尋教學影片 ↗</a>
       </details>
+      </div>
 
       <label class="label" for="f-weight">重量</label>
       <div class="row gap">
@@ -178,6 +193,57 @@
     </div>
   </section>
 
+  <!-- 新增／修改 有氧（v1.7.0） -->
+  <section id="view-cardio" class="view" hidden>
+    <div class="card">
+      <span class="label" id="lbl-c-type">項目</span>
+      <div id="c-types" class="c-types" role="radiogroup" aria-labelledby="lbl-c-type"></div>
+      <div id="c-name-row" hidden>
+        <label class="label" for="c-name">名稱</label>
+        <input id="c-name" type="text" maxlength="30" placeholder="例如 拳擊有氧">
+        <div id="c-names" class="chips" aria-label="用過的名稱"></div>
+      </div>
+      <p id="c-last" class="last-time" hidden></p>
+      <div id="c-guide-slot"></div>
+    </div>
+
+    <div id="c-body" hidden>
+      <div class="card">
+        <div id="c-stroke-row" hidden>
+          <span class="label" id="lbl-c-stroke">泳姿</span>
+          <div id="c-stroke" class="chips" role="radiogroup" aria-labelledby="lbl-c-stroke"></div>
+        </div>
+        <div id="c-segs"></div>
+        <button id="btn-add-seg" type="button" class="btn full">＋ 加一段（換檔位時用）</button>
+        <p id="c-total" class="c-total" aria-live="polite" hidden></p>
+      </div>
+      <div class="card">
+        <div class="c-grid">
+          <label class="c-field"><span class="label">平均心率</span><input id="c-hr" type="number" inputmode="numeric" min="30" max="250" step="1" placeholder="可不填，例 135"></label>
+          <label class="c-field"><span class="label">消耗熱量（大卡）</span><input id="c-kcal" type="number" inputmode="numeric" min="1" max="9999" step="1" placeholder="可不填，例 280"></label>
+        </div>
+        <label class="label" for="c-date">日期時間</label>
+        <input id="c-date" type="datetime-local">
+        <label class="label" for="c-note">備註</label>
+        <textarea id="c-note" rows="3" maxlength="500" placeholder="例如：最後 5 分鐘有點喘"></textarea>
+      </div>
+      <div class="card">
+        <div class="label-row"><span class="label">照片</span><span class="hint">最多 4 張，例如機器結束時的畫面</span></div>
+        <div id="c-photo-strip" class="photo-strip"></div>
+        <div class="row gap">
+          <label class="btn grow" id="c-lbl-camera">拍照<input id="c-in-camera" class="visually-hidden" type="file" accept="image/*" capture="environment"></label>
+          <label class="btn grow" id="c-lbl-album">從相簿選<input id="c-in-album" class="visually-hidden" type="file" accept="image/*" multiple></label>
+        </div>
+      </div>
+    </div>
+
+    <p id="c-error" class="error" hidden></p>
+    <div class="row gap actions">
+      <button id="btn-c-cancel" class="btn grow">取消</button>
+      <button id="btn-c-save" class="btn primary grow">儲存</button>
+    </div>
+  </section>
+
   <!-- 單筆內容 -->
   <section id="view-detail" class="view" hidden>
     <div id="d-photos" class="gallery"></div>
@@ -186,6 +252,7 @@
       <p id="d-meta" class="hint"></p>
       <p id="d-weight" class="big-weight"></p>
       <p id="d-sets"></p>
+      <dl id="d-cardio" class="d-cardio" hidden></dl>
       <p id="d-note" class="note"></p>
       <p id="d-ai" class="hint note"></p>
     </div>
@@ -221,7 +288,7 @@
     <div class="card">
       <h2>我新增的器材</h2>
       <ul id="s-custom-equip" class="plain-list"></ul>
-      <p id="s-custom-empty" class="hint">還沒有。新增紀錄時選「＋ 新增器材…」就能加。</p>
+      <p id="s-custom-empty" class="hint">還沒有。新增重訓時選「＋ 新增器材…」就能加。</p>
     </div>
 
     <div class="card">

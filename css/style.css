@@ -150,8 +150,8 @@ textarea { resize: vertical; }
 .banner.info { margin: 8px 12px 0; background: rgba(61, 139, 253, 0.16); border: 1px solid var(--primary); }
 .banner.tip { background: rgba(61, 139, 253, 0.12); border: 1px solid rgba(61, 139, 253, 0.6); }
 
-/* 主畫面的兩顆大按鈕（v1.6.0） */
-.btn.home-btn { width: 100%; min-height: 120px; font-size: 24px; border-radius: 18px; }
+/* 主畫面的大按鈕（v1.6.0；v1.7.0 三顆） */
+.btn.home-btn { width: 100%; min-height: 112px; font-size: 24px; border-radius: 18px; }
 
 /* 過往紀錄（v1.6.0）：上方切換、月曆、單台器材、折線圖 */
 .seg.full { display: flex; }
@@ -321,3 +321,39 @@ body.sheet-open { overflow: hidden; }
 .guide-muscles { margin: 8px 0 0; }
 .guide-muscles .gm-what { display: block; font-weight: 600; color: var(--accent); }
 .guide-muscles .mk-src { display: block; margin: 2px 0 0; }
+
+/* ---------- 有氧（v1.7.0）：表單、總計、過往紀錄的最遠最快和折線圖切換 ---------- */
+.c-types { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.c-types button {
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px;
+  min-width: 0; min-height: 52px; padding: 6px 4px; font: inherit; font-size: 15px; line-height: 1.25;
+  color: var(--text); background: #15181d; border: 1px solid var(--line); border-radius: 12px;
+}
+.c-types button.on { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); color: var(--accent); font-weight: 700; }
+.c-types img { display: block; width: 100%; max-width: 104px; height: auto; aspect-ratio: 8 / 5; }
+#c-body > * + * { margin-top: 12px; }
+#c-name-row > * + *, #c-stroke-row > * + * { margin-top: 8px; }
+#c-names:empty { display: none; }
+.c-seg + .c-seg { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--line); }
+.c-seg-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 6px; }
+.c-seg-head strong { font-size: 16px; }
+.c-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; align-items: end; }
+.c-field { display: block; min-width: 0; }
+.c-field.wide { grid-column: 1 / -1; }
+.c-field .label { margin-bottom: 4px; }
+.c-time { display: flex; align-items: center; gap: 8px; }
+.c-time input { flex: 1; min-width: 0; text-align: center; font-size: 20px; }
+.c-time span { color: var(--muted); }
+.c-total { margin: 12px 0 0; padding: 8px 12px; border-radius: 10px; background: #15181d; font-weight: 700; }
+.m-bests { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.m-bests .big-weight { font-size: 24px; line-height: 1.25; }
+.m-gears { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 10px; }
+.m-gears:empty { display: none; }
+#m-cardio + .m-readout { margin-top: 14px; }
+.m-readout span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.view > .error { margin-top: 12px; }
+#hist-kind { margin-bottom: 4px; }
+.d-cardio { display: grid; grid-template-columns: auto 1fr; gap: 4px 14px; margin: 0; }
+.d-cardio dt { color: var(--muted); }
+.d-cardio dd { margin: 0; }
+#guide-variants { margin-bottom: 8px; }

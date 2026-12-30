@@ -4,12 +4,12 @@
 用法（在專案根目錄）：
     python3 -I tests/make_fixtures.py     # 第一次先產生假照片
     python3 -I tests/e2e_check.py [--port 9431]
-    分三段同時跑比較快（三段互不相干，各開各的埠和 Chrome；三段都過才算全過）：
-    for x in "main 9441" "anim 9442" "history 9443"; do set -- $x; python3 -I tests/e2e_check.py --part $1 --port $2 & done; wait
+    分四段同時跑比較快（四段互不相干，各開各的埠和 Chrome；四段都過才算全過）：
+    for x in "main 9441" "anim 9442" "history 9443" "cardio 9444"; do set -- $x; python3 -I tests/e2e_check.py --part $1 --port $2 & done; wait
 
 會自己開測試伺服器、跑完自己關。每項印 ✓／✗，有失敗時結束碼 1。截圖放 tests/output/（不進 git）。
 測的是：啟動、加照片、AI 辨識（請求內容、填表、錯誤處理、取消）、驗證、儲存、重開還在、
-修改、刪除、主畫面、過往紀錄（照器材、折線圖、月曆、照日期）、部位篩選器材、新器材、上次重量提示、備份匯出（不含金鑰）、匯入還原、壞檔不匯入、XSS、離線開啟、版本號一致。
+修改、刪除、主畫面、過往紀錄（照項目、折線圖、月曆、照日期）、有氧（12 種項目、加段、配速、同檔位、備份）、部位篩選器材、新器材、上次重量提示、備份匯出（不含金鑰）、匯入還原、壞檔不匯入、XSS、離線開啟、版本號一致。
 沒測的：真正的 Claude API（要金鑰、會花錢）、iPhone Safari 實機（加入主畫面、相機、分享選單）。
 """
 import argparse
@@ -48,8 +48,8 @@ def check(name, ok, info=None):
 
 ap = argparse.ArgumentParser()
 ap.add_argument("--port", type=int, default=9431)
-ap.add_argument("--part", choices=["all", "main", "anim", "history"], default="all",
-                help="只跑一段：anim＝30 種動畫逐台點過和排版、history＝過往紀錄、main＝其他")
+ap.add_argument("--part", choices=["all", "main", "anim", "history", "cardio"], default="all",
+                help="只跑一段：anim＝30 種動畫逐台點過和排版、history＝過往紀錄、cardio＝有氧、main＝其他")
 a = ap.parse_args()
 PORT, PART = a.port, a.part
 if PART != "all":
@@ -319,7 +319,7 @@ try:
         return view() == "view-home"
 
     def open_tab(tab):
-        """從主畫面進「查看過往紀錄」，切到某一頁：equip 照器材／cal 月曆／date 照日期。"""
+        """從主畫面進「查看過往紀錄」，切到某一頁：equip 照項目／cal 月曆／date 照日期。"""
         go_home()
         click("#btn-history")
         wait_view("history")
@@ -386,9 +386,289 @@ try:
         lay = js("(" + open(os.path.join(HERE, "anim_layout.js"), encoding="utf-8").read().strip() + f")({json.dumps(have_anim)}, 'illus/anim/')")
         check(f"動畫排版：字不超出畫面、兩段字不疊在一起（{len(have_anim)} 張，每 0.25 秒）", not lay, lay[:8])
 
+    def test_cardio():
+        """有氧（v1.7.0）：會清空資料庫、放自己的假紀錄。"""
+        pg.clear_indexeddb(BASE)
+        pg.open(URL)
+        wait("window.__fitnessReady === true", 30)
+        ROW = "划船機（Hammer Iso-Lateral Row）"
+        # 重訓的舊紀錄（v1.6.0 的格式，沒有 kind）：全程不能被動到；「拳擊有氧」是跟有氧同名的自訂器材
+        LIFT = [("w1", "2026-01-04T09:00", ROW, "背", 40, "kg", 3), ("w2", "2026-01-05T09:00", "拳擊有氧", "其他", 12, "kg", None)]
+        js("(async()=>{const db=await import('./js/db.js'); let i=0; for(const [id,date,equipment,bodyPart,weight,unit,sets] of " + json.dumps(LIFT)
+           + ") await db.saveRecord({id,date,equipment,bodyPart,weight,unit,sets,note:'',photoIds:[],ai:null,createdAt:++i,updatedAt:i}); return i})()")
+
+        def recs(cond="true"):
+            return json.loads(js(f"(async()=>{{const db=await import('./js/db.js'); return JSON.stringify((await db.listRecords()).filter(r=>{cond}))}})()"))
+
+        lift0 = recs("r.kind!=='cardio'")
+
+        def seg_set(i, **kv):
+            for k, v in kv.items():
+                set_val(f"#c-segs .c-seg:nth-child({i}) input[data-key={k}]", v)
+
+        def pick_type(t):
+            click(f"#c-types button[data-id={t}]")
+
+        def save_ok():
+            click("#btn-c-save")
+            return wait_view("home")
+
+        def save_err(word):
+            click("#btn-c-save")
+            pg.pump(0.1)
+            return view() == "view-cardio" and shown("#c-error") and word in text("#c-error")
+
+        go_home()
+        click("#btn-new-cardio")
+        names = js("[...document.querySelectorAll('#c-types button')].map(b=>b.textContent)")
+        check("新增有氧：標題對、列出 12 種項目、選了才出現要填的格子", wait_view("cardio") and text("#title") == "新增有氧" and names == [
+            "室內跑步機", "室外跑步", "健走／爬山", "飛輪", "健身車", "室外騎車", "划船機", "橢圓機", "登階機", "游泳", "跳繩", "其他"]
+            and not shown("#c-body"), names)
+        check("沒選項目就存：提示先選", save_err("請先選項目"), text("#c-error"))
+        pg.shot(os.path.join(OUT, "10_新增有氧_選項目.png"))
+        pick_type("treadmill")
+        labels = js("[...document.querySelectorAll('#c-segs .c-field .label')].map(e=>e.textContent)")
+        check("室內跑步機：時間、距離、坡度、速度，可以加段", labels == ["運動時間（必填）", "距離（公里）", "坡度", "速度（公里／時）"] and shown("#btn-add-seg"), labels)
+        check("運動時間沒填不能存", save_err("運動時間"), text("#c-error"))
+        seg_set(1, min="10", sec="75")
+        check("秒數超過 59 不能存", save_err("0～59"), text("#c-error"))
+        seg_set(1, min="30", sec="", dist="5", incline="1", speed="10")
+        check("邊填邊算總計和配速：30 分、5 公里 → 每公里 6:00", text("#c-total") == "總計：30 分、5 公里、平均 6:00／公里", text("#c-total"))
+        set_val("#c-hr", "300")
+        check("心率 300 不能存", save_err("平均心率"), text("#c-error"))
+        set_val("#c-hr", "135")
+        set_val("#c-kcal", "280")
+        set_val("#c-date", "2026-02-01T07:30")
+        set_val("#c-note", "有點喘")
+        js("window.scrollTo(0,0)")
+        pg.shot(os.path.join(OUT, "11_新增有氧_跑步機.png"))
+        ok = save_ok()
+        r = recs("r.kind==='cardio'")
+        check("存好回主畫面，資料格式正確", ok and len(r) == 1 and {k: r[0].get(k) for k in ("kind", "activity", "equipment", "bodyPart", "date", "segs", "stroke", "hr", "kcal", "note", "photoIds", "ai")}
+              == {"kind": "cardio", "activity": "treadmill", "equipment": "室內跑步機", "bodyPart": "有氧", "date": "2026-02-01T07:30",
+                  "segs": [{"sec": 1800, "dist": 5, "incline": 1, "speed": 10}], "stroke": None, "hr": 135, "kcal": 280, "note": "有點喘", "photoIds": [], "ai": None}, r)
+
+        click("#btn-new-cardio")
+        wait_view("cardio")
+        pick_type("treadmill")
+        check("選了做過的項目：黃框顯示上次（距離、時間、配速、檔位）", shown("#c-last") and all(x in text("#c-last") for x in ("2月1日", "5 公里", "30 分", "6:00／公里", "坡度 1、速度 10")), text("#c-last"))
+        seg_set(1, min="10", dist="1.5", incline="1", speed="9")
+        click("#btn-add-seg")
+        seg_set(2, min="10", sec="30", dist="1.4", incline="5", speed="8")
+        click("#btn-add-seg")
+        seg_set(3, min="99")
+        heads = js("[...document.querySelectorAll('.c-seg-head strong')].map(e=>e.textContent)")
+        click("#c-segs .c-seg:nth-child(3) .c-seg-head button")
+        kept = js("[...document.querySelectorAll('#c-segs .c-seg')].map(b=>[...b.querySelectorAll('input')].map(i=>i.value))")
+        check("加段、刪段：其他段填的字都還在，總計自動加起來", heads == ["第 1 段", "第 2 段", "第 3 段"]
+              and kept == [["10", "", "1.5", "1", "9"], ["10", "30", "1.4", "5", "8"]]
+              and text("#c-total") == "總計：20 分 30 秒、2.9 公里、平均 7:04／公里", [heads, kept, text("#c-total")])
+        seg_set(2, min="", sec="")
+        check("第 2 段沒填時間：講清楚是哪一段", save_err("第 2 段"), text("#c-error"))
+        seg_set(2, min="10", sec="30")
+        pg.shot(os.path.join(OUT, "12_新增有氧_兩段.png"))
+        set_val("#c-date", "2026-02-08T07:30")
+        pg.set_files("#c-in-album", [os.path.join(FIX, "label.jpg")])
+        check("有氧也能加照片", wait("document.querySelectorAll('#c-photo-strip .thumb').length === 1", 15))
+        check("兩段的紀錄存檔", save_ok() and [len(x["segs"]) for x in recs("r.kind==='cardio'")] == [2, 1])
+
+        click("#btn-new-cardio")
+        wait_view("cardio")
+        pick_type("spin")
+        seg_set(1, min="20", sec="30", dist="8")
+        pick_type("rower")
+        labels = js("[...document.querySelectorAll('#c-segs input')].map(i=>[i.dataset.key,i.value])")
+        check("換項目：時間留著；單位從公里變公尺，距離清掉重填", labels == [["min", "20"], ["sec", "30"], ["dist", ""], ["level", ""]], labels)
+        seg_set(1, dist="5000", level="6")
+        set_val("#c-date", "2026-02-09T07:30")
+        check("划船機：每 500 公尺的配速", "2:03／500 公尺" in text("#c-total"), text("#c-total"))
+        check("划船機存檔", save_ok())
+
+        click("#btn-new-cardio")
+        wait_view("cardio")
+        pick_type("swim")
+        check("游泳：有泳姿、池長、趟數，沒有加段", js("[...document.querySelectorAll('#c-stroke button')].map(b=>b.textContent)") == ["自由式", "蛙式", "仰式", "蝶式", "混合"]
+              and js("[...document.querySelectorAll('#c-segs input')].map(i=>i.dataset.key)") == ["min", "sec", "pool", "laps"] and not shown("#btn-add-seg"))
+        js("[...document.querySelectorAll('#c-stroke button')].find(b=>b.textContent==='蛙式').click(); 1")
+        seg_set(1, min="30", pool="25", laps="40")
+        check("游泳：池長 × 趟數算出總距離和每 100 公尺配速", text("#c-total") == "總計：30 分、1000 公尺、平均 3:00／100 公尺", text("#c-total"))
+        set_val("#c-date", "2026-02-10T07:30")
+        check("游泳存檔（記下泳姿）", save_ok() and recs("r.activity==='swim'")[0]["stroke"] == "蛙式")
+
+        click("#btn-new-cardio")
+        wait_view("cardio")
+        pick_type("other")
+        seg_set(1, min="45")
+        check("「其他」沒取名不能存", save_err("名稱"), text("#c-error"))
+        set_val("#c-name", "拳擊有氧")
+        set_val("#c-date", "2026-02-11T07:30")
+        check("「其他」自己取名存檔", save_ok() and recs("r.activity==='other'")[0]["equipment"] == "拳擊有氧")
+        click("#btn-new-cardio")
+        wait_view("cardio")
+        pick_type("other")
+        js("[...document.querySelectorAll('#c-names button')].find(b=>b.textContent==='拳擊有氧').click(); 1")
+        check("用過的名稱可以直接點，點了顯示上次", val("#c-name") == "拳擊有氧" and shown("#c-last") and "45 分" in text("#c-last"), text("#c-last"))
+        xss = "<img src=x onerror=__x=1>"  # 名稱最多 30 字
+        set_val("#c-name", xss)
+        seg_set(1, min="1")
+        set_val("#c-date", "2026-02-12T07:30")
+        check("名稱裡的 HTML 只當文字（存檔）", save_ok())
+
+        # 每一種都選一次：格子畫得出來、存得進去
+        bad_t = []
+        want = {"spin": {"dist": "18.2", "level": "12"}, "outdoor_run": {"dist": "5"}, "walk_hike": {"dist": "4", "climb": "320"}, "bike": {"dist": "10", "level": "0"}, "outdoor_cycle": {"dist": "21.5"},
+                "elliptical": {"dist": "3", "level": "7", "incline": "5"}, "stair": {"floors": "85", "level": "7"}, "jump_rope": {"jumps": "1100"}}
+        for t, kv in want.items():
+            click("#btn-new-cardio")
+            wait_view("cardio")
+            pick_type(t)
+            seg_set(1, min="20", **kv)
+            set_val("#c-date", "2026-02-13T07:30")
+            if not save_ok() or recs(f"r.activity==={q(t)}")[0]["segs"] != [{"sec": 1200, **{k: float(v) for k, v in kv.items()}}]:
+                bad_t.append(t)
+        check("其他 8 種有氧都存得進去、數字一樣（阻力 0 也算有填）", not bad_t, bad_t)
+
+        # 重訓表單的「上次」不會抓到有氧的同名紀錄
+        click("#btn-new")
+        wait_view("form")
+        js("(()=>{const s=document.getElementById('f-equipment'); s.append(new Option('拳擊有氧','拳擊有氧')); s.value='拳擊有氧'; s.dispatchEvent(new Event('change')); return 1})()")
+        check("重訓的「上次」不會抓到同名的有氧紀錄", "12 kg" in text("#last-time"), text("#last-time"))
+        js("document.getElementById('btn-cancel').click()")
+        confirm_ok()
+        wait_view("home")
+
+        # ---------- 過往紀錄 ----------
+        more = [("t1", "2026-02-15T07:00", [{"sec": 1770, "dist": 5, "incline": 1, "speed": 10.2}], 131), ("t2", "2026-02-22T07:00", [{"sec": 1650, "dist": 5, "incline": 1, "speed": 11}], None),
+                ("t3", "2026-02-22T18:00", [{"sec": 3600, "dist": 8, "incline": 0}], 142)]
+        js("(async()=>{const db=await import('./js/db.js'); for(const [id,date,segs,hr] of " + json.dumps(more)
+           + ") await db.saveRecord({id,kind:'cardio',activity:'treadmill',date,equipment:'室內跑步機',bodyPart:'有氧',segs,stroke:null,hr,kcal:null,note:'',photoIds:[],ai:null,createdAt:1,updatedAt:1}); return 1})()")
+        open_tab("equip")
+        rows = js("[...document.querySelectorAll('#hist-equip .item')].map(b=>[b.querySelector('.eq-name').textContent, b.querySelector('.w').textContent])")
+        check("照項目：重訓、有氧排在一起，「划船機」重訓和有氧分成兩項", ["室內跑步機", "8 公里"] in rows and ["划船機（有氧）", "5000 公尺"] in rows and ["划船機", "40 kg"] in rows
+              and [n for n, _ in rows].count("拳擊有氧") == 2 and [xss, "1 分"] in rows, rows)
+        check("名稱裡的 HTML 沒有被執行", js("window.__x") is None)
+        click("#hist-kind button[data-kind=cardio]")
+        n_c = js("[...document.querySelectorAll('#hist-equip .item')].map(b=>b.dataset.name)")
+        pg.shot(os.path.join(OUT, "13_照項目_有氧.png"))
+        click("#hist-kind button[data-kind=lift]")
+        n_l = js("[...document.querySelectorAll('#hist-equip .item')].map(b=>b.dataset.name)")
+        check("只看有氧 13 項、只看重訓 2 項", len(n_c) == 13 and all(x.startswith("cardio:") for x in n_c) and n_l == ["拳擊有氧", ROW], [n_c, n_l])
+        click("#hist-kind button[data-kind='']")
+        click("#hist-equip .item[data-name='cardio:treadmill:']")
+        wait_view("machine")
+        bests = js("[...document.querySelectorAll('#m-bests > div')].map(d=>d.textContent)")
+        check("跑步機：最遠 8 公里、最快 5:30／公里，寫第一次做到的日期", len(bests) == 2 and bests[0].startswith("最遠8 公里") and "2月22日" in bests[0]
+              and bests[1].startswith("最快5:30／公里") and not shown("#m-best-box"), bests)
+        chips = js("[...document.querySelectorAll('#m-metrics button')].map(b=>b.textContent)")
+        check("折線圖可以切換：配速、距離、時間、坡度、速度、心率、熱量，先看配速", chips == ["配速", "距離", "時間", "坡度", "速度", "心率", "熱量"]
+              and text("#m-metrics button.on") == "配速", chips)
+
+        def dots():
+            return js("[...document.querySelectorAll('#m-chart .hc-dot:not(.hc-on)')].map(c=>+c.getAttribute('cy'))")
+
+        ys = dots()
+        check("配速圖：一天一點、同一天取最快、越快畫越高（7:04 最低、5:30 最高）", len(ys) == 4 and ys[1] == max(ys) and ys[3] == min(ys) and "往上越快" in text("#m-chart-note"), [ys, text("#m-chart-note")])
+        ax = js("[...document.querySelectorAll('#m-chart .hc-axis:not(.hc-date)')].map(t=>t.textContent)")
+        check("配速圖的直軸寫分:秒", all(re.fullmatch(r"\d+:\d\d", x) for x in ax[:-1]) and ax[-1] == "每公里", ax)
+        check("先顯示最近一天：5:30／公里", "5:30／公里" in text("#m-readout") and "2月22日" in text("#m-readout"), text("#m-readout"))
+        pg.shot(os.path.join(OUT, "14_跑步機_配速.png"))
+        js("(()=>{const s=document.querySelector('#m-gears select[data-gear=incline]'); s.value='1'; s.dispatchEvent(new Event('change')); return 1})()")
+        ys = dots()
+        check("只看坡度 1：換檔位那筆只算坡度 1 的那段（10 分 1.5 公里＝6:40）", len(ys) == 4 and "只算這個檔位" in text("#m-chart-note"), [ys, text("#m-chart-note")])
+        js("(()=>{const e=document.querySelector('#m-chart svg'); for(let i=0;i<2;i++) e.dispatchEvent(new KeyboardEvent('keydown',{key:'ArrowLeft'})); return 1})()")
+        check("只看坡度 1：2 月 8 日是 6:40", "6:40／公里" in text("#m-readout") and "2月8日" in text("#m-readout"), text("#m-readout"))
+        click("#m-metrics button[data-id=hr]")
+        check("只看坡度 1 的心率：只算整筆都是坡度 1 的（2 天）", len(dots()) == 2 and "整筆" in text("#m-chart-note"), [dots(), text("#m-chart-note")])
+        js("(()=>{const s=document.querySelector('#m-gears select[data-gear=incline]'); s.value=''; s.dispatchEvent(new Event('change')); return 1})()")
+        bad_m = []
+        for m in js("[...document.querySelectorAll('#m-metrics button')].map(b=>b.dataset.id)"):
+            click(f"#m-metrics button[data-id={m}]")
+            n = len(dots())
+            if n != {"rate": 4, "amount": 4, "time": 4, "incline": 4, "speed": 4, "hr": 3, "kcal": 0}[m] or (m == "kcal") != ("只有 1 天" in text("#m-chart-note")):
+                bad_m.append([m, n, text("#m-chart-note")])
+        check("每種數字都畫得出來；熱量只有 1 天，不畫線、寫明原因", not bad_m, bad_m)
+        tags = js("Object.fromEntries([...document.querySelectorAll('#m-list .item')].filter(b=>b.querySelector('.best')).map(b=>[b.dataset.id,[...b.querySelectorAll('.best')].map(e=>e.textContent).join()]))")
+        check("每次的紀錄：標出最遠、最快那筆", tags == {"t3": "最遠", "t2": "最快"}, tags)
+        js("[...document.querySelectorAll('#m-list .item')].find(b=>b.textContent.includes('2月8日')).click(); 1")
+        wait_view("detail")
+        dl = js("[...document.querySelectorAll('#d-cardio dt')].map(d=>[d.textContent,d.nextSibling.textContent])")
+        check("單筆內容：時間、配速、每一段、照片", text("#d-weight") == "2.9 公里" and dl == [["時間", "20 分 30 秒"], ["平均配速", "7:04／公里"],
+              ["第 1 段", "10 分 · 1.5 公里 · 坡度 1、速度 9"], ["第 2 段", "10 分 30 秒 · 1.4 公里 · 坡度 5、速度 8"]]
+              and js("document.querySelectorAll('#d-photos img').length") == 1, dl)
+        pg.shot(os.path.join(OUT, "15_有氧單筆.png"))
+        click("#btn-edit")
+        check("修改有氧：回到有氧表單，每段和照片都帶回來", wait_view("cardio") and text("#title") == "修改有氧" and text("#c-types button.on") == "室內跑步機"
+              and js("[...document.querySelectorAll('#c-segs .c-seg')].map(b=>[...b.querySelectorAll('input')].map(i=>i.value))") == kept
+              and js("document.querySelectorAll('#c-photo-strip .thumb').length") == 1)
+        seg_set(2, min="11", sec="0")
+        click("#btn-back")
+        wait("!document.getElementById('modal').hidden", 5)
+        check("改到一半按返回：先問要不要離開", shown("#modal"))
+        click("#modal-cancel")
+        click("#btn-c-save")
+        check("修改後存檔：回到單筆內容，數字更新", wait_view("detail") and "21 分" in text("#d-cardio"), text("#d-cardio"))
+        click("#btn-back")
+        check("返回：回到跑步機那頁", wait_view("machine") and "室內跑步機" in text("#m-head"))
+        click("#m-list .item[data-id=t2]")
+        wait_view("detail")
+        click("#btn-delete")
+        confirm_ok()
+        check("刪掉最快那筆：最快重算成 5:54／公里", wait_view("machine") and "5:54／公里" in text("#m-bests"), text("#m-bests"))
+        open_tab("date")
+        rows = js("[...document.querySelectorAll('#list .item')].map(b=>b.textContent)")
+        check("照日期：有氧和重訓都在，有氧寫時間和配速", len(rows) == len(recs()) and any("游泳" in x and "蛙式" in x and "1000 公尺" in x for x in rows)
+              and any("40 kg" in x for x in rows), rows[:3])
+        check("重訓的舊紀錄一字不差", recs("r.kind!=='cardio'") == lift0)
+
+        # ---------- 備份 ----------
+        before = recs()
+        res = json.loads(js("""(async()=>{
+          const db=await import('./js/db.js'), bk=await import('./js/backup.js');
+          const dump=async()=>JSON.stringify(await db.listRecords());
+          const f=(o)=>new File([JSON.stringify(o)],'b.json',{type:'application/json'});
+          const {blob}=await bk.buildBackupFile(); const data=JSON.parse(await blob.text());
+          const all=await dump();
+          const bad=structuredClone(data); bad.records.find(r=>r.kind==='cardio').segs[0].sec=null;
+          let err=''; try{ await bk.importBackupFile(f(bad)); }catch(e){ err=e.message; }
+          const same1=(await dump())===all;
+          for(const r of await db.listRecords()) await db.deleteRecord(r.id);
+          const empty=(await db.listRecords()).length;
+          const n=await bk.importBackupFile(f(data));
+          const back=await dump(); const photos=(await db.getPhotosOf(data.photos[0].recordId)).length;
+          const lift={...data, version:1, records:data.records.filter(r=>!r.kind), photos:[]};
+          const old=await bk.importBackupFile(f(lift));
+          return JSON.stringify({version:data.version, err, same1, empty, n, back, photos, old});})()"""))
+        res["same2"] = json.loads(res.pop("back")) == before  # 欄位順序不算
+        check("備份含有氧：檔案標版本 2；匯出、清空、再匯入，每筆和照片都一樣", res["version"] == 2 and res["empty"] == 0 and res["same2"] and res["n"]["count"] == len(before) and res["photos"] == 1, res)
+        check("備份裡有一筆有氧壞掉：整批不匯入、資料沒變", "整批沒有匯入" in res["err"] and res["same1"], res["err"])
+        check("舊版（版本 1、只有重訓）的備份檔照樣能匯入", res["old"]["count"] == 2, res["old"])
+
+        # 小螢幕（iPhone SE 寬 320）：不會左右溢出
+        pg.cmd("Emulation.setDeviceMetricsOverride", width=320, height=568, deviceScaleFactor=2, mobile=True)
+        wide = {}
+        open_tab("equip")
+        wide["照項目"] = js("document.documentElement.scrollWidth")
+        click("#hist-equip .item[data-name='cardio:rower:']")
+        wait_view("machine")
+        pg.pump(0.2)
+        wide["單項"] = js("document.documentElement.scrollWidth")
+        go_home()
+        wide["主畫面"] = js("document.documentElement.scrollWidth")
+        click("#btn-new-cardio")
+        wait_view("cardio")
+        for t in ("treadmill", "swim", "other", "elliptical"):
+            pick_type(t)
+            wide[t] = js("document.documentElement.scrollWidth")
+        check("小螢幕（寬 320）有氧的每個畫面都不會左右溢出", all(v <= 320 for v in wide.values()), wide)
+        pg.shot(os.path.join(OUT, "16_有氧_小螢幕.png"))
+        pg.cmd("Emulation.setDeviceMetricsOverride", width=390, height=844, deviceScaleFactor=3, mobile=True)
+        click("#btn-back")
+        confirm_ok()
+        wait_view("home")
+
     def test_history():
         """過往紀錄：會清空資料庫、放自己的假紀錄。"""
-        # ---------- 12b. 過往紀錄（v1.6.0）：照器材、折線圖、月曆、照日期 ----------
+        # ---------- 12b. 過往紀錄（v1.6.0）：照項目、折線圖、月曆、照日期 ----------
         pg.clear_indexeddb(BASE)
         pg.open(URL)
         wait("window.__fitnessReady === true", 30)
@@ -414,14 +694,14 @@ try:
 
         click("#btn-history")
         wait_view("history")
-        check("查看過往紀錄：先顯示「照器材」，只列做過的器材、最近做的在前、新舊名稱算同一台", text("#hist-tabs button.on") == "照器材"
+        check("查看過往紀錄：先顯示「照項目」，只列做過的器材、最近做的在前、新舊名稱算同一台", text("#hist-tabs button.on") == "照項目"
               and rows_of("#hist-equip") == ["壺鈴", LEG, CH, "舊家的器材"], rows_of("#hist-equip"))
         legrow = js(f"[...document.querySelectorAll('#hist-equip .item')].find(b=>b.dataset.name==={q(LEG)}).textContent")
-        check("照器材每列：中文名、品牌英文、上次日期和重量", all(x in legrow for x in ("腿推機", "HOIST Leg Press", "上次：", "1月18日", "70 kg")), legrow)
-        check("照器材：有示意圖的放縮圖；清單裡沒有的器材放部位方塊（用紀錄的部位）",
+        check("照項目每列：中文名、品牌英文、上次日期和重量", all(x in legrow for x in ("腿推機", "HOIST Leg Press", "上次：", "1月18日", "70 kg")), legrow)
+        check("照項目：有示意圖的放縮圖；清單裡沒有的器材放部位方塊（用紀錄的部位）",
               js(f"[...document.querySelectorAll('#hist-equip .item')].map(b=>b.querySelector('img.eq-thumb')?.getAttribute('src')||b.querySelector('.eq-part').textContent)")
               == ["其他", "illus/thumb/leg_press.svg", "illus/thumb/chest_press.svg", "臀"])
-        pg.shot(os.path.join(OUT, "07_照器材.png"))
+        pg.shot(os.path.join(OUT, "07_照項目.png"))
         js(f"[...document.querySelectorAll('#hist-equip .item')].find(b=>b.dataset.name==={q(LEG)}).click(); 1")
         wait_view("machine")
         check("單台器材：最重紀錄 160 lb（比 70 kg 重）、寫第一次做到的日期", text("#m-best") == "160 lb" and "1月11日" in text("#m-best-when"),
@@ -471,7 +751,7 @@ try:
         wait_view("detail")
         click("#btn-delete")
         confirm_ok()
-        check("這台的紀錄全刪掉：回到照器材，那台不再列出", wait_view("history") and rows_of("#hist-equip") == [LEG, CH, "舊家的器材"], rows_of("#hist-equip"))
+        check("這台的紀錄全刪掉：回到照項目，那台不再列出", wait_view("history") and rows_of("#hist-equip") == [LEG, CH, "舊家的器材"], rows_of("#hist-equip"))
 
         click("#hist-tabs button[data-tab=cal]")
         ty, tm = int(today[:4]), int(today[5:7])
@@ -505,7 +785,7 @@ try:
         go_home()
         click("#btn-history")
         wait_view("history")
-        check("從主畫面再進來：回到「照器材」", text("#hist-tabs button.on") == "照器材" and shown("#hist-equip"))
+        check("從主畫面再進來：回到「照項目」", text("#hist-tabs button.on") == "照項目" and shown("#hist-equip"))
         # 小螢幕（iPhone SE 寬 320）：不會左右溢出
         pg.cmd("Emulation.setDeviceMetricsOverride", width=320, height=568, deviceScaleFactor=2, mobile=True)
         wide = {}
@@ -527,9 +807,9 @@ try:
     # ---------- 1. 啟動 ----------
     pg.open(URL)
     check("啟動完成", wait("window.__fitnessReady === true", 30))
-    check("打開先到主畫面：只有「新增紀錄」「查看過往紀錄」兩顆大按鈕，右上角有設定、沒有返回", view() == "view-home"
+    check("打開先到主畫面：「新增重訓」「新增有氧」「查看過往紀錄」三顆大按鈕，右上角有設定、沒有返回", view() == "view-home"
           and js("[...document.querySelectorAll('#view-home > .btn')].filter(b=>b.getClientRects().length).map(b=>b.textContent)")
-          == ["＋ 新增紀錄", "查看過往紀錄"] and shown("#btn-settings") and not shown("#btn-back"), view())
+          == ["＋ 新增重訓", "＋ 新增有氧", "查看過往紀錄"] and shown("#btn-settings") and not shown("#btn-back"), view())
     pg.shot(os.path.join(OUT, "01_主畫面.png"))
     click("#btn-history")
     check("還沒有紀錄時：過往紀錄寫「還沒有紀錄」，三頁都不放空的內容", wait_view("history") and shown("#list-empty") and items() == 0
@@ -540,9 +820,11 @@ try:
     if PART == "anim":
         click("#btn-new")
         test_anim()
+    if PART == "cardio":
+        test_cardio()
     if PART == "history":
         test_history()
-    if PART in ("anim", "history"):
+    if PART in ("anim", "history", "cardio"):
         check_errors()
         raise PartDone
 
@@ -1057,6 +1339,7 @@ try:
 
     if PART == "all":
         test_history()
+        test_cardio()
 
     # ---------- 13. 清空後匯入還原 ----------
     pg.clear_indexeddb(BASE)
