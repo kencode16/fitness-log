@@ -220,8 +220,14 @@ check("人體小圖：寫了「練哪裡」的動作都有圖、沒有多餘的"
 bad_mu = [m for m, v in MUSC.items() if not v.get("names") or not all(len(n) == 2 and all(n) for n in v["names"])
           or not v.get("src") or not all(x in SOURCES for x in v["src"])]
 check("「練哪裡」：每項有白話位置和肌肉名稱、出處查得到", bool(MUSC) and not bad_mu, bad_mu)
-check("「練哪裡」樣張：腿推、腿伸展、兩種腿彎舉（12-24 使用者同意先做這 4 種）",
-      sorted(MUSC) == ["leg_ext", "leg_press", "prone_leg_curl", "seated_leg_curl"], sorted(MUSC))
+MUSC_WAIT = {"abductor", "pullover"}  # 來源互相矛盾，等使用者決定（進度.md 2026-12-30）
+check("「練哪裡」：28 種動作都寫了，只有髖外展、仰臥拉舉還沒寫（來源互相矛盾，等使用者決定）",
+      set(MOTIONS) - set(MUSC) == MUSC_WAIT and len(MUSC) == 28, sorted(set(MOTIONS) - set(MUSC)))
+_mb = open(os.path.join(ROOT, "tools", "make_body.py"), encoding="utf-8").read()
+_mbns = {"__name__": "make_body", "__file__": os.path.join(ROOT, "tools", "make_body.py")}
+exec(compile(_mb, "make_body.py", "exec"), _mbns)
+stale = [b for b in bodies if b not in _mbns["FIGURES"] or _mbns["render"](b) != open(os.path.join(ROOT, "illus", "body", b + ".svg"), encoding="utf-8").read()]
+check("人體小圖跟 tools/make_body.py 產生的一字不差（沒有手改、沒有忘記重產）", not stale, stale)
 pic_files = [f"illus/thumb/{m}.svg" for m in thumbs] + [f"illus/body/{b}.svg" for b in bodies]
 check("縮圖、人體小圖都在離線快取清單裡", not [f for f in pic_files if f not in assets], [f for f in pic_files if f not in assets])
 bad_pic = [f for f in pic_files if re.search(SAFE_RE, open(os.path.join(ROOT, f), encoding="utf-8").read(), re.I)
@@ -835,11 +841,14 @@ try:
     check("清單按品牌分組（腿・HOIST／Matrix／Hammer Strength／通用）",
           js("[...document.querySelectorAll('#equip-list .eq-group')].map(h=>h.textContent).join('|')")
           == "腿・HOIST|腿・Matrix|腿・Hammer Strength|腿・通用")
-    bad_rows = [r["v"] for r in rows[:-1] if (r["thumb"] != (f"illus/thumb/{MOTION_OF[r['v']]}.svg" if MOTION_OF.get(r["v"]) else ""))
-                or (not MOTION_OF.get(r["v"]) and r["part"] != "腿")
+    def bad_rows_of(rs, part):
+        """清單裡圖、部位方塊、人體小圖、「練：…」、名稱拆行不對的器材（最後一列是「＋ 新增器材」，不算）。"""
+        return [r["v"] for r in rs[:-1] if (r["thumb"] != (f"illus/thumb/{MOTION_OF[r['v']]}.svg" if MOTION_OF.get(r["v"]) else ""))
+                or (not MOTION_OF.get(r["v"]) and r["part"] != part)
                 or r["body"] != (f"illus/body/{MUSC[MOTION_OF[r['v']]]['fig']}.svg" if MOTION_OF.get(r["v"]) in MUSC else "")
                 or r["muscle"] != want_muscle(MOTION_OF.get(r["v"]))
                 or r["name"] + (f"（{r['sub']}）" if r["sub"] else "") != r["v"]]
+    bad_rows = bad_rows_of(rows, "腿")
     check("每一列：有示意圖的放縮圖、沒有的放部位方塊；寫了練哪裡的有人體小圖和「練：…」；名稱拆成中文和品牌英文兩行",
           not bad_rows, bad_rows)
     for m in ("leg_press", "leg_ext", "seated_leg_curl", "prone_leg_curl"):
@@ -870,6 +879,22 @@ try:
           [r["v"] for r in sheet_rows()] == opts() + ["__new__"] and sorted(opts()) == sorted(part_of("胸"))
           and text("#f-bodypart button.on") == "胸" and val("#f-equipment") == "" and text("#equip-sheet-title") == "選擇器材（胸）",
           [text("#f-bodypart button.on"), val("#f-equipment")])
+    # 其他部位逐一打開：每一列的圖和「練：…」都對、圖都載入、名稱沒有超出螢幕
+    seen, bad_all, wide = set(), [], []
+    for part in js("[...document.querySelectorAll('#equip-parts button')].map(b=>b.dataset.part)"):
+        if part not in dict(PRESET).values():
+            continue
+        click(f"#equip-parts button[data-part='{part}']")
+        rs = sheet_rows()
+        seen |= {MOTION_OF.get(r["v"]) for r in rs[:-1]} - {None}
+        bad_all += bad_rows_of(rs, part)
+        if not wait("[...document.querySelectorAll('#equip-sheet img')].every(i=>i.complete && i.naturalWidth>0)", 10):
+            bad_all.append(f"{part}：有圖沒載入")
+        wide += js("[...document.querySelectorAll('#equip-list .eq-row')].filter(r=>r.scrollWidth>r.clientWidth+1||[...r.querySelectorAll('.eq-text span')].some(t=>t.getBoundingClientRect().right>r.getBoundingClientRect().right-4)).map(r=>r.dataset.value)")
+        pg.shot(os.path.join(OUT, f"02g_器材清單_{part}.png"))
+    check("每個部位的清單：30 種動作都出現過，縮圖、人體小圖、「練：…」都對、圖都載入", seen == set(MOTIONS) and not bad_all, [sorted(set(MOTIONS) - seen), bad_all])
+    check("每個部位的清單：文字都沒有超出那一列", not wide, wide)
+    click("#equip-parts button[data-part='胸']")
     click("#btn-equip-close")
     check("按「關閉」：清單關掉、回到器材按鈕", not shown("#equip-sheet") and js("document.activeElement.id") == "btn-equip-pick"
           and "請選擇器材（胸）" in text("#btn-equip-pick"), text("#btn-equip-pick"))

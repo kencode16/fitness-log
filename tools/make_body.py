@@ -23,6 +23,25 @@ FIGURES = {
     "quads": {"front": ["quads"], "back": []},
     "hamstrings": {"front": [], "back": ["hamstrings"]},
     "quads_glutes_hams": {"front": ["quads"], "back": ["glutes", "hamstrings"]},
+    # 12-30 加的
+    "chest": {"front": ["chest"], "back": []},
+    "chest_delts": {"front": ["chest", "front_delts"], "back": []},
+    "chest_delts_triceps": {"front": ["chest", "front_delts"], "back": ["triceps"]},
+    "lats": {"front": [], "back": ["lats"]},
+    "lats_midback": {"front": [], "back": ["lats", "mid_back"]},
+    "lower_back": {"front": [], "back": ["lower_back"]},
+    "pullup": {"front": ["biceps"], "back": ["lats", "mid_back", "rear_delts"]},
+    "delts_triceps": {"front": ["front_delts"], "back": ["rear_delts", "triceps"]},
+    "side_delts": {"front": ["side_delts"], "back": ["side_delts"]},
+    "rear_delts": {"front": [], "back": ["rear_delts"]},
+    "traps": {"front": [], "back": ["traps"]},
+    "biceps": {"front": ["biceps"], "back": []},
+    "triceps": {"front": [], "back": ["triceps"]},
+    "adductors": {"front": ["adductors"], "back": []},
+    "calves": {"front": [], "back": ["calves"]},
+    "glutes": {"front": [], "back": ["glutes"]},
+    "abs": {"front": ["abs"], "back": []},
+    "obliques": {"front": ["obliques"], "back": []},
 }
 
 
@@ -65,22 +84,26 @@ REGIONS = {
     "biceps": lambda cx: both(cx, lambda c, s: [line(c + s * 17.5, 33, c + s * 19.5, 46, 5, HOT)]),
     "forearms": lambda cx: both(cx, lambda c, s: [line(c + s * 20.3, 54, c + s * 21.6, 66, 4.5, HOT)]),
     "abs": lambda cx: [poly([(cx - 5, 44), (cx + 5, 44), (cx + 5, 63), (cx - 5, 63)], HOT)],
-    "obliques": lambda cx: both(cx, lambda c, s: [poly([(c + s * 11, 46), (c + s * 7, 46), (c + s * 7, 62), (c + s * 9.5, 62)], HOT)]),
+    "obliques": lambda cx: both(cx, lambda c, s: [poly([(c + s * 11.8, 45), (c + s * 5.5, 47), (c + s * 5.5, 64), (c + s * 9.8, 64)], HOT)]),
     "quads": lambda cx: both(cx, lambda c, s: [line(c + s * 6.5, 80, c + s * 7.3, 99, 8, HOT)]),
-    "adductors": lambda cx: both(cx, lambda c, s: [line(c + s * 2.8, 80, c + s * 4.3, 93, 3, HOT)]),
+    "adductors": lambda cx: both(cx, lambda c, s: [line(c + s * 4, 80, c + s * 5, 97, 5, HOT)]),
     "tibialis": lambda cx: both(cx, lambda c, s: [line(c + s * 8.3, 108, c + s * 8.3, 124, 3.5, HOT)]),
+    # 正面、背面都看得到（肩膀最外側）
+    "side_delts": lambda cx: both(cx, lambda c, s: [line(c + s * 18.2, 28.5, c + s * 19.4, 37, 5.5, HOT)]),
     # 背面
+    "mid_back": lambda cx: [poly([(cx - 7, 28), (cx + 7, 28), (cx + 3, 42), (cx - 3, 42)], HOT)],
     "traps": lambda cx: [poly([(cx - 8, 22), (cx + 8, 22), (cx + 12, 28), (cx, 41), (cx - 12, 28)], HOT)],
     "rear_delts": lambda cx: both(cx, lambda c, s: [f'  <circle cx="{fmt(c + s * 16.5)}" cy="29" r="4" fill="{HOT}"/>']),
     "lats": lambda cx: both(cx, lambda c, s: [poly([(c + s * 12.5, 36), (c + s * 3, 44), (c + s * 4, 58), (c + s * 10.5, 56)], HOT)]),
     "triceps": lambda cx: both(cx, lambda c, s: [line(c + s * 17.5, 33, c + s * 19.5, 46, 5, HOT)]),
-    "lower_back": lambda cx: [poly([(cx - 4.5, 52), (cx + 4.5, 52), (cx + 4.5, 66), (cx - 4.5, 66)], HOT)],
+    "lower_back": lambda cx: [poly([(cx - 7, 49), (cx + 7, 49), (cx + 7, 67), (cx - 7, 67)], HOT)],
     "glutes": lambda cx: both(cx, lambda c, s: [poly([(c + s * 12, 66), (c + s * 0.8, 66), (c + s * 0.8, 80), (c + s * 11, 80)], HOT)]),
     "hamstrings": lambda cx: both(cx, lambda c, s: [line(c + s * 6.7, 84, c + s * 7.3, 100, 8, HOT)]),
     "calves": lambda cx: both(cx, lambda c, s: [line(c + s * 7.5, 108, c + s * 7.5, 120, 7, HOT)]),
     "neck": lambda cx: [line(cx, 20, cx, 26, 6, HOT)],
 }
 FRONT_ONLY = {"chest", "front_delts", "biceps", "forearms", "abs", "obliques", "quads", "adductors", "tibialis"}
+BOTH_SIDES = {"side_delts"}
 
 
 def render(name):
@@ -90,7 +113,7 @@ def render(name):
     for cx, side in ((FRONT_X, "front"), (BACK_X, "back")):
         out += base(cx)
         for r in fig[side]:
-            if (r in FRONT_ONLY) != (side == "front"):
+            if r not in BOTH_SIDES and (r in FRONT_ONLY) != (side == "front"):
                 raise SystemExit(f"{name}：{r} 不是畫在{'正' if side == 'front' else '背'}面的部位")
             out += REGIONS[r](cx)
     for cx, t in ((FRONT_X, "正面"), (BACK_X, "背面")):

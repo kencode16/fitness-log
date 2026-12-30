@@ -7,14 +7,17 @@
 //   'general'＝這台沒有專門寫，依通用原則推論（畫面標「一般原則」；rule 是 GENERAL_RULES 的哪一條，ref 是寫了正確做法、可以參考的出處）；
 //   'none'＝找不到權威來源，不畫錯誤動畫、只放一般提醒。錯誤描述是 Claude 用中文改寫，查證紀錄在專案外的研究資料夾（見 設計說明.md）。
 //   12-21 先做 3 種樣張（坐姿划船、腿推機、內收機）；12-22 使用者看過說「可以照做」，30 種都做。
-// muscles＝練到哪裡（v1.5.0 器材清單用；12-24 先做腿推、腿伸展、兩種腿彎舉 4 種樣張）：names 每項是 [白話位置, 肌肉名稱]，
-//   fig 是人體小圖 illus/body/<fig>.svg（tools/make_body.py 產生），src 是出處（SOURCES 的代號）。
+// muscles＝練到哪裡（v1.5.0 器材清單用；12-24 先做 4 種腿部動作的樣張，12-30 使用者說要補，再加 24 種）：names 每項是 [白話位置, 肌肉名稱]，
+//   只寫主要練到的；髖外展、仰臥拉舉的來源互相矛盾，等使用者決定，先不寫。
+//   fig 是人體小圖 illus/body/<fig>.svg（tools/make_body.py 產生），src 是出處（SOURCES 的代號），
+//   note 是出處寫的版本跟這台不一樣時的說明。
 
 export const MOTIONS = {
   // ── 胸 ──
   chest_press: {
     title: '坐姿胸推',
     alt: '坐姿胸推示意圖：坐在椅上背貼靠墊，雙手握住胸前的握把往前推。',
+    muscles: { names: [['胸部', '胸大肌']], fig: 'chest', src: ['ace-chest'] },
     tips: [
       '調整座椅高度：坐好握住把手時，握把約在胸口中段。',
       '背和肩胛貼緊椅背，用胸口出力把握把往前推。',
@@ -43,6 +46,7 @@ export const MOTIONS = {
   incline_press: {
     title: '上斜胸推',
     alt: '上斜胸推示意圖：背靠在往後仰的靠墊上，雙手把握把往斜上方推。',
+    muscles: { names: [['胸部', '胸大肌'], ['肩膀前側', '三角肌前束、中束']], fig: 'chest_delts', src: ['ace-25', 'ace-cat-pecs', 'ace-cat-delts-2'], note: '啞鈴版' },
     tips: [
       '調整座椅高度：坐好握住把手時，握把約在上胸位置。',
       '背和肩胛貼緊靠墊，用上胸出力把握把往斜上方推。',
@@ -70,6 +74,7 @@ export const MOTIONS = {
   decline_press: {
     title: '下斜胸推',
     alt: '下斜胸推示意圖：坐在椅上背貼靠墊，雙手把握把往前下方推。',
+    muscles: { names: [['胸部', '胸大肌']], fig: 'chest', src: ['ace-166', 'ace-cat-pecs-2'], note: '纜繩版' },
     tips: [
       '調整座椅高度：坐好握住把手時，握把約在下胸位置。',
       '背貼緊椅背、肩膀放鬆，用下胸出力把握把往前下方推。',
@@ -97,6 +102,7 @@ export const MOTIONS = {
   bench_press: {
     title: '躺姿臥推',
     alt: '躺姿臥推示意圖：躺在椅墊上，雙腳踩地，雙手把握把往上推。',
+    muscles: { names: [['胸部', '胸大肌'], ['肩膀前側', '三角肌前束'], ['上臂後側', '肱三頭肌']], fig: 'chest_delts_triceps', src: ['ace-chest', 'ace-upper', 'acsm-bench'], note: '槓鈴版' },
     tips: [
       '調整躺的位置：躺好後，握把約在胸口正上方。',
       '雙腳踩穩地面、肩胛往後收，用胸口出力往上推。',
@@ -124,6 +130,7 @@ export const MOTIONS = {
   pec_fly: {
     title: '蝴蝶機夾胸',
     alt: '蝴蝶機夾胸示意圖（正面）：坐在椅上上臂平舉、手肘彎曲，用前臂把兩側擋墊往中間夾。',
+    muscles: { names: [['胸部', '胸大肌']], fig: 'chest', src: ['ace-chest'] },
     tips: [
       '調整座椅高度：坐好後，上臂約與肩膀同高或略低。',
       '背貼緊椅背，用胸口出力把兩側往身體中間夾。',
@@ -152,6 +159,7 @@ export const MOTIONS = {
   lat_pulldown: {
     title: '滑輪下拉',
     alt: '滑輪下拉示意圖：坐著用壓墊固定大腿，把頭上方的橫桿往下拉',
+    muscles: { names: [['背部兩側', '闊背肌']], fig: 'lats', src: ['ace-back'] },
     tips: [
       '調整大腿壓墊高度：坐下後壓墊剛好壓住大腿，身體不會被拉起。',
       '雙手比肩略寬握橫桿，挺胸，手肘往下往身體兩側拉到上胸前。',
@@ -179,6 +187,7 @@ export const MOTIONS = {
   seated_row: {
     title: '坐姿划船',
     alt: '坐姿划船示意圖：坐著胸口靠在胸墊上，把前方握把往後拉',
+    muscles: { names: [['背部兩側', '闊背肌'], ['上背中間', '菱形肌、斜方肌中段']], fig: 'lats_midback', src: ['ace-cat-lats-2', 'ace-cat-rhomboids', 'ace-back'] },
     tips: [
       '調整座椅高度和胸墊前後：握把約在胸口高度，手伸直剛好握到。',
       '胸口貼緊胸墊，先夾緊肩胛骨，再用手肘往後拉。',
@@ -206,6 +215,7 @@ export const MOTIONS = {
   tbar_row: {
     title: 'T 槓划船',
     alt: 'T 槓划船示意圖：站著上身前傾，雙手握住槓端把手往上拉',
+    muscles: { names: [['背部兩側', '闊背肌'], ['上背中間', '菱形肌、斜方肌中段']], fig: 'lats_midback', src: ['ace-cat-lats', 'ace-cat-rhomboids', 'ace-back'], note: '槓鈴俯身划船' },
     tips: [
       '雙腳踩穩、約與肩同寬；有胸墊的機型先調到胸口貼得到。',
       '臀部往後推、上身前傾，背打直，手肘往後上方拉向腹部。',
@@ -233,6 +243,7 @@ export const MOTIONS = {
   back_ext: {
     title: '背部伸展',
     alt: '背部伸展機示意圖：坐著讓上背靠住後方靠墊，上身往後推',
+    muscles: { names: [['下背', '豎脊肌']], fig: 'lower_back', src: ['ace-back', 'ace-core'] },
     tips: [
       '調整靠墊和座椅：靠墊靠在上背、肩胛骨附近，腳踩穩踏板。',
       '雙手抱胸或握把手，用下背和臀部出力把上身往後推。',
@@ -260,6 +271,7 @@ export const MOTIONS = {
   assist_pullup: {
     title: '輔助引體向上',
     alt: '輔助引體向上機示意圖：膝蓋跪在輔助墊上，握住上方握把把身體往上拉',
+    muscles: { names: [['背部兩側', '闊背肌'], ['上背中間', '菱形肌'], ['肩膀後側', '三角肌後束'], ['上臂前側', '肱二頭肌']], fig: 'pullup', src: ['ace-pullup'], note: '一般的引體向上' },
     tips: [
       '先選輔助重量（重量越重越輕鬆），膝蓋跪穩在輔助墊上。',
       '雙手握上方握把，挺胸，手肘往下往身體兩側拉，把身體拉上去。',
@@ -314,6 +326,7 @@ export const MOTIONS = {
   shoulder_press: {
     title: '坐姿肩推',
     alt: '坐姿肩推示意圖：坐在椅上背貼靠墊，雙手把握把從肩膀高度往上推。',
+    muscles: { names: [['肩膀', '三角肌'], ['上臂後側', '肱三頭肌']], fig: 'delts_triceps', src: ['ace-cat-delts-3', 'ace-cat-rdelts-3', 'ace-shoulder'], note: '肱三頭肌出自啞鈴版' },
     tips: [
       '調整座椅高度：坐好握住把手時，握把約與肩同高。',
       '背貼緊椅背、核心收緊，用肩膀出力把握把往上推。',
@@ -342,6 +355,7 @@ export const MOTIONS = {
   lateral_raise: {
     title: '側平舉機',
     alt: '側平舉機示意圖（正面）：坐在椅上，上臂外側頂著擋墊，雙臂往兩側抬起。',
+    muscles: { names: [['肩膀外側', '三角肌中束']], fig: 'side_delts', src: ['ace-cat-delts-2', 'ace-upper'], note: '中束出自啞鈴版' },
     tips: [
       '調整座椅高度：讓肩膀和機器的轉軸對齊。',
       '上臂外側貼住擋墊，用肩膀出力把手臂往兩側抬起。',
@@ -369,6 +383,7 @@ export const MOTIONS = {
   rear_delt: {
     title: '反向飛鳥（後三角）',
     alt: '反向飛鳥（後三角）示意圖：面向機器坐著，胸口貼靠墊，雙臂伸直往後打開。',
+    muscles: { names: [['肩膀後側', '三角肌後束']], fig: 'rear_delts', src: ['ace-cat-rdelts', 'ace-shoulder'], note: '啞鈴版' },
     tips: [
       '調整座椅高度：胸口貼墊時，握把約與肩同高。',
       '胸口貼緊靠墊，用肩膀後側出力把手臂往後打開。',
@@ -396,6 +411,7 @@ export const MOTIONS = {
   shrug: {
     title: '聳肩',
     alt: '聳肩機示意圖：站著雙手垂直握住兩側握把，肩膀往上聳（正面圖）',
+    muscles: { names: [['肩頸到上背', '斜方肌']], fig: 'traps', src: ['ace-picks', 'ace-cat-traps-2'], note: '槓鈴、啞鈴版' },
     tips: [
       '調整握把或肩墊高度：站直、手臂伸直時剛好握到握把。',
       '手臂保持伸直，只用肩膀往上、往耳朵方向聳起。',
@@ -424,6 +440,7 @@ export const MOTIONS = {
   biceps_curl: {
     title: '二頭彎舉',
     alt: '二頭彎舉示意圖：手臂靠在斜墊上，把握把往上彎',
+    muscles: { names: [['上臂前側', '肱二頭肌']], fig: 'biceps', src: ['ace-184'] },
     tips: [
       '調整座椅高度：手臂平放在斜墊上時，腋下貼住墊子上緣。',
       '手肘對準機器的轉軸（通常有標示）。',
@@ -452,6 +469,7 @@ export const MOTIONS = {
   triceps_ext: {
     title: '三頭伸展',
     alt: '三頭伸展機示意圖：上臂靠在斜墊上，前臂往前下方伸直',
+    muscles: { names: [['上臂後側', '肱三頭肌']], fig: 'triceps', src: ['ace-185', 'ace-cat-triceps-3'] },
     tips: [
       '調整座椅高度：上臂平貼在手臂墊上，手肘對齊機器轉軸。',
       '上臂固定不動，只用前臂把握把往前下方推到手臂伸直。',
@@ -479,6 +497,7 @@ export const MOTIONS = {
   seated_dip: {
     title: '坐姿撐體（三頭下壓）',
     alt: '坐姿撐體（三頭下壓）示意圖：坐在椅上背貼靠墊，雙手握住身體兩側的握把往下推。',
+    muscles: { names: [['上臂後側', '肱三頭肌']], fig: 'triceps', src: ['ace-dips'], note: '板凳徒手版' },
     tips: [
       '調整座椅高度：坐好握住把手時，握把約在胸口下緣。',
       '手肘往後夾近身體，用上臂後側出力把握把往下推。',
@@ -535,6 +554,7 @@ export const MOTIONS = {
   squat_machine: {
     title: '機械式深蹲',
     alt: '機械式深蹲示意圖：背靠斜板、肩膀頂住肩墊，雙腳踩踏板往上站起',
+    muscles: { names: [['臀部', '臀大肌'], ['大腿前側', '股四頭肌'], ['大腿後側', '腿後肌']], fig: 'quads_glutes_hams', src: ['ace-legs', 'ace-cat-hams'], note: '徒手、槓鈴深蹲' },
     tips: [
       '調整肩墊（或腰帶）高度，站上去時背部貼穩靠墊。',
       '腳約與肩同寬踩穩踏板，膝蓋對準腳尖，用整個腳掌出力站起。',
@@ -648,6 +668,7 @@ export const MOTIONS = {
   adductor: {
     title: '髖內收',
     alt: '髖內收機示意圖（正面）：坐著，膝蓋內側頂住墊子，雙腿往內夾',
+    muscles: { names: [['大腿內側', '內收肌']], fig: 'adductors', src: ['nsca-machines'] },
     tips: [
       '墊子靠在膝蓋內側；起始開腿角度選舒服的範圍，不要開太大。',
       '背貼椅背、手握握把，用大腿內側出力把雙腿往內夾。',
@@ -700,6 +721,7 @@ export const MOTIONS = {
   calf: {
     title: '小腿提踵',
     alt: '小腿提踵機示意圖（坐姿）：膝蓋頂住壓墊，腳尖踩在踏板邊緣，腳跟往上抬',
+    muscles: { names: [['小腿後側', '腓腸肌、比目魚肌']], fig: 'calves', src: ['ace-legs-knees'] },
     tips: [
       '調整肩墊（站姿）或膝上壓墊（坐姿），腳尖踩上踏板時剛好頂住。',
       '前腳掌踩在踏板邊緣、腳跟懸空，用小腿出力把腳跟抬到最高。',
@@ -727,6 +749,7 @@ export const MOTIONS = {
   glute_kickback: {
     title: '臀部後推',
     alt: '臀部訓練機示意圖：上身靠在靠墊，一腳往後上方推',
+    muscles: { names: [['臀部', '臀大肌']], fig: 'glutes', src: ['ace-cat-glutes-3'] },
     tips: [
       '前臂靠在前方靠墊上、握住把手，支撐腳站穩。',
       '工作腿的膝蓋靠上膝墊，起始時大腿在身體下方。',
@@ -754,6 +777,7 @@ export const MOTIONS = {
   hip_thrust: {
     title: '臀推',
     alt: '臀推機示意圖：上背靠在墊上，臀部頂住壓墊往上推',
+    muscles: { names: [['臀部', '臀大肌、臀中肌、臀小肌']], fig: 'glutes', src: ['ace-hipthrust'], note: '槓鈴版' },
     tips: [
       '調整靠墊和壓墊：上背靠在墊子邊緣，壓墊放在骨盆位置。',
       '雙腳踩穩約與肩同寬，用臀部出力把髖部往上推到身體成一直線。',
@@ -781,6 +805,7 @@ export const MOTIONS = {
   ab_crunch: {
     title: '捲腹',
     alt: '腹部訓練機示意圖：坐著握住把手、手肘靠墊，上身往前捲',
+    muscles: { names: [['腹部', '腹直肌']], fig: 'abs', src: ['ace-cat-abs-2'] },
     tips: [
       '調整座椅高度：握把或肩墊約在肩膀高度，腳勾好或踩穩。',
       '用腹部出力把上身往前往下捲，想像肋骨靠向骨盆。',
@@ -808,6 +833,7 @@ export const MOTIONS = {
   rotary_torso: {
     title: '轉體',
     alt: '轉體機示意圖（正面）：坐著抱住胸前握把，上身左右轉',
+    muscles: { names: [['腰側', '腹內斜肌、腹外斜肌']], fig: 'obliques', src: ['ace-core', 'ace-cat-obliques-4'], note: '軀幹轉動的動作、藥球版' },
     tips: [
       '調整座椅高度和起始角度，坐穩後用墊子把腿或胸口固定好。',
       '用腹部兩側出力慢慢轉動，左右兩邊都要做。',
@@ -893,6 +919,33 @@ export const SOURCES = {
   'acsm-pullup': { org: 'ACSM', title: '期刊專欄：引體向上（摘要）', url: 'https://digitalcommons.sacredheart.edu/pthms_fac/230' },
   'acsm-row': { org: 'ACSM', title: '期刊專欄：槓鈴划船（摘要）', url: 'https://digitalcommons.sacredheart.edu/pthms_fac/261' },
   'acsm-hipthrust': { org: 'ACSM', title: '期刊專欄：槓鈴臀推（摘要）', url: 'https://digitalcommons.sacredheart.edu/pthms_exscifac/57' },
+  // 12-30 「練哪裡」用到的：文章和 ACE 動作庫「依肌肉瀏覽」的清單（動作單頁只寫胸、背這種部位，肌肉名稱要看清單）
+  'ace-chest': { org: 'ACE', title: '胸部動作研究', url: 'https://www.acefitness.org/certifiednewsarticle/2884/ace-sponsored-research-top-3-most-effective-chest-exercises/' },
+  'ace-back': { org: 'ACE', title: '背部訓練文章', url: 'https://www.acefitness.org/resources/pros/expert-articles/8944/a-back-to-school-program-an-evidence-based-approach-to-training-the-back/' },
+  'ace-shoulder': { org: 'ACE', title: '肩部訓練文章', url: 'https://www.acefitness.org/resources/pros/expert-articles/9074/smart-shoulder-solutions-an-evidence-based-approach-to-training-the-deltoids/' },
+  'ace-upper': { org: 'ACE', title: '上半身訓練專家文章', url: 'https://www.acefitness.org/resources/pros/expert-articles/5277/train-this-not-that-the-upper-body-edition/' },
+  'ace-pullup': { org: 'ACE', title: '引體向上練習文章', url: 'https://www.acefitness.org/resources/pros/expert-articles/5565/4-moves-to-help-you-master-the-pull-up/' },
+  'ace-core': { org: 'ACE', title: '核心肌群功能表', url: 'https://www.acefitness.org/fitness-certifications/ace-answers/exam-preparation-blog/3562/core-anatomy-muscles-of-the-core/' },
+  'ace-picks': { org: 'ACE', title: '動作選擇文章', url: 'https://www.acefitness.org/continuing-education/prosource/september-2013/3459/is-your-exercise-selection-helping-or-hurting-your-clients/' },
+  'ace-dips': { org: 'ACE', title: '三頭肌動作研究', url: 'https://www.acefitness.org/certifiednewsarticle/3008/ace-study-identifies-best-triceps-exercises/' },
+  'ace-legs-knees': { org: 'ACE', title: '腿部與膝蓋訓練文章', url: 'https://www.acefitness.org/continuing-education/prosource/september-2014/4975/best-exercises-for-great-legs-and-pain-free-knees/' },
+  'ace-hipthrust': { org: 'ACE', title: '槓鈴臀推文章', url: 'https://www.acefitness.org/continuing-education/certified/november-2019/7403/understanding-the-barbell-hip-thrust/' },
+  'acsm-bench': { org: 'ACSM', title: '期刊專欄：槓鈴臥推（摘要）', url: 'https://digitalcommons.sacredheart.edu/pthms_exscifac/25' },
+  'ace-cat-pecs': { org: 'ACE', title: '動作庫「胸大肌」清單', url: 'https://www.acefitness.org/resources/everyone/exercise-library/body-part/chest/pectorals(pecs)/' },
+  'ace-cat-pecs-2': { org: 'ACE', title: '動作庫「胸大肌」清單第 2 頁', url: 'https://www.acefitness.org/resources/everyone/exercise-library/body-part/chest/pectorals(pecs)/?page=2' },
+  'ace-cat-delts-2': { org: 'ACE', title: '動作庫「三角肌前束、中束」清單第 2 頁', url: 'https://www.acefitness.org/resources/everyone/exercise-library/body-part/shoulders/anterior-and-medial-deltoids(delts)/?page=2' },
+  'ace-cat-delts-3': { org: 'ACE', title: '動作庫「三角肌前束、中束」清單第 3 頁', url: 'https://www.acefitness.org/resources/everyone/exercise-library/body-part/shoulders/anterior-and-medial-deltoids(delts)/?page=3' },
+  'ace-cat-rdelts': { org: 'ACE', title: '動作庫「三角肌後束」清單', url: 'https://www.acefitness.org/resources/everyone/exercise-library/body-part/shoulders/posterior-deltoids(delts)/' },
+  'ace-cat-rdelts-3': { org: 'ACE', title: '動作庫「三角肌後束」清單第 3 頁', url: 'https://www.acefitness.org/resources/everyone/exercise-library/body-part/shoulders/posterior-deltoids(delts)/?page=3' },
+  'ace-cat-triceps-3': { org: 'ACE', title: '動作庫「肱三頭肌」清單第 3 頁', url: 'https://www.acefitness.org/resources/everyone/exercise-library/body-part/arms/triceps/?page=3' },
+  'ace-cat-lats': { org: 'ACE', title: '動作庫「闊背肌」清單', url: 'https://www.acefitness.org/resources/everyone/exercise-library/body-part/back/latissimus-dorsi(lats)/' },
+  'ace-cat-lats-2': { org: 'ACE', title: '動作庫「闊背肌」清單第 2 頁', url: 'https://www.acefitness.org/resources/everyone/exercise-library/body-part/back/latissimus-dorsi(lats)/?page=2' },
+  'ace-cat-rhomboids': { org: 'ACE', title: '動作庫「菱形肌」清單', url: 'https://www.acefitness.org/resources/everyone/exercise-library/body-part/back/rhomboids/' },
+  'ace-cat-traps-2': { org: 'ACE', title: '動作庫「斜方肌」清單第 2 頁', url: 'https://www.acefitness.org/resources/everyone/exercise-library/body-part/back/trapezius(traps)/?page=2' },
+  'ace-cat-hams': { org: 'ACE', title: '動作庫「腿後肌」清單', url: 'https://www.acefitness.org/resources/everyone/exercise-library/body-part/legs-thighs/hamstrings/' },
+  'ace-cat-glutes-3': { org: 'ACE', title: '動作庫「臀大肌」清單第 3 頁', url: 'https://www.acefitness.org/resources/everyone/exercise-library/body-part/butt-hips/gluteus-maximus(glutes)/?page=3' },
+  'ace-cat-abs-2': { org: 'ACE', title: '動作庫「腹直肌」清單第 2 頁', url: 'https://www.acefitness.org/resources/everyone/exercise-library/body-part/abs/rectus-abdominus(abs)/?page=2' },
+  'ace-cat-obliques-4': { org: 'ACE', title: '動作庫「腹斜肌」清單第 4 頁', url: 'https://www.acefitness.org/resources/everyone/exercise-library/body-part/abs/obliques/?page=4' },
 };
 /** 「一般原則」的依據：ACE 說借力、沒做完整範圍效果較差；NSCA 說力量只在有練到的範圍增加；ACSM 說完整範圍力量增加較多。 */
 export const GENERAL_SOURCES = ['ace-mistakes', 'nsca-machines', 'acsm-2026'];
