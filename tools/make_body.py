@@ -42,6 +42,8 @@ FIGURES = {
     "glutes": {"front": [], "back": ["glutes"]},
     "abs": {"front": ["abs"], "back": []},
     "obliques": {"front": ["obliques"], "back": []},
+    "chest_lats": {"front": ["chest"], "back": ["lats"]},
+    "glute_med": {"front": [], "back": ["glute_med"]},
 }
 
 
@@ -98,6 +100,7 @@ REGIONS = {
     "triceps": lambda cx: both(cx, lambda c, s: [line(c + s * 17.5, 33, c + s * 19.5, 46, 5, HOT)]),
     "lower_back": lambda cx: [poly([(cx - 7, 49), (cx + 7, 49), (cx + 7, 67), (cx - 7, 67)], HOT)],
     "glutes": lambda cx: both(cx, lambda c, s: [poly([(c + s * 12, 66), (c + s * 0.8, 66), (c + s * 0.8, 80), (c + s * 11, 80)], HOT)]),
+    "glute_med": lambda cx: both(cx, lambda c, s: [poly([(c + s * 10.2, 62), (c + s * 3.5, 64), (c + s * 6, 72), (c + s * 11.9, 76)], HOT)]),
     "hamstrings": lambda cx: both(cx, lambda c, s: [line(c + s * 6.7, 84, c + s * 7.3, 100, 8, HOT)]),
     "calves": lambda cx: both(cx, lambda c, s: [line(c + s * 7.5, 108, c + s * 7.5, 120, 7, HOT)]),
     "neck": lambda cx: [line(cx, 20, cx, 26, 6, HOT)],

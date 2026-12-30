@@ -7,8 +7,8 @@
 //   'general'＝這台沒有專門寫，依通用原則推論（畫面標「一般原則」；rule 是 GENERAL_RULES 的哪一條，ref 是寫了正確做法、可以參考的出處）；
 //   'none'＝找不到權威來源，不畫錯誤動畫、只放一般提醒。錯誤描述是 Claude 用中文改寫，查證紀錄在專案外的研究資料夾（見 設計說明.md）。
 //   12-21 先做 3 種樣張（坐姿划船、腿推機、內收機）；12-22 使用者看過說「可以照做」，30 種都做。
-// muscles＝練到哪裡（v1.5.0 器材清單用；12-24 先做 4 種腿部動作的樣張，12-30 使用者說要補，再加 24 種）：names 每項是 [白話位置, 肌肉名稱]，
-//   只寫主要練到的；髖外展、仰臥拉舉的來源互相矛盾，等使用者決定，先不寫。
+// muscles＝練到哪裡（v1.5.0 器材清單用；12-24 先做 4 種腿部動作的樣張，12-30 使用者說要補，30 種都有）：names 每項是 [白話位置, 肌肉名稱]，
+//   只寫主要練到的；髖外展、仰臥拉舉的來源說法不同，寫法是使用者 12-30 選的，note 有註明。
 //   fig 是人體小圖 illus/body/<fig>.svg（tools/make_body.py 產生），src 是出處（SOURCES 的代號），
 //   note 是出處寫的版本跟這台不一樣時的說明。
 
@@ -299,6 +299,7 @@ export const MOTIONS = {
   pullover: {
     title: '仰臥拉舉',
     alt: '仰臥拉舉機示意圖：坐著手肘靠在墊上，手臂從頭上往前下方壓',
+    muscles: { names: [['胸部', '胸大肌'], ['背部兩側', '闊背肌']], fig: 'chest_lats', src: ['ace-cat-pecs', 'ace-backlist', 'ace-cat-lats-3'], note: 'ACE 說法不同：啞鈴版歸在胸，背部動作文章歸在背；闊背肌出自相近的直臂下壓' },
     tips: [
       '調整座椅高度：肩膀大約對齊機器轉軸，手肘靠在手肘墊上。',
       '用手肘和上臂壓墊子，帶動手臂從頭上往前下方畫弧壓下。',
@@ -695,6 +696,7 @@ export const MOTIONS = {
   abductor: {
     title: '髖外展',
     alt: '髖外展機示意圖（正面）：坐著，膝蓋外側頂住墊子，雙腿往外推開',
+    muscles: { names: [['臀部外側', '臀中肌、臀小肌']], fig: 'glute_med', src: ['ace-cat-glutemed-3', 'ace-picks'], note: 'ACE 說法不同：站姿版歸在這裡，動作選擇文章說坐著做時這裡不好出力' },
     tips: [
       '調整起始角度讓雙腿併攏，墊子靠在膝蓋外側。',
       '背貼椅背、手握握把，用臀部外側出力把雙腿往外推開。',
@@ -930,6 +932,9 @@ export const SOURCES = {
   'ace-dips': { org: 'ACE', title: '三頭肌動作研究', url: 'https://www.acefitness.org/certifiednewsarticle/3008/ace-study-identifies-best-triceps-exercises/' },
   'ace-legs-knees': { org: 'ACE', title: '腿部與膝蓋訓練文章', url: 'https://www.acefitness.org/continuing-education/prosource/september-2014/4975/best-exercises-for-great-legs-and-pain-free-knees/' },
   'ace-hipthrust': { org: 'ACE', title: '槓鈴臀推文章', url: 'https://www.acefitness.org/continuing-education/certified/november-2019/7403/understanding-the-barbell-hip-thrust/' },
+  'ace-backlist': { org: 'ACE', title: '背部動作文章', url: 'https://www.acefitness.org/resources/everyone/blog/8080/back-exercises-that-build-muscle/' },
+  'ace-cat-lats-3': { org: 'ACE', title: '動作庫「闊背肌」清單第 3 頁', url: 'https://www.acefitness.org/resources/everyone/exercise-library/body-part/back/latissimus-dorsi(lats)/?page=3' },
+  'ace-cat-glutemed-3': { org: 'ACE', title: '動作庫「臀中肌、臀小肌」清單第 3 頁', url: 'https://www.acefitness.org/resources/everyone/exercise-library/body-part/butt-hips/gluteus-medius-minimus(abductors)/?page=3' },
   'acsm-bench': { org: 'ACSM', title: '期刊專欄：槓鈴臥推（摘要）', url: 'https://digitalcommons.sacredheart.edu/pthms_exscifac/25' },
   'ace-cat-pecs': { org: 'ACE', title: '動作庫「胸大肌」清單', url: 'https://www.acefitness.org/resources/everyone/exercise-library/body-part/chest/pectorals(pecs)/' },
   'ace-cat-pecs-2': { org: 'ACE', title: '動作庫「胸大肌」清單第 2 頁', url: 'https://www.acefitness.org/resources/everyone/exercise-library/body-part/chest/pectorals(pecs)/?page=2' },

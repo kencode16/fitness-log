@@ -220,9 +220,8 @@ check("人體小圖：寫了「練哪裡」的動作都有圖、沒有多餘的"
 bad_mu = [m for m, v in MUSC.items() if not v.get("names") or not all(len(n) == 2 and all(n) for n in v["names"])
           or not v.get("src") or not all(x in SOURCES for x in v["src"])]
 check("「練哪裡」：每項有白話位置和肌肉名稱、出處查得到", bool(MUSC) and not bad_mu, bad_mu)
-MUSC_WAIT = {"abductor", "pullover"}  # 來源互相矛盾，等使用者決定（進度.md 2026-12-30）
-check("「練哪裡」：28 種動作都寫了，只有髖外展、仰臥拉舉還沒寫（來源互相矛盾，等使用者決定）",
-      set(MOTIONS) - set(MUSC) == MUSC_WAIT and len(MUSC) == 28, sorted(set(MOTIONS) - set(MUSC)))
+check("「練哪裡」：30 種動作都寫了", set(MOTIONS) == set(MUSC) and len(MUSC) == 30, sorted(set(MOTIONS) - set(MUSC)))
+check("來源說法不同的兩種（髖外展、仰臥拉舉）有註明", all("說法不同" in MUSC[m].get("note", "") for m in ("abductor", "pullover")))
 _mb = open(os.path.join(ROOT, "tools", "make_body.py"), encoding="utf-8").read()
 _mbns = {"__name__": "make_body", "__file__": os.path.join(ROOT, "tools", "make_body.py")}
 exec(compile(_mb, "make_body.py", "exec"), _mbns)
