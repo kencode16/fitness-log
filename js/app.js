@@ -7,23 +7,30 @@ import { motionGuide, VIDEOS, isVideoId, SOURCES, ORGS, GENERAL_RULES } from './
 import { preparePhoto, bufferToUrl, bufferToBase64 } from './image.js';
 import { recognize, describeError, needsKeyFix, checkKey, AI_MODEL } from './ai.js';
 import { buildBackupFile, importBackupFile } from './backup.js';
+import { groupByMachine, heaviest, chartUnit, dailyMax, convertWeight, machineKey, groupByDay, monthCells, shiftMonth, lineChart } from './history.js';
 
-export const APP_VERSION = '1.5.0'; // 改版時 sw.js 的 VERSION 也要一起改
+export const APP_VERSION = '1.6.0'; // 改版時 sw.js 的 VERSION 也要一起改
 const MAX_PHOTOS = 4;
 const NEW_EQUIP = '__new__';
 
 const $ = (id) => document.getElementById(id);
 
 const state = {
-  view: 'list',
+  view: 'home',
   unit: 'kg',
   apiKey: '',
   custom: [],
   records: [],
+  histTab: 'equip', // 過往紀錄目前看哪一頁：equip 照器材／cal 月曆／date 照日期
+  machine: '', // 正在看哪一台器材的過往紀錄
+  calMonth: '', // 月曆目前的月份 'YYYY-MM'
+  calDay: '', // 月曆選的那天 'YYYY-MM-DD'
+  scroll: {}, // 過往紀錄、單台器材離開時捲到哪裡，返回時捲回去
+  detailReturn: 'history', // 單筆內容按返回要回哪裡：history 或 machine
   detailId: null,
   edit: null,
   aiAbort: null,
-  settingsReturn: 'list',
+  settingsReturn: 'home',
   urls: {},
 };
 
@@ -63,6 +70,12 @@ function dayLabel(ymd) {
   if (ymd === today) s += '（今天）';
   else if (ymd === yest) s += '（昨天）';
   return s;
+}
+
+/** 短的日期：今天／昨天／12月24日／2025年12月24日。 */
+function shortDay(ymd) {
+  const s = dayLabel(ymd);
+  return /（(.+)）$/.exec(s)?.[1] || s.replace(/ 週.$/, '');
 }
 
 const trimNum = (n) => String(Math.round(Number(n) * 100) / 100);
@@ -106,13 +119,14 @@ function closeViewer() {
 }
 
 function show(view, title) {
-  for (const v of ['list', 'form', 'detail', 'settings']) $(`view-${v}`).hidden = v !== view;
+  if (state.view === 'history' || state.view === 'machine') state.scroll[state.view] = window.scrollY;
+  for (const v of ['home', 'history', 'machine', 'form', 'detail', 'settings']) $(`view-${v}`).hidden = v !== view;
   if (view !== 'form') stopGuideVideo();
   holdGuideAnim(view !== 'form'); // 離開表單時動畫先停，回來再照原本的狀態播
   state.view = view;
   $('title').textContent = title;
-  $('btn-back').hidden = view === 'list';
-  $('btn-settings').hidden = view !== 'list';
+  $('btn-back').hidden = view === 'home';
+  $('btn-settings').hidden = view !== 'home';
   window.scrollTo(0, 0);
 }
 
@@ -136,19 +150,132 @@ function isStandalone() {
   return navigator.standalone === true || window.matchMedia('(display-mode: standalone)').matches;
 }
 
-// ---------- 清單 ----------
+// ---------- 主畫面 ----------
 
-async function goList() {
-  show('list', '健身紀錄');
-  await renderList();
+async function goHome() {
+  show('home', '健身紀錄');
+  state.records = await db.listRecords();
+  await updateBackupReminder();
 }
 
-async function renderList() {
-  revokeScope('list');
+// ---------- 過往紀錄（v1.6.0）：照器材／月曆／照日期 ----------
+
+/** back＝從單筆內容或單台器材返回：停在原本那一頁、捲回原本的位置。 */
+async function goHistory(tab = 'equip', back = false) {
   state.records = await db.listRecords();
+  if (!back) {
+    state.scroll.history = 0;
+    state.calMonth = '';
+    state.calDay = '';
+  }
+  const y = state.scroll.history || 0;
+  show('history', '過往紀錄');
+  renderHistory(tab);
+  window.scrollTo(0, y);
+}
+
+function renderHistory(tab) {
+  state.histTab = tab;
+  for (const b of $('hist-tabs').querySelectorAll('button')) {
+    const on = b.dataset.tab === tab;
+    b.classList.toggle('on', on);
+    b.setAttribute('aria-checked', String(on));
+  }
+  const none = state.records.length === 0;
+  $('list-empty').hidden = !none;
+  for (const t of ['equip', 'cal', 'date']) $(`hist-${t}`).hidden = none || t !== tab;
+  revokeScope('list');
+  for (const id of ['hist-equip', 'cal-day', 'list']) $(id).replaceChildren();
+  if (none) return;
+  if (tab === 'equip') renderMachineList();
+  else if (tab === 'cal') renderCalendar();
+  else renderDateList();
+}
+
+/** 照器材：只列做過的器材，最近做的在最前面。 */
+function renderMachineList() {
+  $('hist-equip').replaceChildren(...groupByMachine(state.records).map(({ name, records }) => {
+    const b = el('button', 'item');
+    b.type = 'button';
+    b.dataset.name = name;
+    const [main, sub] = splitEquipName(name);
+    const info = el('div', 'info');
+    info.append(el('div', 'eq-name', main));
+    if (sub) info.append(el('div', 'eq-sub', sub));
+    info.append(el('div', 'sub', `上次：${shortDay(records[0].date.slice(0, 10))}`));
+    b.append(equipPics(name, records[0].bodyPart).pics[0], info, el('div', 'w', fmtWeight(records[0])));
+    b.addEventListener('click', () => openMachine(name));
+    return b;
+  }));
+}
+
+function renderCalendar() {
+  const today = localStamp(new Date()).slice(0, 10);
+  const days = groupByDay(state.records);
+  const months = [...days.keys(), today].map((d) => d.slice(0, 7)).sort();
+  state.calMonth ||= today.slice(0, 7);
+  const ym = state.calMonth;
+  const cells = monthCells(ym);
+  const trained = cells.filter((d) => days.has(d));
+  if (!trained.includes(state.calDay)) state.calDay = trained[trained.length - 1] || ''; // 沒指定就看那個月最近練的那天
+  const [y, m] = ym.split('-').map(Number);
+  $('cal-title').textContent = `${y}年${m}月`;
+  $('cal-prev').disabled = ym <= months[0];
+  $('cal-next').disabled = ym >= months[months.length - 1];
+  $('cal-grid').replaceChildren(
+    ...[...'日一二三四五六'].map((w) => el('span', 'cal-wd', w)),
+    ...cells.map((d) => {
+      if (!d) return el('span');
+      const n = days.get(d)?.length || 0;
+      const c = el(n ? 'button' : 'span', 'cal-d', String(Number(d.slice(8))));
+      c.classList.toggle('today', d === today);
+      if (n) {
+        c.type = 'button';
+        c.dataset.day = d;
+        c.classList.toggle('on', d === state.calDay);
+        c.setAttribute('aria-pressed', String(d === state.calDay));
+        c.setAttribute('aria-label', `${dayLabel(d)}，${n} 筆紀錄`);
+        c.addEventListener('click', () => {
+          state.calDay = d;
+          renderCalendar();
+          $('cal-grid').querySelector('.on')?.focus({ preventScroll: true });
+        });
+      }
+      return c;
+    }),
+  );
+  $('cal-sum').textContent = trained.length ? `這個月練了 ${trained.length} 天，點黃色的日子看做了什麼` : '這個月沒有紀錄';
+  revokeScope('list');
+  $('cal-day').replaceChildren(...(state.calDay
+    ? [el('div', 'day-head', dayLabel(state.calDay)), ...days.get(state.calDay).map(recordItem)] : []));
+}
+
+function moveMonth(n) {
+  state.calMonth = shiftMonth(state.calMonth, n);
+  state.calDay = '';
+  renderCalendar();
+}
+
+/** 一筆紀錄的那一列（照日期、月曆共用）：照片、器材、部位、時間、組數、重量；點了看內容。 */
+function recordItem(r) {
+  const item = el('button', 'item');
+  item.type = 'button';
+  item.dataset.id = r.id;
+  const pic = el('div', 'pic');
+  if (r.photoIds?.length) loadThumb(r.photoIds[0], pic);
+  const info = el('div', 'info');
+  info.append(el('div', 'name', r.equipment));
+  const sub = el('div', 'sub');
+  sub.append(el('span', 'tag', r.bodyPart), document.createTextNode(` ${r.date.slice(11, 16)}${r.sets ? ` · ${r.sets} 組` : ''}`));
+  info.append(sub);
+  item.append(pic, info, el('div', 'w', fmtWeight(r)));
+  item.addEventListener('click', () => openDetail(r.id));
+  return item;
+}
+
+/** 照日期：全部紀錄依日期排（v1.5.0 以前的首頁清單）。 */
+function renderDateList() {
   const list = $('list');
-  list.replaceChildren();
-  $('list-empty').hidden = state.records.length > 0;
   let lastDay = '';
   for (const r of state.records) {
     const day = r.date.slice(0, 10);
@@ -156,21 +283,8 @@ async function renderList() {
       lastDay = day;
       list.append(el('div', 'day-head', dayLabel(day)));
     }
-    const item = el('button', 'item');
-    item.type = 'button';
-    item.dataset.id = r.id;
-    const pic = el('div', 'pic');
-    if (r.photoIds?.length) loadThumb(r.photoIds[0], pic);
-    const info = el('div', 'info');
-    info.append(el('div', 'name', r.equipment));
-    const sub = el('div', 'sub');
-    sub.append(el('span', 'tag', r.bodyPart), document.createTextNode(` ${r.date.slice(11, 16)}${r.sets ? ` · ${r.sets} 組` : ''}`));
-    info.append(sub);
-    item.append(pic, info, el('div', 'w', fmtWeight(r)));
-    item.addEventListener('click', () => openDetail(r.id));
-    list.append(item);
+    list.append(recordItem(r));
   }
-  await updateBackupReminder();
 }
 
 async function loadThumb(photoId, box) {
@@ -184,6 +298,75 @@ async function loadThumb(photoId, box) {
   } catch {
     /* 縮圖讀不到不影響清單 */
   }
+}
+
+// ---------- 單台器材的過往紀錄（v1.6.0）：最重、折線圖、每次 ----------
+
+async function openMachine(name, back = false) {
+  state.records = await db.listRecords();
+  const recs = state.records.filter((r) => machineKey(r.equipment) === name);
+  if (!recs.length) return goHistory(state.histTab, true); // 這台的紀錄都刪掉或改成別台了
+  state.machine = name;
+  const y = back ? state.scroll.machine || 0 : 0;
+
+  const [main, sub] = splitEquipName(name);
+  const t = el('div', 'eq-text');
+  t.append(el('h2', null, main));
+  if (sub) t.append(el('span', 'eq-sub', sub));
+  $('m-head').replaceChildren(equipPics(name, recs[0].bodyPart).pics[0], t);
+
+  const best = heaviest(recs);
+  $('m-best').textContent = fmtWeight(best);
+  $('m-best-when').textContent = `第一次做到：${dayLabel(best.date.slice(0, 10))}`;
+  $('m-count').textContent = `每次的紀錄（共 ${recs.length} 筆）`;
+  $('m-list').replaceChildren(...recs.map((r) => {
+    const b = el('button', 'item');
+    b.type = 'button';
+    b.dataset.id = r.id;
+    const info = el('div', 'info');
+    info.append(el('div', 'eq-name', dayLabel(r.date.slice(0, 10))),
+      el('div', 'sub', `${r.date.slice(11, 16)}${r.sets ? ` · ${r.sets} 組` : ''}`));
+    b.append(info);
+    if (r.id === best.id) b.append(el('span', 'tag best', '最重'));
+    b.append(el('div', 'w', fmtWeight(r)));
+    b.addEventListener('click', () => openDetail(r.id));
+    return b;
+  }));
+  show('machine', '器材紀錄'); // 先切過來，折線圖才量得到寬度
+  renderMachineChart(recs);
+  window.scrollTo(0, y);
+}
+
+function renderMachineChart(recs) {
+  const { unit, mixed } = chartUnit(recs, state.unit);
+  const points = dailyMax(recs, unit);
+  const enough = points.length >= 2;
+  $('m-readout').hidden = !enough;
+  if (!enough) {
+    $('m-chart').replaceChildren();
+    $('m-chart-note').textContent = '這台目前只有 1 天的紀錄，有 2 天以上才畫得出折線圖。';
+    return;
+  }
+  const [a, b] = [points[0], points[points.length - 1]];
+  $('m-chart').replaceChildren(lineChart(points, {
+    width: Math.max(280, Math.round($('m-chart').clientWidth)),
+    unit,
+    label: `重量變化折線圖：${dayLabel(a.day)} ${trimNum(a.value)} ${unit}，到 ${dayLabel(b.day)} ${trimNum(b.value)} ${unit}，共 ${points.length} 天`,
+    onPick: ({ day, rec }) => {
+      const other = rec.unit === unit ? '' : `（約 ${trimNum(convertWeight(rec.weight, rec.unit, unit))} ${unit}）`;
+      $('m-readout').replaceChildren(el('strong', null, `${fmtWeight(rec)}${other}`),
+        el('span', null, `${dayLabel(day)}${rec.sets ? ` · ${rec.sets} 組` : ''}`));
+    },
+  }));
+  $('m-chart-note').textContent = ['點圖上的點看那天的重量。',
+    points.length < recs.length ? '同一天有好幾筆時，取最重的那筆。' : '',
+    mixed ? `kg 和 lb 都有記，圖上換算成 ${unit}。` : ''].join('');
+}
+
+/** 離開單筆內容（按返回、刪除後）：回到打開它的地方。 */
+function leaveDetail() {
+  revokeScope('detail');
+  return state.detailReturn === 'machine' ? openMachine(state.machine, true) : goHistory(state.histTab, true);
 }
 
 async function updateBackupReminder() {
@@ -274,11 +457,11 @@ function picImg(cls, src, w, h) {
   return img;
 }
 
-/** 一台器材的圖：示意圖縮圖＋人體小圖（還沒做的留空位，對齊用）；沒有示意圖的放部位方塊。 */
-function equipPics(name) {
+/** 一台器材的圖：示意圖縮圖＋人體小圖（還沒做的留空位，對齊用）；沒有示意圖的放部位方塊（清單裡找不到的器材用 part）。 */
+function equipPics(name, part = '其他') {
   const e = findEquipment(equipmentList(), name) || findByOldName(name);
   const g = motionGuide(e?.motion);
-  const pics = [g ? picImg('eq-thumb', `illus/thumb/${g.id}.svg`, 104, 65) : el('span', 'eq-part', e?.bodyPart || '其他'),
+  const pics = [g ? picImg('eq-thumb', `illus/thumb/${g.id}.svg`, 104, 65) : el('span', 'eq-part', e?.bodyPart || part),
     g?.muscles ? picImg('eq-body', `illus/body/${g.muscles.fig}.svg`, 54, 66) : el('span', 'eq-body')];
   return { pics, g };
 }
@@ -492,7 +675,7 @@ async function cancelForm() {
   state.edit = null;
   revokeScope('form');
   if (edit && !edit.isNew) await openDetail(edit.id);
-  else await goList();
+  else await goHome();
 }
 
 function renderPhotoStrip() {
@@ -888,7 +1071,7 @@ async function save() {
   state.edit = null;
   revokeScope('form');
   toast('已儲存');
-  if (edit.isNew) await goList();
+  if (edit.isNew) await goHome();
   else await openDetail(record.id);
 }
 
@@ -993,8 +1176,9 @@ async function openDetail(id) {
   const r = await db.getRecord(id);
   if (!r) {
     toast('找不到這筆紀錄');
-    return goList();
+    return goHome();
   }
+  if (state.view === 'history' || state.view === 'machine') state.detailReturn = state.view;
   state.detailId = id;
   const photos = await db.getPhotosOf(id);
   const order = new Map((r.photoIds || []).map((pid, i) => [pid, i]));
@@ -1031,9 +1215,8 @@ async function deleteCurrent() {
   if (!ok) return;
   try {
     await db.deleteRecord(r.id);
-    revokeScope('detail');
     toast('已刪除');
-    await goList();
+    await leaveDetail();
   } catch {
     toast('刪除失敗，請再試一次');
   }
@@ -1205,12 +1388,25 @@ async function importBackup(file) {
 
 function bindEvents() {
   $('btn-new').addEventListener('click', () => openForm());
-  $('btn-settings').addEventListener('click', () => openSettings('list'));
-  $('btn-go-backup').addEventListener('click', () => openSettings('list'));
+  $('btn-history').addEventListener('click', () => goHistory());
+  $('btn-settings').addEventListener('click', () => openSettings('home'));
+  $('btn-go-backup').addEventListener('click', () => openSettings('home'));
   $('btn-back').addEventListener('click', () => {
     if (state.view === 'form') return cancelForm();
     if (state.view === 'settings' && state.settingsReturn === 'form' && state.edit) return backToForm();
-    return goList();
+    if (state.view === 'detail') return leaveDetail();
+    if (state.view === 'machine') return goHistory(state.histTab, true);
+    return goHome();
+  });
+
+  // 過往紀錄
+  for (const b of $('hist-tabs').querySelectorAll('button')) {
+    b.addEventListener('click', () => { renderHistory(b.dataset.tab); window.scrollTo(0, 0); });
+  }
+  $('cal-prev').addEventListener('click', () => moveMonth(-1));
+  $('cal-next').addEventListener('click', () => moveMonth(1));
+  window.addEventListener('resize', () => { // 手機轉方向：折線圖照新的寬度重畫
+    if (state.view === 'machine') renderMachineChart(state.records.filter((r) => machineKey(r.equipment) === state.machine));
   });
 
   // 表單
@@ -1369,7 +1565,7 @@ async function init() {
   bindEvents();
   $('install-hint').hidden = !(isIOS() && !isStandalone());
   $('boot-msg').hidden = true;
-  await goList();
+  await goHome();
   requestPersist();
   registerSW();
   window.__fitnessReady = true; // 自動測試用的「啟動完成」記號

@@ -7,7 +7,7 @@
 
 會自己開測試伺服器、跑完自己關。每項印 ✓／✗，有失敗時結束碼 1。截圖放 tests/output/（不進 git）。
 測的是：啟動、加照片、AI 辨識（請求內容、填表、錯誤處理、取消）、驗證、儲存、重開還在、
-修改、刪除、部位篩選器材、新器材、上次重量提示、備份匯出（不含金鑰）、匯入還原、壞檔不匯入、XSS、離線開啟、版本號一致。
+修改、刪除、主畫面、過往紀錄（照器材、折線圖、月曆、照日期）、部位篩選器材、新器材、上次重量提示、備份匯出（不含金鑰）、匯入還原、壞檔不匯入、XSS、離線開啟、版本號一致。
 沒測的：真正的 Claude API（要金鑰、會花錢）、iPhone Safari 實機（加入主畫面、相機、分享選單）。
 """
 import argparse
@@ -222,6 +222,32 @@ bad_pic = [f for f in pic_files if re.search(SAFE_RE, open(os.path.join(ROOT, f)
            or "#ff5a5a" in open(os.path.join(ROOT, f), encoding="utf-8").read()]
 check("縮圖、人體小圖都是純線條（沒有程式、外部連結、紅色警示點）", not bad_pic, bad_pic)
 
+# 過往紀錄的計算（js/history.js，v1.6.0）：同一台新舊名稱合併、kg 和 lb 換算後比最重、每天取最重、刻度、月曆
+_hs = json.loads(subprocess.run(["node", "--no-warnings", "--input-type=module", "-e", r'''
+import * as h from './js/history.js';
+const r = (id, date, equipment, weight, unit) => ({ id, date: date + 'T10:00', equipment, weight, unit });
+const recs = [r('e', '2026-03-05', '壺鈴', 16, 'kg'), r('d', '2026-03-02', '腿推機（HOIST Leg Press）', 200, 'lb'), r('c', '2026-03-02', '腿推機（HOIST Leg Press）', 80, 'kg'),
+  r('b', '2026-02-10', '腿推機', 90, 'kg'), r('a', '2026-02-01', '腿推機', 90, 'kg')];
+const g = h.groupByMachine(recs), leg = g[1].records;
+console.log(JSON.stringify({
+  groups: g.map((x) => [x.name, x.records.length]), best: h.heaviest(leg).id, tie: h.heaviest(leg.slice(2)).id,
+  units: [h.chartUnit(leg, 'kg'), h.chartUnit(leg, 'lb'), h.chartUnit(recs.slice(0, 1), 'lb')],
+  days: h.dailyMax(leg, 'kg').map((p) => [p.day, Math.round(p.value * 10) / 10, p.rec.id]),
+  ticks: [h.niceTicks(50, 77), h.niceTicks(35, 35), h.niceTicks(2.5, 5), h.niceTicks(1, 999)],
+  cells: [h.monthCells('2026-02').length, h.monthCells('2026-12').slice(0, 4), h.monthCells('2028-02').length],
+  shift: [h.shiftMonth('2026-12', 1), h.shiftMonth('2026-01', -1)],
+}));
+'''], cwd=ROOT, capture_output=True, text=True, check=True).stdout)
+check("過往紀錄計算：新舊名稱算同一台、最近做的排前面", _hs["groups"] == [["壺鈴", 1], [LEG, 4]], _hs["groups"])
+check("過往紀錄計算：最重用換算後比（200 lb 比 90 kg 重）、一樣重取最早那次", _hs["best"] == "d" and _hs["tie"] == "a", [_hs["best"], _hs["tie"]])
+check("過往紀錄計算：折線圖單位（混用時照預設單位）", _hs["units"] == [{"unit": "kg", "mixed": True}, {"unit": "lb", "mixed": True}, {"unit": "kg", "mixed": False}], _hs["units"])
+check("過往紀錄計算：每天取最重的一筆、由舊到新", _hs["days"] == [["2026-02-01", 90, "a"], ["2026-02-10", 90, "b"], ["2026-03-02", 90.7, "d"]], _hs["days"])
+check("過往紀錄計算：直軸刻度涵蓋全部數值、間隔一樣、最多 5 條", all(
+    2 <= len(t) <= 5 and t[0] <= lo and t[-1] >= hi and len({round(b - x, 6) for x, b in zip(t, t[1:])}) == 1
+    for t, (lo, hi) in zip(_hs["ticks"], [(50, 77), (35, 35), (2.5, 5), (1, 999)])), _hs["ticks"])
+check("過往紀錄計算：月曆從週日開始排、閏年和跨年正確", _hs["cells"] == [28, [None, None, "2026-12-01", "2026-12-02"], 31]
+      and _hs["shift"] == ["2027-01", "2025-12"], [_hs["cells"], _hs["shift"]])
+
 server = start_server()
 pg = Page(390, 844, mobile=True, dpr=3)
 try:
@@ -262,6 +288,26 @@ try:
     def items():
         return js("document.querySelectorAll('#list .item').length")
 
+    def wait_view(v, sec=5):
+        return wait(f"[...document.querySelectorAll('.view')].find(v=>!v.hidden)?.id === 'view-{v}'", sec)
+
+    def go_home():
+        """一直按「返回」直到主畫面（沒有未儲存的內容時用）。"""
+        for _ in range(5):
+            v = view()
+            if v == "view-home":
+                return True
+            click("#btn-back")
+            wait(f"[...document.querySelectorAll('.view')].find(v=>!v.hidden)?.id !== {q(v)}", 5)
+        return view() == "view-home"
+
+    def open_tab(tab):
+        """從主畫面進「查看過往紀錄」，切到某一頁：equip 照器材／cal 月曆／date 照日期。"""
+        go_home()
+        click("#btn-history")
+        wait_view("history")
+        click(f"#hist-tabs button[data-tab={tab}]")
+
     def confirm_ok():
         wait("!document.getElementById('modal').hidden", 5)
         click("#modal-ok")
@@ -273,8 +319,15 @@ try:
     # ---------- 1. 啟動 ----------
     pg.open(URL)
     check("啟動完成", wait("window.__fitnessReady === true", 30))
-    check("一開始是空清單", shown("#list-empty") and items() == 0)
-    pg.shot(os.path.join(OUT, "01_空清單.png"))
+    check("打開先到主畫面：只有「新增紀錄」「查看過往紀錄」兩顆大按鈕，右上角有設定、沒有返回", view() == "view-home"
+          and js("[...document.querySelectorAll('#view-home > .btn')].filter(b=>b.getClientRects().length).map(b=>b.textContent)")
+          == ["＋ 新增紀錄", "查看過往紀錄"] and shown("#btn-settings") and not shown("#btn-back"), view())
+    pg.shot(os.path.join(OUT, "01_主畫面.png"))
+    click("#btn-history")
+    check("還沒有紀錄時：過往紀錄寫「還沒有紀錄」，三頁都不放空的內容", wait_view("history") and shown("#list-empty") and items() == 0
+          and not any(shown(f"#hist-{t}") for t in ("equip", "cal", "date")))
+    click("#btn-back")
+    check("按返回：回到主畫面", wait_view("home"), view())
 
     # ---------- 2. 新增：加照片、沒金鑰時按 AI ----------
     click("#btn-new")
@@ -338,13 +391,16 @@ try:
     click("#sets-plus"); click("#sets-plus"); click("#sets-plus"); click("#sets-plus")
     set_val("#f-note", "<img src=x onerror=\"window.__xss=1\">最後一組很吃力")
     click("#btn-save")
-    check("儲存後回到清單、1 筆", wait("document.querySelectorAll('#list .item').length === 1") and view() == "view-list")
+    check("儲存後回到主畫面", wait_view("home"), view())
+    open_tab("date")
+    check("照日期清單有 1 筆", items() == 1 and shown("#list .item"))
     row = text("#list .item")
     check("清單顯示器材、重量、組數", "腿推機" in row and "64 kg" in row and "4 組" in row, row)
     check("清單縮圖有載入", wait("!!document.querySelector('#list .item .pic img')"))
     pg.shot(os.path.join(OUT, "03_清單.png"))
     pg.open(URL)
     wait("window.__fitnessReady === true", 30)
+    open_tab("date")
     check("重新整理後紀錄還在", items() == 1)
 
     # ---------- 6. 單筆內容、XSS ----------
@@ -367,6 +423,8 @@ try:
     check("修改後重量 70 kg、照片剩 1 張", wait("document.getElementById('d-weight').textContent === '70 kg'")
           and wait("document.querySelectorAll('#d-photos img').length === 1"))
     click("#btn-back")
+    check("單筆內容按返回：回到原本那一頁（照日期），重量已更新", wait_view("history") and shown("#hist-date") and "70 kg" in text("#list .item"), text("#list .item"))
+    go_home()
 
     # ---------- 8. 驗證、部位篩選器材、部位自動帶、上次重量提示 ----------
     click("#btn-new")
@@ -573,7 +631,10 @@ try:
     set_val("#f-sets", "")
     click("#f-unit button[data-unit=lb]")
     click("#btn-save")
-    check("胸推機 30 lb 存好（2 筆）", wait("document.querySelectorAll('#list .item').length === 2") and "30 lb" in text("#list"))
+    wait_view("home")
+    open_tab("date")
+    check("胸推機 30 lb 存好（2 筆）", items() == 2 and "30 lb" in text("#list"))
+    go_home()
 
     # ---------- 8c. 器材清單（v1.5.0）：按「器材」開清單，每台有示意圖縮圖、人體小圖、練哪裡 ----------
     MOTION_OF = {e["name"]: e.get("motion") for e in _eq}
@@ -651,7 +712,7 @@ try:
     click("#btn-back")
     if wait("!document.getElementById('modal').hidden", 2):
         click("#modal-ok")
-    check("離開新增畫面回到清單", wait("[...document.querySelectorAll('.view')].find(v=>!v.hidden)?.id === 'view-list'", 5), view())
+    check("離開新增畫面回到主畫面", wait_view("home"), view())
 
     # ---------- 8b. 常用器材的教學影片（點了才載入；測試裡擋掉 YouTube，不真的連出去） ----------
     if VIDEOS:
@@ -685,7 +746,7 @@ try:
         click("#btn-guide-video")
         click("#btn-cancel")
         confirm_ok()
-        check("離開表單：影片關掉", wait("document.getElementById('view-list').hidden === false", 5)
+        check("離開表單：影片關掉", wait_view("home")
               and js("document.querySelectorAll('iframe').length") == 0)
         pg.cmd("Network.setBlockedURLs", urls=[])
 
@@ -700,7 +761,7 @@ try:
           and text("#f-unit button.on") == "lb" and text("#f-bodypart button.on") == "臀")
     check("新器材：提示會加進清單", "不在器材清單" in text("#ai-status-text"))
     click("#btn-save")
-    wait("document.querySelectorAll('#list .item').length === 3")
+    wait_view("home")
     click("#btn-settings")
     check("新器材存檔後加進「我新增的器材」", "臀部外展機" in text("#s-custom-equip"), text("#s-custom-equip"))
     click("#btn-back")
@@ -733,7 +794,7 @@ try:
     control("ok", AI_OK)
     click("#btn-cancel")
     confirm_ok()
-    check("取消新增（有改過要先確認）回到清單", wait("document.getElementById('view-list').hidden === false", 5))
+    check("取消新增（有改過要先確認）回到主畫面", wait_view("home"))
     click("#btn-new")
     pg.set_files("#in-album", [os.path.join(FIX, "stack.jpg")])
     wait("document.querySelectorAll('#photo-strip .thumb').length === 1")
@@ -748,7 +809,10 @@ try:
           and wait("!!document.querySelector('#guide-stage svg animate')", 5), text("#guide-title"))
     set_val("#f-date", "2030-01-01T10:00")  # 讓這筆排在最新，下面才看得出「上次」有接到它
     click("#btn-save")
-    check("舊名稱紀錄存好（4 筆）", wait("document.querySelectorAll('#list .item').length === 4"))
+    wait_view("home")
+    open_tab("date")
+    check("舊名稱紀錄存好（4 筆）", items() == 4)
+    go_home()
     click("#btn-settings")
     check("舊名稱沒有被當成新器材加進「我新增的器材」", "腿推機" not in text("#s-custom-equip"), text("#s-custom-equip"))
     click("#btn-back")
@@ -758,9 +822,10 @@ try:
     check("新名稱：上次重量接得上舊名稱的紀錄", "50 kg" in text("#last-time"), text("#last-time"))
     click("#btn-cancel")
     confirm_ok()
-    wait("document.getElementById('view-list').hidden === false", 5)
+    wait_view("home")
 
     # ---------- 11. 刪除 ----------
+    open_tab("date")
     js("[...document.querySelectorAll('#list .item')].find(e=>e.textContent.includes('胸推機')).click()")
     wait("document.getElementById('view-detail').hidden === false", 5)
     click("#btn-delete")
@@ -769,7 +834,9 @@ try:
     check("按取消不刪", view() == "view-detail")
     click("#btn-delete")
     confirm_ok()
-    check("刪除後剩 3 筆", wait("document.querySelectorAll('#list .item').length === 3") and "胸推機" not in text("#list"))
+    check("刪除後剩 3 筆、留在照日期那一頁", wait("document.querySelectorAll('#list .item').length === 3") and "胸推機" not in text("#list")
+          and view() == "view-history" and shown("#hist-date"))
+    go_home()
 
     # ---------- 12. 匯出備份 ----------
     click("#btn-settings")
@@ -793,11 +860,149 @@ try:
         check("備份檔有自訂器材", "臀部外展機" in json.dumps(data["settings"], ensure_ascii=False))
         shutil.copy(backup_path, os.path.join(DL, "backup_copy.json.bak"))
 
+    # ---------- 12b. 過往紀錄（v1.6.0）：照器材、折線圖、月曆、照日期 ----------
+    pg.clear_indexeddb(BASE)
+    pg.open(URL)
+    wait("window.__fitnessReady === true", 30)
+    today = js("(()=>{const d=new Date(), p=n=>String(n).padStart(2,'0'); return `${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())}`})()")
+    CH = "胸推機（HOIST Chest Press）"
+    # (id, 日期時間, 器材, 部位, 重量, 單位, 組數)；腿推機有舊名稱、kg 和 lb 混用、同一天兩筆、跨年
+    SEED = [("h1", "2025-12-28T09:00", "腿推機", "腿", 60, "kg", 3), ("h2", "2026-01-04T09:00", LEG, "腿", 64, "kg", 4),
+            ("h3", "2026-01-04T09:20", LEG, "腿", 70, "kg", 2), ("h4", "2026-01-11T09:00", LEG, "腿", 160, "lb", 4),
+            ("h5", "2026-01-18T09:00", LEG, "腿", 70, "kg", 4), ("h6", "2026-01-11T09:30", CH, "胸", 30, "kg", 4),
+            ("h7", f"{today}T00:05", "壺鈴", "其他", 16, "kg", None), ("h8", "2026-01-05T08:00", "舊家的器材", "臀", 20, "kg", None)]
+    js("(async()=>{const db=await import('./js/db.js'); let i=0; for(const [id,date,equipment,bodyPart,weight,unit,sets] of " + json.dumps(SEED)
+       + ") await db.saveRecord({id,date,equipment,bodyPart,weight,unit,sets,note:'',photoIds:[],ai:null,createdAt:++i,updatedAt:i}); return i})()")
+    before = js("(async()=>{const db=await import('./js/db.js'); return JSON.stringify(await db.listRecords())})()")
+
+    def rows_of(sel):
+        return js(f"[...document.querySelectorAll({q(sel + ' .item')})].map(b=>b.dataset.name||b.dataset.id)")
+
+    def tap_mid(sel):
+        js(f"document.querySelector({q(sel)}).scrollIntoView({{block:'center'}})")
+        pg.pump(0.2)
+        pg.tap(*pg.center(sel))
+        pg.pump(0.2)
+
+    click("#btn-history")
+    wait_view("history")
+    check("查看過往紀錄：先顯示「照器材」，只列做過的器材、最近做的在前、新舊名稱算同一台", text("#hist-tabs button.on") == "照器材"
+          and rows_of("#hist-equip") == ["壺鈴", LEG, CH, "舊家的器材"], rows_of("#hist-equip"))
+    legrow = js(f"[...document.querySelectorAll('#hist-equip .item')].find(b=>b.dataset.name==={q(LEG)}).textContent")
+    check("照器材每列：中文名、品牌英文、上次日期和重量", all(x in legrow for x in ("腿推機", "HOIST Leg Press", "上次：", "1月18日", "70 kg")), legrow)
+    check("照器材：有示意圖的放縮圖；清單裡沒有的器材放部位方塊（用紀錄的部位）",
+          js(f"[...document.querySelectorAll('#hist-equip .item')].map(b=>b.querySelector('img.eq-thumb')?.getAttribute('src')||b.querySelector('.eq-part').textContent)")
+          == ["其他", "illus/thumb/leg_press.svg", "illus/thumb/chest_press.svg", "臀"])
+    pg.shot(os.path.join(OUT, "07_照器材.png"))
+    js(f"[...document.querySelectorAll('#hist-equip .item')].find(b=>b.dataset.name==={q(LEG)}).click(); 1")
+    wait_view("machine")
+    check("單台器材：最重紀錄 160 lb（比 70 kg 重）、寫第一次做到的日期", text("#m-best") == "160 lb" and "1月11日" in text("#m-best-when"),
+          [text("#m-best"), text("#m-best-when")])
+    check("單台器材：列出每次（含舊名稱那筆），最新的在前，只有最重那筆標「最重」", rows_of("#m-list") == ["h5", "h4", "h3", "h2", "h1"]
+          and js("[...document.querySelectorAll('#m-list .item')].filter(b=>b.querySelector('.best')).map(b=>b.dataset.id)") == ["h4"]
+          and "共 5 筆" in text("#m-count"), rows_of("#m-list"))
+    dots = js("document.querySelectorAll('#m-chart .hc-dot:not(.hc-on)').length")
+    check("折線圖：一天一個點（5 筆、4 天）、同一天取最重、註明換算成 kg", dots == 4 and "換算成 kg" in text("#m-chart-note")
+          and "取最重" in text("#m-chart-note"), [dots, text("#m-chart-note")])
+    ys = js("[...document.querySelectorAll('#m-chart .hc-dot:not(.hc-on)')].map(c=>+c.getAttribute('cy'))")
+    check("折線圖：高低對得上重量（60 < 70 = 70 < 160 lb）", ys[0] > ys[1] > ys[2] and abs(ys[1] - ys[3]) < 0.2, ys)
+    check("折線圖：橫軸跨年時標年份", js("[...document.querySelectorAll('#m-chart .hc-date')].map(t=>t.textContent)")[:2] == ["2025/12/28", "2026/1/18"],
+          js("[...document.querySelectorAll('#m-chart .hc-date')].map(t=>t.textContent)"))
+    check("折線圖：先顯示最近一天的重量", "70 kg" in text("#m-readout") and "1月18日" in text("#m-readout"), text("#m-readout"))
+    h0 = js("document.getElementById('m-readout').offsetHeight")
+    js("document.querySelector('#m-chart svg').scrollIntoView({block:'center'})")
+    pg.pump(0.2)
+    pt = js("(()=>{const r=document.querySelectorAll('#m-chart .hc-dot:not(.hc-on)')[2].getBoundingClientRect(); return [r.x+r.width/2, r.y+r.height/2]})()")
+    pg.tap(*pt)
+    pg.pump(0.2)
+    check("點圖上的點：顯示那天的重量（原本的單位＋換算）、圖不會上下跳", "160 lb（約 72.57 kg）" in text("#m-readout") and "1月11日" in text("#m-readout")
+          and js("document.getElementById('m-readout').offsetHeight") == h0, text("#m-readout"))
+    js("document.querySelector('#m-chart svg').dispatchEvent(new KeyboardEvent('keydown',{key:'ArrowLeft'})); 1")
+    check("按左鍵：換到前一天，取那天最重的 70 kg × 2 組", "70 kg" in text("#m-readout") and "1月4日" in text("#m-readout") and "2 組" in text("#m-readout"), text("#m-readout"))
+    pg.shot(os.path.join(OUT, "08_單台器材.png"))
+    js("window.scrollTo(0, 200)")
+    y0 = js("window.scrollY")
+    click("#m-list .item[data-id=h2]")
+    check("點其中一次：打開那筆紀錄的內容", wait_view("detail") and text("#d-weight") == "64 kg", text("#d-weight"))
+    click("#btn-back")
+    check("按返回：回到這台器材、捲回原本的位置", wait_view("machine") and text("#m-best") == "160 lb" and y0 > 0 and abs(js("window.scrollY") - y0) < 2,
+          [y0, js("window.scrollY")])
+    click("#m-list .item[data-id=h4]")
+    wait_view("detail")
+    click("#btn-delete")
+    confirm_ok()
+    check("刪掉最重那筆：回到這台器材，最重、筆數、圖都重算", wait_view("machine") and text("#m-best") == "70 kg" and "1月4日" in text("#m-best-when")
+          and "共 4 筆" in text("#m-count") and "換算" not in text("#m-chart-note"), [text("#m-best"), text("#m-count"), text("#m-chart-note")])
+    click("#btn-back")
+    wait_view("history")
+    click("#hist-equip .item[data-name=壺鈴]")
+    wait_view("machine")
+    check("只有 1 天紀錄的器材：不畫線、寫明原因", js("!document.querySelector('#m-chart svg')") and "2 天以上" in text("#m-chart-note")
+          and not shown("#m-readout"), text("#m-chart-note"))
+    click("#m-list .item")
+    wait_view("detail")
+    click("#btn-delete")
+    confirm_ok()
+    check("這台的紀錄全刪掉：回到照器材，那台不再列出", wait_view("history") and rows_of("#hist-equip") == [LEG, CH, "舊家的器材"], rows_of("#hist-equip"))
+
+    click("#hist-tabs button[data-tab=cal]")
+    ty, tm = int(today[:4]), int(today[5:7])
+    check("月曆：先顯示這個月，不能再往後；沒練的月份寫「沒有紀錄」", text("#cal-title") == f"{ty}年{tm}月" and js("document.getElementById('cal-next').disabled")
+          and ((ty, tm) == (2026, 1) or "沒有紀錄" in text("#cal-sum")), [text("#cal-title"), text("#cal-sum")])
+    for _ in range((ty - 2026) * 12 + tm - 1):
+        click("#cal-prev")
+    days_on = js("[...document.querySelectorAll('#cal-grid button')].map(b=>b.dataset.day)")
+    check("月曆 2026年1月：有練的日子標黃（4、5、11、18 日），先列最近那天做的", text("#cal-title") == "2026年1月"
+          and days_on == ["2026-01-04", "2026-01-05", "2026-01-11", "2026-01-18"] and "練了 4 天" in text("#cal-sum")
+          and rows_of("#cal-day") == ["h5"], [days_on, text("#cal-sum"), rows_of("#cal-day")])
+    check("月曆：1 日排在週四那一欄", js("[...document.querySelectorAll('#cal-grid .cal-d, #cal-grid > span:not(.cal-wd)')].findIndex(e=>e.textContent==='1')") == 4)
+    small = js("[...document.querySelectorAll('#cal-grid button, #cal-prev, #cal-next')].map(b=>{const r=b.getBoundingClientRect(); return [Math.round(r.width),Math.round(r.height)]}).filter(([w,h])=>w<40||h<44)")
+    check("月曆：日期格子夠大、手指點得到", not small, small)
+    tap_mid("#cal-grid button[data-day='2026-01-04']")
+    check("點 1 月 4 日：列出那天做的 2 筆", rows_of("#cal-day") == ["h3", "h2"] and "1月4日" in text("#cal-day .day-head"), rows_of("#cal-day"))
+    pg.shot(os.path.join(OUT, "09_月曆.png"))
+    click("#cal-day .item[data-id=h3]")
+    wait_view("detail")
+    click("#btn-back")
+    check("從月曆打開再返回：還在同一個月、同一天", wait_view("history") and shown("#hist-cal") and text("#cal-title") == "2026年1月"
+          and rows_of("#cal-day") == ["h3", "h2"], [text("#cal-title"), rows_of("#cal-day")])
+    click("#cal-prev")
+    check("月曆往前到最早的月份就不能再往前", text("#cal-title") == "2025年12月" and js("document.getElementById('cal-prev').disabled")
+          and rows_of("#cal-day") == ["h1"], text("#cal-title"))
+    click("#hist-tabs button[data-tab=date]")
+    check("照日期：保留原本的長清單，全部紀錄最新的在前", rows_of("#list") == ["h5", "h6", "h8", "h3", "h2", "h1"]
+          and js("[...document.querySelectorAll('#list .day-head')].length") == 5, rows_of("#list"))
+    after = js("(async()=>{const db=await import('./js/db.js'); return JSON.stringify(await db.listRecords())})()")
+    check("看過往紀錄不會改到資料（只少了剛才刪掉的 2 筆）", json.loads(after) == [r for r in json.loads(before) if r["id"] not in ("h4", "h7")])
+    go_home()
+    click("#btn-history")
+    wait_view("history")
+    check("從主畫面再進來：回到「照器材」", text("#hist-tabs button.on") == "照器材" and shown("#hist-equip"))
+    # 小螢幕（iPhone SE 寬 320）：不會左右溢出
+    pg.cmd("Emulation.setDeviceMetricsOverride", width=320, height=568, deviceScaleFactor=2, mobile=True)
+    wide = {}
+    for t in ("equip", "cal", "date"):
+        click(f"#hist-tabs button[data-tab={t}]")
+        pg.pump(0.2)
+        wide[t] = js("document.documentElement.scrollWidth")
+    click("#hist-tabs button[data-tab=equip]")
+    click("#hist-equip .item")
+    wait_view("machine")
+    pg.pump(0.2)
+    wide["machine"] = js("document.documentElement.scrollWidth")
+    check("小螢幕（寬 320）：過往紀錄、單台器材都不會左右溢出", all(w == 320 for w in wide.values()), wide)
+    w0 = js("document.querySelector('#m-chart svg').getBoundingClientRect().width")
+    pg.cmd("Emulation.setDeviceMetricsOverride", width=390, height=844, deviceScaleFactor=3, mobile=True)
+    check("畫面變寬（轉方向）：折線圖跟著重畫", wait(f"+document.querySelector('#m-chart svg').getAttribute('width') > {w0} + 50", 5),
+          [w0, js("document.querySelector('#m-chart svg').getAttribute('width')")])
+
     # ---------- 13. 清空後匯入還原 ----------
     pg.clear_indexeddb(BASE)
     pg.open(URL)
     wait("window.__fitnessReady === true", 30)
-    check("清空資料後是空清單", items() == 0)
+    click("#btn-history")
+    check("清空資料後是空清單", wait_view("history") and shown("#list-empty") and items() == 0)
+    go_home()
     click("#btn-settings")
     pg.set_files("#in-import", [os.path.join(FIX, "not-backup.json")])
     confirm_ok()
@@ -808,7 +1013,7 @@ try:
         check("匯入備份", wait("document.getElementById('backup-result').textContent.includes('匯入完成')", 20), text("#backup-result"))
         check("匯入後自訂器材回來", "臀部外展機" in text("#s-custom-equip"))
         check("匯入不會帶回金鑰（要重新輸入）", "還沒設定" in text("#key-status"))
-        click("#btn-back")
+        open_tab("date")
         check("匯入後清單 3 筆、縮圖有載入", wait("document.querySelectorAll('#list .item').length === 3")
               and wait("document.querySelectorAll('#list .item .pic img').length === 3"))
 
@@ -817,6 +1022,7 @@ try:
                      and "ERR_BLOCKED_BY_CLIENT" not in e and "ERR_INTERNET_DISCONNECTED" not in e]
     check("過程中沒有其他錯誤（含 CSP 阻擋）", not errors_online, errors_online[:5])
     pg.shot(os.path.join(OUT, "05_匯入後清單.png"))
+    go_home()
     click("#btn-settings")
     pg.shot(os.path.join(OUT, "06_設定.png"))
 
@@ -829,6 +1035,7 @@ try:
     server.wait(5)
     pg.open(URL)
     check("伺服器關掉後仍能開啟 App", wait("window.__fitnessReady === true", 30))
+    open_tab("date")
     check("離線時資料照常顯示", items() == 3)
 finally:
     pg.close()

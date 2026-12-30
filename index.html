@@ -31,8 +31,8 @@
 <main id="app">
   <p id="boot-msg" class="empty">載入中…</p>
 
-  <!-- 紀錄清單 -->
-  <section id="view-list" class="view" hidden>
+  <!-- 主畫面：兩顆大按鈕（v1.6.0） -->
+  <section id="view-home" class="view" hidden>
     <div id="install-hint" class="banner tip" hidden>
       <span>現在是在 Safari 裡開，資料會跟主畫面的 App 分開存。建議先「加入主畫面」，再從圖示打開來記錄（步驟在「設定」最下面）。</span>
     </div>
@@ -40,9 +40,54 @@
       <span id="backup-reminder-text"></span>
       <button id="btn-go-backup" class="btn small">去備份</button>
     </div>
-    <button id="btn-new" class="btn primary big">＋ 新增紀錄</button>
-    <div id="list"></div>
-    <p id="list-empty" class="empty" hidden>還沒有紀錄。<br>健身完按上面的按鈕，拍下器材和配重片就能記錄。</p>
+    <button id="btn-new" class="btn primary home-btn">＋ 新增紀錄</button>
+    <button id="btn-history" class="btn home-btn">查看過往紀錄</button>
+  </section>
+
+  <!-- 過往紀錄：照器材／月曆／照日期（v1.6.0） -->
+  <section id="view-history" class="view" hidden>
+    <div id="hist-tabs" class="seg full" role="radiogroup" aria-label="查看方式">
+      <button type="button" role="radio" data-tab="equip">照器材</button>
+      <button type="button" role="radio" data-tab="cal">月曆</button>
+      <button type="button" role="radio" data-tab="date">照日期</button>
+    </div>
+    <p id="list-empty" class="empty" hidden>還沒有紀錄。<br>健身完按「＋ 新增紀錄」，拍下器材和配重片就能記錄。</p>
+    <div id="hist-equip" hidden></div>
+    <div id="hist-cal" hidden>
+      <div class="card">
+        <div class="row cal-head">
+          <button id="cal-prev" type="button" class="btn" aria-label="上個月">‹</button>
+          <h2 id="cal-title" class="grow center"></h2>
+          <button id="cal-next" type="button" class="btn" aria-label="下個月">›</button>
+        </div>
+        <div id="cal-grid" class="cal-grid"></div>
+        <p id="cal-sum" class="hint center"></p>
+      </div>
+      <div id="cal-day"></div>
+    </div>
+    <div id="hist-date" hidden><div id="list"></div></div>
+  </section>
+
+  <!-- 單台器材的過往紀錄：最重、折線圖、每次（v1.6.0） -->
+  <section id="view-machine" class="view" hidden>
+    <div class="card">
+      <div id="m-head" class="m-head"></div>
+      <div>
+        <span class="label">最重紀錄</span>
+        <p id="m-best" class="big-weight"></p>
+        <p id="m-best-when" class="hint"></p>
+      </div>
+    </div>
+    <div class="card">
+      <h2>重量變化</h2>
+      <p id="m-readout" class="m-readout" aria-live="polite" hidden></p>
+      <div id="m-chart"></div>
+      <p id="m-chart-note" class="hint"></p>
+    </div>
+    <div>
+      <h2 id="m-count" class="day-head"></h2>
+      <div id="m-list"></div>
+    </div>
   </section>
 
   <!-- 新增／修改 -->
