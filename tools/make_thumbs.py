@@ -19,6 +19,8 @@ HEAD = "<!-- 健身紀錄 器材清單縮圖（原創線條圖；tools/make_thum
 
 
 ARROW = 'stroke="#ffc928" stroke-width="3.5"'  # 黃色節奏箭頭的線（箭頭尖是黃色 polygon）
+TICK = 'stroke="#4b535e" stroke-width="3"'      # 會往後跑的地面記號（有氧）：縮圖太小，看起來像雜點
+INSET_X = {"jump_rope": 190}  # 右邊有「側面看」小框的動作：整個落在這條 x 右邊的東西都不放進縮圖，不然人會被縮得很小
 ASPECT = 1.6  # 跟原圖一樣 320:200
 PAD = 8
 THICK = 1.6   # 縮小後線太細，線條加粗
@@ -33,6 +35,14 @@ def nums(s, attr):
 def is_arrow_tip(s):
     """黃色三角形＝節奏箭頭的尖；四個點以上的 polygon 是身體（例如握力訓練機的手掌），要留著。"""
     return s.startswith("<polygon") and 'fill="#ffc928"' in s and len(nums(s, "points")) == 6
+
+
+def left_x(s):
+    """這個圖形最左邊的 x。"""
+    if s.startswith("<circle"):
+        return nums(s, "cx")[0] - nums(s, "r")[0]
+    pts = nums(s, "points")
+    return min(pts[0::2]) if pts else float("-inf")
 
 
 def bbox_of(elems):
@@ -65,7 +75,7 @@ def bbox_of(elems):
     return x0, y0, w, h
 
 
-def thumb(src):
+def thumb(src, inset_x=float("inf")):
     keep = []
     head = None
     for ln in src.splitlines():
@@ -75,8 +85,10 @@ def thumb(src):
         if s.startswith("<svg"):
             head = ln
             continue
-        if s.startswith("<text") or RED in s or ARROW in s or is_arrow_tip(s):
-            continue  # 文字、紅色警示點、黃色節奏箭頭都拿掉
+        if s.startswith("<text") or RED in s or ARROW in s or TICK in s or is_arrow_tip(s):
+            continue  # 文字、紅色警示點、黃色節奏箭頭、地面記號都拿掉
+        if left_x(s) > inset_x:
+            continue  # 「側面看」小框
         ln = re.sub(r'stroke-width="([\d.]+)"', lambda m: f'stroke-width="{float(m.group(1)) * THICK:g}"', ln)
         if s.startswith("<circle"):
             ln = re.sub(r'\sr="([\d.]+)"', lambda m: f' r="{float(m.group(1)) * BIG_R:g}"', ln)
@@ -96,7 +108,7 @@ def main(names):
         names = sorted(f[:-4] for f in os.listdir(SRC) if f.endswith(".svg"))
     for n in names:
         with open(os.path.join(SRC, f"{n}.svg"), encoding="utf-8") as f:
-            t = thumb(f.read())
+            t = thumb(f.read(), INSET_X.get(n, float("inf")))
         p = os.path.join(OUT, f"{n}.svg")
         with open(p, "w", encoding="utf-8") as f:
             f.write(t)

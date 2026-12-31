@@ -114,6 +114,7 @@ MULTI = {_e["name"]: _e["motions"] for _e in _eq if _e.get("motions")}  # 一台
 for _e in _eq:
     for _m in _e.get("motions") or ([_e["motion"]] if _e.get("motion") else []):
         BY_MOTION.setdefault(_m, _e["name"])
+CARDIO = [m for m, v in MOTIONS.items() if v.get("cardio")]  # 有氧的動作（v1.7.0；不在器材清單，用項目 id 對）
 # AI 回傳改名前的舊名稱（例如舊紀錄、或 AI 照舊習慣回答）
 AI_OLD = {**AI_OK, "equipment": "腿推機", "weight": 50, "how_read": "插銷在 50 KGS 那片"}
 
@@ -144,7 +145,13 @@ check("sw.js 快取清單的檔案都存在", not missing, missing)
 not_cached = [f"js/{f}" for f in os.listdir(os.path.join(ROOT, "js")) if f.endswith(".js") and f"js/{f}" not in assets]
 check("js/ 每個檔都在離線快取清單裡", not not_cached, not_cached)
 # 示意圖：每種動作都有圖、有 4 點要點、有進離線快取；沒有用不到的圖
-used = set(BY_MOTION)
+used = set(BY_MOTION) | set(CARDIO)
+_types = json.loads(subprocess.run(
+    ["node", "--no-warnings", "--input-type=module", "-e",
+     "import * as c from './js/cardio.js'; console.log(JSON.stringify(c.CARDIO_TYPES.map(t => t.id)))"],
+    cwd=ROOT, capture_output=True, text=True, check=True).stdout)
+check("有氧：「其他」以外的 11 種都有動作說明，跟重訓的動作不重複", set(CARDIO) == set(_types) - {"other"} and len(CARDIO) == 11
+      and not set(CARDIO) & set(BY_MOTION), sorted(set(_types) ^ set(CARDIO)))
 svgs = {f[:-4] for f in os.listdir(os.path.join(ROOT, "illus")) if f.endswith(".svg")}
 check("每種動作都有示意圖、沒有多餘的圖", used == svgs, [sorted(used - svgs), sorted(svgs - used)])
 bad_tips = [m for m in used if m not in MOTIONS or len(MOTIONS[m].get("tips", [])) != 4
@@ -194,14 +201,14 @@ for m in ANIM:
         if b == "general" and (x.get("rule", "rom") not in GENERAL_RULES or any(i not in SOURCES for i in x.get("ref", []))):
             bad_mk.append([m, x.get("what"), "一般原則的依據查不到"])
 check("常見錯誤：每種 2 個（受傷、效果），出處查得到、找不到來源的不畫動畫", not bad_mk, bad_mk)
-check("每種動作都有動畫和常見錯誤（45 種）", set(ANIM) == used and len(ANIM) == 45, sorted(used - set(ANIM)))
+check("每種動作都有動畫和常見錯誤（重訓 45 種、有氧 11 種）", set(ANIM) == used and len(ANIM) == 56, sorted(used - set(ANIM)))
 n_kind = {k: sum(x["basis"] == k for m in ANIM for x in MOTIONS[m]["mistakes"]) for k in ("source", "general", "none")}
-check("常見錯誤 90 格：有出處 68、一般原則 15、找不到來源 7（12-21 的 60 格＋12-31 補的 15 種 30 格，跟審核通過的草稿一樣）",
-      n_kind == {"source": 68, "general": 15, "none": 7}, n_kind)
+check("常見錯誤 112 格：有出處 87、一般原則 15、找不到來源 10（重訓 90 格＋有氧 22 格，跟審核通過的草稿一樣）",
+      n_kind == {"source": 87, "general": 15, "none": 10}, n_kind)
 odd = [f for f in have_anim if re.search("[\u26a0\ufe0f]", open(os.path.join(anim_dir, f), encoding="utf-8").read())]
 check("動畫裡沒有手機字型可能缺的符號（⚠）", not odd, odd)
 bad_src = [k for k, v in SOURCES.items() if v.get("org") not in ORGS or not v.get("title")
-           or not re.match(r"https://(www\.acefitness\.org|www\.nsca\.com|doi\.org|digitalcommons\.sacredheart\.edu)/", v.get("url", ""))]
+           or not re.match(r"https://(www\.acefitness\.org|www\.nsca\.com|acsm\.org|doi\.org|digitalcommons\.sacredheart\.edu)/", v.get("url", ""))]
 check("出處：機構是 ACE／NSCA／ACSM、網址是這幾個機構的網站", not bad_src and all(g in SOURCES for g in GENERAL_SOURCES), bad_src)
 names = {n for n, _ in PRESET}
 bad_vid = [k for k, v in VIDEOS.items() if k not in names or not re.fullmatch(r"[\w-]{11}", v.get("id", ""))
@@ -221,7 +228,7 @@ check("人體小圖：寫了「練哪裡」的動作都有圖、沒有多餘的"
 bad_mu = [m for m, v in MUSC.items() if not v.get("names") or not all(len(n) == 2 and n[0] and (n[1] or "沒寫肌肉名稱" in v.get("note", "")) for n in v["names"])
           or not v.get("src") or not all(x in SOURCES for x in v["src"])]
 check("「練哪裡」：每項有白話位置和肌肉名稱（來源沒寫肌肉名稱的要註明）、出處查得到", bool(MUSC) and not bad_mu, bad_mu)
-check("「練哪裡」：45 種動作都寫了", set(MOTIONS) == set(MUSC) and len(MUSC) == 45, sorted(set(MOTIONS) - set(MUSC)))
+check("「練哪裡」：56 種動作都寫了", set(MOTIONS) == set(MUSC) and len(MUSC) == 56, sorted(set(MOTIONS) - set(MUSC)))
 check("來源說法不同的兩種（髖外展、仰臥拉舉）有註明", all("說法不同" in MUSC[m].get("note", "") for m in ("abductor", "pullover")))
 _mb = open(os.path.join(ROOT, "tools", "make_body.py"), encoding="utf-8").read()
 _mbns = {"__name__": "make_body", "__file__": os.path.join(ROOT, "tools", "make_body.py")}
@@ -340,11 +347,47 @@ try:
                          and "ERR_BLOCKED_BY_CLIENT" not in e and "ERR_INTERNET_DISCONNECTED" not in e]
         check("過程中沒有其他錯誤（含 CSP 阻擋）", not errors_online, errors_online[:5])
 
+    def guide_ok(m):
+        """「怎麼操作」正開著動作 m：正確動畫會動、錯誤示範張數對、出處或「一般原則」寫對；回傳有問題的地方。"""
+        mk_want = MOTIONS[m]["mistakes"]
+        n_anim = sum(1 for x in mk_want if x.get("anim"))
+        ok_stage = wait(f"document.getElementById('guide-title').textContent === {json.dumps(MOTIONS[m]['title'])}"
+                        " && !!document.querySelector('#guide-stage svg animate')", 5)
+        click("#btn-guide-mistakes")
+        ok_mk = wait(f"document.querySelectorAll('#guide-mistakes .mk-stage svg').length === {n_anim}", 5)
+        cards = js("(()=>[...document.querySelectorAll('#guide-mistakes .mistake')].map(s=>({what:s.querySelector('.mk-what').textContent,"
+                   "stage:!!s.querySelector('.mk-stage'), src:(s.querySelector('.mk-src')||{}).textContent||'',"
+                   "general:!!s.querySelector('.tag-general'), links:[...s.querySelectorAll('.mk-src a')].map(a=>a.href)})))()")
+        bad = []
+        if not ok_stage:
+            bad.append("正確動畫沒出現")
+        if not ok_mk or js("document.querySelectorAll('#guide-mistakes .hint').length"):
+            bad.append("錯誤示範動畫張數不對或讀不到")
+        for x, c in zip(mk_want, cards):
+            if c["what"] != (x["what"] if x["basis"] == "none" else "✗ " + x["what"]) or c["stage"] != bool(x.get("anim")):
+                bad.append(["文字或動畫不對", x["what"]])
+            if x["basis"] == "source" and ("出處：" not in c["src"] or c["general"]
+                                           or c["links"] != [SOURCES[i]["url"] for i in x["src"]]):
+                bad.append(["出處不對", x["what"], c["src"]])
+            if x["basis"] == "general":
+                rule = GENERAL_RULES[x.get("rule", "rom")]
+                refs = [SOURCES[i]["url"] for i in x.get("ref", [])]
+                if (not c["general"] or rule["text"] not in c["src"]
+                        or c["links"] != [SOURCES[i]["url"] for i in rule["src"]] + refs
+                        or (("正確做法參考" in c["src"]) != bool(refs))):
+                    bad.append(["一般原則不對", x["what"], c["src"]])
+            if x["basis"] == "none" and (c["src"] or c["stage"]):
+                bad.append(["找不到來源的卻有出處或動畫", x["what"]])
+        if len(cards) != 2:
+            bad.append(f"錯誤卡片 {len(cards)} 張")
+        click("#btn-guide-mistakes")
+        return bad
+
     def test_anim():
         """45 種動作逐台點過＋動畫排版（要先在新增紀錄的表單上）。"""
         # 45 種動作逐台點過：正確動畫會動、錯誤示範張數對、出處或「一般原則」寫對
         per = []
-        for m in sorted(ANIM):
+        for m in sorted(BY_MOTION):
             click("#f-bodypart button[data-part='']")
             set_val("#f-equipment", "")
             set_val("#f-equipment", BY_MOTION[m])
@@ -354,41 +397,10 @@ try:
                 per.append([m, ["切換動作的按鈕不對", chips]])
             if both:
                 click(f"#guide-variants button[data-id={m}]")
-            mk_want = MOTIONS[m]["mistakes"]
-            n_anim = sum(1 for x in mk_want if x.get("anim"))
-            ok_stage = wait(f"document.getElementById('guide-title').textContent === {json.dumps(MOTIONS[m]['title'])}"
-                            " && !!document.querySelector('#guide-stage svg animate')", 5)
-            click("#btn-guide-mistakes")
-            ok_mk = wait(f"document.querySelectorAll('#guide-mistakes .mk-stage svg').length === {n_anim}", 5)
-            cards = js("(()=>[...document.querySelectorAll('#guide-mistakes .mistake')].map(s=>({what:s.querySelector('.mk-what').textContent,"
-                       "stage:!!s.querySelector('.mk-stage'), src:(s.querySelector('.mk-src')||{}).textContent||'',"
-                       "general:!!s.querySelector('.tag-general'), links:[...s.querySelectorAll('.mk-src a')].map(a=>a.href)})))()")
-            bad = []
-            if not ok_stage:
-                bad.append("正確動畫沒出現")
-            if not ok_mk or js("document.querySelectorAll('#guide-mistakes .hint').length"):
-                bad.append("錯誤示範動畫張數不對或讀不到")
-            for x, c in zip(mk_want, cards):
-                if c["what"] != (x["what"] if x["basis"] == "none" else "✗ " + x["what"]) or c["stage"] != bool(x.get("anim")):
-                    bad.append(["文字或動畫不對", x["what"]])
-                if x["basis"] == "source" and ("出處：" not in c["src"] or c["general"]
-                                               or c["links"] != [SOURCES[i]["url"] for i in x["src"]]):
-                    bad.append(["出處不對", x["what"], c["src"]])
-                if x["basis"] == "general":
-                    rule = GENERAL_RULES[x.get("rule", "rom")]
-                    refs = [SOURCES[i]["url"] for i in x.get("ref", [])]
-                    if (not c["general"] or rule["text"] not in c["src"]
-                            or c["links"] != [SOURCES[i]["url"] for i in rule["src"]] + refs
-                            or (("正確做法參考" in c["src"]) != bool(refs))):
-                        bad.append(["一般原則不對", x["what"], c["src"]])
-                if x["basis"] == "none" and (c["src"] or c["stage"]):
-                    bad.append(["找不到來源的卻有出處或動畫", x["what"]])
-            if len(cards) != 2:
-                bad.append(f"錯誤卡片 {len(cards)} 張")
-            click("#btn-guide-mistakes")
+            bad = guide_ok(m)
             if bad:
                 per.append([m, bad])
-        check(f"每種動作逐台點過：正確動畫會出現、錯誤示範張數對、出處或「一般原則」寫對（{len(ANIM)} 種）", not per, per)
+        check(f"每種動作逐台點過：正確動畫會出現、錯誤示範張數對、出處或「一般原則」寫對（重訓 {len(BY_MOTION)} 種）", not per, per)
         # 排版：每張動畫 0～6 秒每 0.25 秒，字不超出畫面、兩段字不疊在一起（tests/anim_layout.js）
         lay = js("(" + open(os.path.join(HERE, "anim_layout.js"), encoding="utf-8").read().strip() + f")({json.dumps(have_anim)}, 'illus/anim/')")
         check(f"動畫排版：字不超出畫面、兩段字不疊在一起（{len(have_anim)} 張，每 0.25 秒）", not lay, lay[:8])
@@ -666,8 +678,31 @@ try:
         for t in ("treadmill", "swim", "other", "elliptical"):
             pick_type(t)
             wide[t] = js("document.documentElement.scrollWidth")
+        for t in CARDIO:  # 「怎麼操作」和常見錯誤也不能撐寬
+            pick_type(t)
+            click("#btn-guide-mistakes")
+            wide[f"{t}（常見錯誤）"] = js("document.documentElement.scrollWidth")
         check("小螢幕（寬 320）有氧的每個畫面都不會左右溢出", all(v <= 320 for v in wide.values()), wide)
         pg.shot(os.path.join(OUT, "16_有氧_小螢幕.png"))
+        # 11 種有氧逐項點過：縮圖、人體小圖、動畫、錯誤示範、出處
+        per = []
+        for m in CARDIO:
+            pick_type(m)
+            bad = guide_ok(m)
+            aria = js("document.getElementById('guide-stage').getAttribute('aria-label')")
+            if "用力 2 秒" in aria or (MOTIONS[m].get("pace") or "連續動作") not in aria:
+                bad.append(["動畫的說明不對", aria])
+            if not wait("(()=>{const i=document.querySelector('#guide-muscles .gm-body'); return !!i && i.complete && i.naturalWidth > 0})()", 5):
+                bad.append("人體小圖沒出現")
+            if ("座椅" in text("#guide-note")) == (MOTIONS[m].get("machine") is False):
+                bad.append(["一般動作要點那行不對", text("#guide-note")])
+            if not js(f"(()=>{{const i=document.querySelector('#c-types button[data-id={m}] img'); return !!i && i.naturalWidth > 0}})()"):
+                bad.append("項目按鈕沒有縮圖")
+            if bad:
+                per.append([m, bad])
+        check(f"有氧逐項點過：縮圖、人體小圖、正確動畫、錯誤示範張數、出處都對（{len(CARDIO)} 種）", not per, per)
+        pick_type("other")
+        check("「其他」沒有示意圖，不顯示「怎麼操作」", not shown("#guide"))
         pg.cmd("Emulation.setDeviceMetricsOverride", width=390, height=844, deviceScaleFactor=3, mobile=True)
         click("#btn-back")
         confirm_ok()

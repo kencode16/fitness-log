@@ -1,0 +1,19 @@
+<!-- 健身紀錄 器材清單縮圖（原創線條圖；tools/make_thumbs.py 從 illus/ 的靜態示意圖產生，不要手改） -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-22.8 33.4 255.7 159.8" width="160" height="100" aria-hidden="true">
+  <polyline points="40,182 170,182" stroke="#3a414b" stroke-width="6.4" stroke-linecap="round" fill="none"/>
+  <polyline points="97.5,120.2 95.8,150.7 97,175" stroke="#eef0f3" stroke-width="11.2" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+  <polyline points="97,175 95.9,178.6 95.3,179.2" stroke="#eef0f3" stroke-width="11.2" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+  <polyline points="95.9,153.2 96.8,170.1" stroke="#ffc928" stroke-width="11.2" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+  <polyline points="110.5,120.2 112.2,150.7 111,175" stroke="#eef0f3" stroke-width="11.2" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+  <polyline points="111,175 112.1,178.6 112.7,179.2" stroke="#eef0f3" stroke-width="11.2" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+  <polyline points="112.1,153.2 111.2,170.1" stroke="#ffc928" stroke-width="11.2" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+  <polyline points="97.5,120.2 110.5,120.2" stroke="#eef0f3" stroke-width="11.2" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+  <polyline points="104,120.2 104,81.3" stroke="#eef0f3" stroke-width="11.2" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+  <polyline points="90.9,81.3 117.1,81.3" stroke="#eef0f3" stroke-width="11.2" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+  <circle cx="104" cy="64" r="12.5" fill="#eef0f3"/>
+  <polyline points="76.1,119.7 64.8,119.7" stroke="#5b6470" stroke-width="14.4" stroke-linecap="round" fill="none"/>
+  <polyline points="90.9,81.3 79.1,101.8 76.1,119.7" stroke="#eef0f3" stroke-width="11.2" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+  <polyline points="131.9,119.7 143.2,119.7" stroke="#5b6470" stroke-width="14.4" stroke-linecap="round" fill="none"/>
+  <polyline points="117.1,81.3 128.9,101.8 131.9,119.7" stroke="#eef0f3" stroke-width="11.2" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+  <polyline points="143.2,119.7 142.8,101.5 141.7,88.9 139.9,78.3 137.3,69.2 134,61.5 130,55.2 125.4,50.2 119.9,46.6 113.4,44.5 104,43.8 94.6,44.5 88.1,46.6 82.6,50.2 78,55.2 74,61.5 70.7,69.2 68.1,78.3 66.3,88.9 65.2,101.5 64.8,119.7" stroke="#9aa3ae" stroke-width="4.8" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+</svg>

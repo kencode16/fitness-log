@@ -1,0 +1,24 @@
+<!-- 健身紀錄 器材清單縮圖（原創線條圖；tools/make_thumbs.py 從 illus/ 的靜態示意圖產生，不要手改） -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="75.3 43.4 242.9 151.8" width="160" height="100" aria-hidden="true">
+  <polyline points="25,182 304,182" stroke="#3a414b" stroke-width="6.4" stroke-linecap="round" fill="none"/>
+  <polyline points="92,156.5 256,156.5" stroke="#3a414b" stroke-width="6.4" stroke-linecap="round" fill="none"/>
+  <polyline points="98,156.5 98,182" stroke="#3a414b" stroke-width="6.4" stroke-linecap="round" fill="none"/>
+  <polyline points="256,156.5 256,182" stroke="#3a414b" stroke-width="6.4" stroke-linecap="round" fill="none"/>
+  <polyline points="279,131 279,182" stroke="#3a414b" stroke-width="6.4" stroke-linecap="round" fill="none"/>
+  <polyline points="285.1,117.3 272.9,144.7" stroke="#3a414b" stroke-width="6.4" stroke-linecap="round" fill="none"/>
+  <polyline points="292.7,137.1 265.3,124.9" stroke="#3a414b" stroke-width="6.4" stroke-linecap="round" fill="none"/>
+  <polyline points="303,131 302.2,137.2 299.8,143 296,148 291,151.8 285.2,154.2 279,155 272.8,154.2 267,151.8 262,148 258.2,143 255.8,137.2 255,131 255.8,124.8 258.2,119 262,114 267,110.2 272.8,107.8 279,107 285.2,107.8 291,110.2 296,114 299.8,119 302.2,124.8 303,131" stroke="#5b6470" stroke-width="14.4" stroke-linecap="round" fill="none"/>
+  <polyline points="187.5,158 205.5,141.8" stroke="#5b6470" stroke-width="14.4" stroke-linecap="round" fill="none"/>
+  <polyline points="199.5,152 211.5,156.5" stroke="#3a414b" stroke-width="6.4" stroke-linecap="round" fill="none"/>
+  <polyline points="102.4,147.5 121.4,147.5" stroke="#5b6470" stroke-width="14.4" stroke-linecap="round" fill="none"/>
+  <polyline points="119.1,115 259,113" stroke="#3a414b" stroke-width="4" stroke-linecap="round" fill="none"/>
+  <circle cx="98.3" cy="68.5" r="15" fill="#eef0f3"/>
+  <polyline points="112.4,136 101.6,89.2" stroke="#eef0f3" stroke-width="11.2" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+  <polyline points="106.5,110.3 101.6,89.2" stroke="#ffc928" stroke-width="11.2" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+  <polyline points="151.3,133.2 186,146" stroke="#eef0f3" stroke-width="11.2" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+  <polyline points="184.7,150.5 200.3,136.5" stroke="#eef0f3" stroke-width="11.2" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+  <polyline points="107.5,123.8 106.9,128.4 106.8,132.3 107.4,135.5 108.5,137.9 110.2,139.6 112.5,140.6 115.4,140.8 118.8,140.2 122.9,138.9 127.5,136.9" stroke="#ffc928" stroke-width="11.2" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+  <polyline points="112.4,136 151.3,133.2" stroke="#ffc928" stroke-width="11.2" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+  <polyline points="101.6,89.2 91.2,117.4 119.1,115" stroke="#eef0f3" stroke-width="11.2" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+  <circle cx="121.1" cy="115" r="6.25" fill="#5b6470"/>
+</svg>

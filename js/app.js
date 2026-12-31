@@ -929,6 +929,7 @@ function showGuide(target, id = target.motions[0]) {
   $('guide-tips').replaceChildren(...(g ? g.tips.map((t) => el('li', null, t)) : []));
   $('guide-tips').hidden = !g;
   $('guide-note').hidden = !g;
+  $('guide-note').textContent = g?.machine === false ? '一般動作要點。' : '一般動作要點；座椅、靠墊怎麼調以機台上的說明為準。';
   const v = VIDEOS[name];
   $('guide-video').hidden = !(v && isVideoId(v.id));
   if (v && isVideoId(v.id)) {
@@ -1077,7 +1078,11 @@ function renderMuscles(g) {
   src.append('出處：');
   appendByOrg(src, mu.src);
   if (mu.note) src.append(`（${mu.note}）`);
-  p.replaceChildren(el('span', 'gm-what', `練到：${mu.names.map(([a, b]) => (b ? `${a}（${b}）` : a)).join('、')}`), src);
+  const text = el('span', 'gm-text');
+  text.append(el('span', 'gm-what', `練到：${mu.names.map(([a, b]) => (b ? `${a}（${b}）` : a)).join('、')}`), src);
+  // 重訓的人體小圖在上面的「器材」按鈕裡；有氧沒有那顆按鈕，放在這裡
+  p.classList.toggle('with-body', !!g.cardio);
+  p.replaceChildren(...(g.cardio ? [picImg('gm-body', `illus/body/${mu.fig}.svg`, 70, 85)] : []), text);
   p.hidden = false;
 }
 
@@ -1100,7 +1105,7 @@ function mistakeCard(g, m, i) {
 function renderGuideAnim(g) {
   const token = ++anim.token;
   $('guide-anim').hidden = false;
-  $('guide-stage').setAttribute('aria-label', `${g.alt}（動畫：用力 2 秒、停 1 秒、慢慢放回 3 秒）`);
+  $('guide-stage').setAttribute('aria-label', `${g.alt}（動畫：${g.pace || (g.cardio ? '連續動作，放慢播放' : '用力 2 秒、停 1 秒、慢慢放回 3 秒')}）`);
   $('guide-stage').replaceChildren();
   $('guide-mistakes').replaceChildren(...g.mistakes.map((m, i) => mistakeCard(g, m, i)));
   setAnimPaused(reduceMotion.matches); // 手機開「減少動態效果」時不自己動，按「▶ 播放」才播

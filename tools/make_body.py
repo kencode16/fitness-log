@@ -52,6 +52,11 @@ FIGURES = {
     "lower_back_glutes": {"front": [], "back": ["lower_back", "glutes"]},
     "delts_glutes_quads": {"front": ["front_delts", "quads"], "back": ["rear_delts", "glutes"]},
     "traps_glutes_quads": {"front": ["quads"], "back": ["traps", "glutes"]},
+    # 12-31 有氧用的（v1.7.0）
+    "legs_all": {"front": ["quads"], "back": ["glutes", "hamstrings", "calves"]},
+    "quads_glutes_hams_back": {"front": ["quads"], "back": ["mid_back", "glutes", "hamstrings"]},
+    "swim": {"front": ["front_delts", "obliques"], "back": ["lats", "rear_delts"]},
+    "whole": {"front": ["whole"], "back": ["whole"]},   # 橢圓機：原文只寫上半身和下半身，不挑肌肉，頭以外整個塗
 }
 
 
@@ -111,11 +116,12 @@ REGIONS = {
     "glute_med": lambda cx: both(cx, lambda c, s: [poly([(c + s * 10.2, 62), (c + s * 3.5, 64), (c + s * 6, 72), (c + s * 11.9, 76)], HOT)]),
     "hamstrings": lambda cx: both(cx, lambda c, s: [line(c + s * 6.7, 84, c + s * 7.3, 100, 8, HOT)]),
     "calves": lambda cx: both(cx, lambda c, s: [line(c + s * 7.5, 108, c + s * 7.5, 120, 7, HOT)]),
+    "whole": lambda cx: [s.replace(BODY, HOT) for s in base(cx)[1:]],
     "neck": lambda cx: [line(cx, 21.5, cx, 25.5, 7.5, HOT)],
     "neck_front": lambda cx: [line(cx, 21.5, cx, 25.5, 7.5, HOT)],
 }
 FRONT_ONLY = {"chest", "front_delts", "biceps", "forearms", "abs", "obliques", "quads", "adductors", "tibialis", "neck_front"}
-BOTH_SIDES = {"side_delts"}
+BOTH_SIDES = {"side_delts", "whole"}
 
 
 def render(name):

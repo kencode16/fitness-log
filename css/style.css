@@ -319,6 +319,9 @@ body.sheet-open { overflow: hidden; }
 .eq-row.new .eq-name { color: var(--accent); }
 
 .guide-muscles { margin: 8px 0 0; }
+.guide-muscles.with-body { display: flex; align-items: center; gap: 12px; }
+.guide-muscles .gm-body { flex: 0 0 70px; width: 70px; height: 85px; }
+.guide-muscles .gm-text { display: block; min-width: 0; }
 .guide-muscles .gm-what { display: block; font-weight: 600; color: var(--accent); }
 .guide-muscles .mk-src { display: block; margin: 2px 0 0; }
 

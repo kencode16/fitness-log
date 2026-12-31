@@ -1,0 +1,32 @@
+<!-- 健身紀錄 器材示意圖（原創線條圖，Claude 繪製；tools/make_anim.py 產生，不要手改） -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 200" width="320" height="200" role="img" aria-label="跳繩動畫（正面，右下小圖是側面的腿）：挺胸、手臂靠近身體、手肘微彎，用手帶動繩子，雙腳一起輕輕跳起，繩子剛好從腳下過，前腳掌先著地、膝蓋微彎，再讓腳跟落下">
+  <polyline points="40,182 170,182" stroke="#3a414b" stroke-width="4" stroke-linecap="round" fill="none"/>
+  <polyline points="97.5,120.2 95.8,150.7 97,175" stroke="#eef0f3" stroke-width="7" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+  <polyline points="97,175 95.9,178.6 95.3,179.2" stroke="#eef0f3" stroke-width="7" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+  <polyline points="95.9,153.2 96.8,170.1" stroke="#ffc928" stroke-width="7" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+  <polyline points="110.5,120.2 112.2,150.7 111,175" stroke="#eef0f3" stroke-width="7" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+  <polyline points="111,175 112.1,178.6 112.7,179.2" stroke="#eef0f3" stroke-width="7" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+  <polyline points="112.1,153.2 111.2,170.1" stroke="#ffc928" stroke-width="7" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+  <polyline points="97.5,120.2 110.5,120.2" stroke="#eef0f3" stroke-width="7" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+  <polyline points="104,120.2 104,81.3" stroke="#eef0f3" stroke-width="7" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+  <polyline points="90.9,81.3 117.1,81.3" stroke="#eef0f3" stroke-width="7" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+  <circle cx="104" cy="64" r="10" fill="#eef0f3"/>
+  <polyline points="76.1,119.7 64.8,119.7" stroke="#5b6470" stroke-width="9" stroke-linecap="round" fill="none"/>
+  <polyline points="90.9,81.3 79.1,101.8 76.1,119.7" stroke="#eef0f3" stroke-width="7" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+  <polyline points="131.9,119.7 143.2,119.7" stroke="#5b6470" stroke-width="9" stroke-linecap="round" fill="none"/>
+  <polyline points="117.1,81.3 128.9,101.8 131.9,119.7" stroke="#eef0f3" stroke-width="7" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+  <polyline points="143.2,119.7 142.8,101.5 141.7,88.9 139.9,78.3 137.3,69.2 134,61.5 130,55.2 125.4,50.2 119.9,46.6 113.4,44.5 104,43.8 94.6,44.5 88.1,46.6 82.6,50.2 78,55.2 74,61.5 70.7,69.2 68.1,78.3 66.3,88.9 65.2,101.5 64.8,119.7" stroke="#9aa3ae" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+  <polyline points="212,94 308,94 308,190 212,190 212,94" stroke="#3a414b" stroke-width="2.5" stroke-linecap="round" fill="none"/>
+  <text x="219" y="110" fill="#9aa3ae" font-size="12" font-weight="600" font-family="-apple-system, PingFang TC, Noto Sans TC, sans-serif" text-anchor="start">側面看</text>
+  <polyline points="226,182 294,182" stroke="#3a414b" stroke-width="4" stroke-linecap="round" fill="none"/>
+  <polyline points="269,120.1 283.2,148.8 268,175" stroke="#eef0f3" stroke-width="7" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+  <polyline points="264.5,177.5 276.2,177.5 281.2,177.5" stroke="#eef0f3" stroke-width="7" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+  <polyline points="281.7,151.4 271,169.8" stroke="#ffc928" stroke-width="7" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+  <circle cx="283.2" cy="148.8" r="8" fill="#ff5a5a"/>
+  <text x="283.2" y="152.8" fill="#ffffff" font-size="11" font-weight="700" font-family="-apple-system, PingFang TC, Noto Sans TC, sans-serif" text-anchor="middle">1</text>
+  <text x="204" y="84" fill="#ff5a5a" font-size="13" font-weight="700" font-family="-apple-system, PingFang TC, Noto Sans TC, sans-serif" text-anchor="start">①落地輕、膝微彎</text>
+  <circle cx="131.9" cy="119.7" r="8" fill="#ff5a5a"/>
+  <text x="131.9" y="123.7" fill="#ffffff" font-size="11" font-weight="700" font-family="-apple-system, PingFang TC, Noto Sans TC, sans-serif" text-anchor="middle">2</text>
+  <text x="204" y="44" fill="#ff5a5a" font-size="13" font-weight="700" font-family="-apple-system, PingFang TC, Noto Sans TC, sans-serif" text-anchor="start">②繩長到腋下</text>
+  <text x="22" y="26" fill="#9aa3ae" font-size="13" font-weight="600" font-family="-apple-system, PingFang TC, Noto Sans TC, sans-serif" text-anchor="start">放慢示範</text>
+</svg>

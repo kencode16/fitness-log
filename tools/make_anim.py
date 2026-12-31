@@ -46,6 +46,11 @@ OWNERS = {
     "nordic_curl": "posterior", "glute_ham": "posterior", "reverse_hyper": "posterior",
     "combo_twist": "ground", "jammer": "ground", "high_pull": "ground",
     "tibia": "joints", "rotary_hip": "joints", "neck4": "joints",
+    # 12-31 有氧 11 種（v1.7.0；連續動作，共用小工具在 cardio_core.py）
+    "treadmill": "cardio_gait", "outdoor_run": "cardio_gait", "walk_hike": "cardio_gait",
+    "spin": "cardio_pedal", "bike": "cardio_pedal", "outdoor_cycle": "cardio_pedal",
+    "rower": "cardio_machine", "elliptical": "cardio_machine", "stair": "cardio_machine",
+    "swim": "cardio_free", "jump_rope": "cardio_free",
 }
 
 

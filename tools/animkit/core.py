@@ -28,6 +28,9 @@ STY = {
     "r": f'stroke="{RED}" stroke-width="7" stroke-linecap="round" stroke-linejoin="round" fill="none"',     # 做錯的部位
     "g": f'stroke="{GRAY_TEXT}" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="5 6" fill="none" opacity="0.85"',  # 正確位置（虛線）
     "a": f'stroke="{YELLOW}" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" fill="none"',  # 箭頭
+    "k": 'stroke="#4b535e" stroke-width="3" stroke-linecap="round" fill="none"',          # 會往後跑的地面記號（有氧；縮圖不放）
+    "w": 'stroke="#3f7fa8" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" fill="none"',    # 水面（游泳）
+    "o": 'stroke="#9aa3ae" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" fill="none"',    # 跳繩的繩子
     "x": f'stroke="{RED}" stroke-width="6" stroke-linecap="round" fill="none"',           # 大紅叉
 }
 

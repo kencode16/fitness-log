@@ -1,0 +1,29 @@
+<!-- 健身紀錄 器材示意圖（原創線條圖，Claude 繪製；tools/make_anim.py 產生，不要手改） -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 200" width="320" height="200" role="img" aria-label="室外跑步動畫（側面，放慢示範）：身體從腳踝微微往前傾，手肘彎約 90 度前後擺、手放鬆，腳落在身體正下方附近，路面一直往後跑">
+  <polyline points="216.2,172 216.2,151 216.2,151 209.7,149.3 204.9,144.5 203.2,138 204.9,131.5 209.7,126.7 216.2,125 222.7,126.7 227.5,131.5 229.2,138 227.5,144.5 222.7,149.3 216.2,151" stroke="#3a414b" stroke-width="2.5" stroke-linecap="round" fill="none"/>
+  <polyline points="8,174 312,174" stroke="#3a414b" stroke-width="4" stroke-linecap="round" fill="none"/>
+  <polyline points="189.2,181 177.2,181" stroke="#4b535e" stroke-width="3" stroke-linecap="round" fill="none"/>
+  <polyline points="143.2,181 131.2,181" stroke="#4b535e" stroke-width="3" stroke-linecap="round" fill="none"/>
+  <polyline points="97.2,181 85.2,181" stroke="#4b535e" stroke-width="3" stroke-linecap="round" fill="none"/>
+  <polyline points="51.2,181 39.2,181" stroke="#4b535e" stroke-width="3" stroke-linecap="round" fill="none"/>
+  <polyline points="281.2,181 269.2,181" stroke="#4b535e" stroke-width="3" stroke-linecap="round" fill="none"/>
+  <polyline points="235.2,181 223.2,181" stroke="#4b535e" stroke-width="3" stroke-linecap="round" fill="none"/>
+  <polyline points="157,53.2 164.2,80.2 188.6,71.4" stroke="#eef0f3" stroke-width="7" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+  <polyline points="103.2,144.5 111.5,161.6" stroke="#eef0f3" stroke-width="7" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+  <polyline points="150,97.2 137.9,131.4 107.2,147" stroke="#eef0f3" stroke-width="7" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+  <circle cx="158.8" cy="33.7" r="11.2" fill="#eef0f3"/>
+  <polyline points="150,97.2 157,53.2" stroke="#eef0f3" stroke-width="7" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+  <polyline points="149.9,85 146.8,88.8 144.9,92.4 144,95.8 144.3,99 145.6,102 148.1,104.8 151.7,107.4 156.4,109.8" stroke="#ffc928" stroke-width="7" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+  <polyline points="162.8,163.7 181.8,163.1" stroke="#eef0f3" stroke-width="7" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+  <polyline points="150,97.2 170.9,126.9 166.8,161.1" stroke="#ffc928" stroke-width="7" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+  <polyline points="157,53.2 135.3,70.8 149.8,92.3" stroke="#eef0f3" stroke-width="7" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+  <text x="22" y="26" fill="#9aa3ae" font-size="13" font-weight="600" font-family="-apple-system, PingFang TC, Noto Sans TC, sans-serif" text-anchor="start">放慢示範</text>
+  <polyline points="242,58 268,58" stroke="#ffc928" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+  <polygon points="278,58 268,65 268,51" fill="#ffc928"/>
+  <circle cx="166.8" cy="161.1" r="8" fill="#ff5a5a"/>
+  <text x="166.8" y="165.1" fill="#ffffff" font-size="11" font-weight="700" font-family="-apple-system, PingFang TC, Noto Sans TC, sans-serif" text-anchor="middle">1</text>
+  <text x="104" y="197" fill="#ff5a5a" font-size="13" font-weight="700" font-family="-apple-system, PingFang TC, Noto Sans TC, sans-serif" text-anchor="start">①腳落在身體下</text>
+  <circle cx="149.8" cy="92.3" r="8" fill="#ff5a5a"/>
+  <text x="149.8" y="96.3" fill="#ffffff" font-size="11" font-weight="700" font-family="-apple-system, PingFang TC, Noto Sans TC, sans-serif" text-anchor="middle">2</text>
+  <text x="206" y="100" fill="#ff5a5a" font-size="13" font-weight="700" font-family="-apple-system, PingFang TC, Noto Sans TC, sans-serif" text-anchor="start">②手放鬆</text>
+</svg>
