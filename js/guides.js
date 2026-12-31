@@ -12,6 +12,10 @@
 //   fig 是人體小圖 illus/body/<fig>.svg（tools/make_body.py 產生），src 是出處（SOURCES 的代號），
 //   note 是出處寫的版本跟這台不一樣時的說明。來源只寫部位、沒寫肌肉名稱的，肌肉名稱留空字串（畫面只顯示白話位置）。
 
+// dose＝有氧「一天練多久、阻力怎麼調」（v1.7.0，使用者 12-31 要的）：gear 是檔位的叫法（沒有＝沒有檔位），
+//   time＝這種運動另外寫的時間（沒有＝只有通則 CARDIO_GENERAL），set＝檔位先設多少，adjust＝怎麼調（沒有檔位的是強度怎麼抓）；
+//   查不到數字的直接寫沒查到，不自己補。
+
 export const MOTIONS = {
   // ── 胸 ──
   chest_press: {
@@ -1365,6 +1369,62 @@ export const MOTIONS = {
       },
     ],
   },
+  assist_dip: {
+    title: '輔助撐體',
+    alt: '輔助撐體示意圖：膝蓋跪在輔助墊上，雙手撐在兩側握把，手肘往後彎讓身體往下，再撐上來。',
+    muscles: { names: [['胸部', '胸大肌'], ['上臂後側', '肱三頭肌']], fig: 'chest_triceps', src: ['ace-chest', 'ace-dips'], note: '胸部出自撐體的研究，三頭肌出自板凳版' },
+    tips: [
+      '先選輔助重量（重量越重越輕鬆），膝蓋跪穩在輔助墊上，雙手撐在兩側握把。',
+      '肩膀往後往下收好，不要聳肩，背打直。',
+      '手肘往後彎、不要往兩側張開，慢慢往下到上臂跟地面平行。',
+      '用胸口和上臂後側出力撐上來，手肘不要打直鎖死。',
+    ],
+    anim: true,
+    mistakes: [
+      {
+        what: '下得太深，肩膀往前掉',
+        why: 'ACE 的問答寫撐體會讓肩膀前側受力，往下時手臂往內轉，可能夾到肩膀。下到上臂跟地面平行就停（停的深度是 Claude 依板凳版推論）。',
+        basis: 'source',
+        src: ['ace-dipsafety', 'ace-triceps'],
+        anim: true,
+      },
+      {
+        what: '只撐一半，手肘還彎很多就往下',
+        why: '撐到手臂快伸直但不鎖死，再慢慢往下，做完整的範圍。',
+        basis: 'general',
+        rule: 'rom',
+        anim: true,
+      },
+    ],
+  },
+  oblique_crunch: {
+    title: '腹斜肌捲腹',
+    alt: '腹斜肌捲腹示意圖：座椅轉到側邊，雙手握住肩膀上方的握把，上身斜斜地往前往下捲。',
+    muscles: { names: [['腰側', '腹內斜肌、腹外斜肌'], ['腹部', '腹直肌']], fig: 'obliques_abs', src: ['ace-core'], note: '軀幹轉動和往前捲的動作' },
+    tips: [
+      '把座椅轉到左邊或右邊、卡住，坐穩後雙手握好肩膀上方的握把。',
+      '用腰側出力，把上身斜斜地往前往下捲。',
+      '屁股坐穩在椅子上，手只扶著，不要用手拉。',
+      '慢慢回到起點；做完一邊，再把座椅轉到另一邊。',
+    ],
+    anim: true,
+    mistakes: [
+      {
+        what: '做太快，用髖部把身體帶起來',
+        why: 'ACE 的捲腹寫做太快會用到髖部的肌肉幫忙，骨盆往前傾，下背受力變大。慢慢捲，用腹部出力。',
+        basis: 'source',
+        src: ['ace-52'],
+        anim: true,
+      },
+      {
+        what: '座椅沒轉到側邊，變成一般捲腹',
+        why: 'ACE 的核心肌肉表寫往前捲用的是腹直肌，轉動才用到腹斜肌。座椅朝正前方，練到的主要是腹部正面（這點是 Claude 推論）。',
+        basis: 'source',
+        src: ['ace-core'],
+        anim: true,
+      },
+    ],
+  },
   // ── 有氧（v1.7.0；id 跟 js/cardio.js 的項目一樣；cardio: true＝連續動作，沒有「用力 2 秒、停 1 秒」的節奏；pace＝節奏另外寫（划船機）；machine: false＝不是機器） ──
   treadmill: {
     title: '室內跑步機',
@@ -1376,6 +1436,14 @@ export const MOTIONS = {
       '步子小一點，腳落在身體正下方，落地輕。',
       '速度和坡度慢慢加；扶手只輕放保持平衡，不要撐。',
     ],
+    dose: {
+      gear: '坡度和速度',
+      time: ['體能比較差的人，時間、速度、坡度都要慢慢加。'],
+      set: ['坡度 2% 的感覺接近在戶外平路跑。'],
+      adjust: ['還不熟時先自己手動調速度和坡度，不要用自動程式。', '走坡度先用 5% 走幾次，習慣了再加到 10%。', '結束時速度慢慢降，不要從很快一下子變很慢。'],
+      src: ['ace-treadmill', 'ace-machines', 'ace-12330', 'ace-equip', 'acsm-vest'],
+      note: '坡度 5% 到 10% 那句，原文講的是穿負重背心走跑步機',
+    },
     anim: true,
     cardio: true,
     mistakes: [
@@ -1405,6 +1473,11 @@ export const MOTIONS = {
       '手肘彎約 90 度前後擺，不要超過身體中線。',
       '腳落在身體正下方，落地輕；每週跑量最多比前一週多 10%。',
     ],
+    dose: {
+      time: ['新手先做 30 分鐘走跑交替：每 5 分鐘慢跑 1 分鐘，再慢慢把跑加長、走縮短。'],
+      adjust: ['每週的跑量不要比前一週多超過 10%。', '跑完再慢走 10～15 分鐘。'],
+      src: ['ace-runform', 'ace-hillrun'],
+    },
     anim: true,
     cardio: true,
     machine: false,
@@ -1435,6 +1508,11 @@ export const MOTIONS = {
       '下坡：慢慢踩穩；用登山杖可以減輕膝蓋負擔。',
       '強度和時間慢慢加，帶水和點心。',
     ],
+    dose: {
+      time: ['30 分鐘大約走 3,000 步。'],
+      adjust: ['每分鐘 100 步大約就是中等強度。', '先快走一兩個街口，再用舒服的速度走一段，慢慢把快走的距離拉長。'],
+      src: ['ace-walkpace', 'acsm-intensity'],
+    },
     anim: true,
     cardio: true,
     machine: false,
@@ -1465,6 +1543,12 @@ export const MOTIONS = {
       '每分鐘踩 70～100 圈，阻力要加夠。',
       '要站起來騎之前，先把阻力加上去。',
     ],
+    dose: {
+      gear: '阻力',
+      set: ['沒查到該設第幾格。看踏頻：每分鐘踩 70～100 圈，而且踩得到阻力。'],
+      adjust: ['先輕鬆踩，再慢慢加踏頻和阻力。', '踩得很快卻很輕鬆，就是阻力太小。', '要站起來騎，先加阻力再離開坐墊。'],
+      src: ['ace-groupfit', 'ace-equip'],
+    },
     anim: true,
     cardio: true,
     mistakes: [
@@ -1494,6 +1578,13 @@ export const MOTIONS = {
       '雙腳畫完整的圓，出力平均。',
       '先輕鬆踩，再慢慢加阻力。',
     ],
+    dose: {
+      gear: '阻力',
+      set: ['沒查到健身車該設第幾格。可以參考飛輪：每分鐘踩 70～100 圈，而且踩得到阻力。'],
+      adjust: ['先把坐墊調到適合的高度，再調阻力。', '膝蓋不舒服，就把阻力調低。'],
+      src: ['ace-groupfit', 'nsca-ms'],
+      note: 'ACE 講的是飛輪課；NSCA 那篇的對象是多發性硬化症的人',
+    },
     anim: true,
     cardio: true,
     mistakes: [
@@ -1523,6 +1614,10 @@ export const MOTIONS = {
       '從正面看，膝蓋和腳上下一直線。',
       '帶夠水、備用內胎和打氣筒，體力留給難騎的路段。',
     ],
+    dose: {
+      adjust: ['輕鬆的路段不要衝，力氣留給難騎的路段。'],
+      src: ['ace-grouprides'],
+    },
     anim: true,
     cardio: true,
     machine: false,
@@ -1552,6 +1647,12 @@ export const MOTIONS = {
       '拉到肋骨下緣附近，上身稍微往後、核心收緊。',
       '回程順序相反：手先伸直、身體往前，手過膝蓋才彎膝；時間是拉的兩倍。',
     ],
+    dose: {
+      gear: '阻力',
+      set: ['風門（飛輪旁邊的撥桿，數字 1～10）先設 3 到 5。'],
+      adjust: ['風門不是強度：想更累，就腿、背、手用力一點，不是把風門開大。', '開太高，肌肉會先累，心肺反而練不夠；練有氧用低的數字，數字高比較像練力氣。', '每一台的感覺不一樣，換機器時重新試。'],
+      src: ['concept2-damper', 'ace-rowing'],
+    },
     anim: true,
     cardio: true,
     pace: '拉 2 秒、慢慢回 4 秒',
@@ -1582,6 +1683,12 @@ export const MOTIONS = {
       '先用低到中等速度踩 5 分鐘，再加阻力和坡度。',
       '慢下來再下機器。',
     ],
+    dose: {
+      gear: '阻力和坡道',
+      set: ['沒查到該設第幾格，照下面的方法試出來。'],
+      adjust: ['先用低到中等速度踩 5 分鐘暖身。', '再花 3 分鐘試阻力、坡道、速度，找出自己最多能到哪裡。', '一般人容易踩得太輕鬆，要檢查有沒有「有點喘」。'],
+      src: ['ace-ellhiit', 'ace-machines'],
+    },
     anim: true,
     cardio: true,
     mistakes: [
@@ -1610,6 +1717,12 @@ export const MOTIONS = {
       '先輕鬆踩 5 分鐘。',
       '速度調到能維持好姿勢，不要快到變成跑或跳。',
     ],
+    dose: {
+      gear: '速度',
+      set: ['沒查到該設第幾格。調到手只要輕放扶手，也能站直的速度。'],
+      adjust: ['先輕鬆踩 5 分鐘暖身。', '第一次用先慢慢來，做幾次固定速度再說。', '要撐住扶手才站得住，就是太快，往下調。'],
+      src: ['ace-stepmill', 'ace-mistakes10'],
+    },
     anim: true,
     cardio: true,
     mistakes: [
@@ -1639,6 +1752,11 @@ export const MOTIONS = {
       '核心繃緊，上下半身連成一體再踢水。',
       '自由式游 4～6 趟，中間穿插仰式或側泳當休息。',
     ],
+    dose: {
+      adjust: ['游泳時不好說話，停在池邊時試：還能聊天是中等，只能講幾個字是高強度。'],
+      src: ['acsm-intensity'],
+      note: '把聊天測試用在游泳是 Claude 的建議',
+    },
     anim: true,
     cardio: true,
     machine: false,
@@ -1668,6 +1786,11 @@ export const MOTIONS = {
       '雙腳一起跳、一起落地；落地要輕，前腳掌先著地再讓腳跟落下。',
       '先跳 15 秒、休息 15 秒，再慢慢加長。',
     ],
+    dose: {
+      time: ['一回：初學 15 秒、中級 30 秒、進階 60 秒，跳多久就休息多久。'],
+      adjust: ['一定要先暖身，跳完也要緩和。'],
+      src: ['ace-jumprope'],
+    },
     anim: true,
     cardio: true,
     machine: false,
@@ -1710,6 +1833,7 @@ export const ORGS = {
   ACE: '美國運動委員會',
   NSCA: '美國肌力與體能協會',
   ACSM: '美國運動醫學會',
+  Concept2: '划船機原廠',
 };
 export const SOURCES = {
   'ace-168': { org: 'ACE', title: '坐姿划船（器材）', url: 'https://www.acefitness.org/resources/everyone/exercise-library/168/seated-row/' },
@@ -1788,6 +1912,21 @@ export const SOURCES = {
   'ace-cat-quads': { org: 'ACE', title: '動作庫「股四頭肌」清單', url: 'https://www.acefitness.org/resources/everyone/exercise-library/body-part/legs-thighs/quadriceps(quads)/' },
   'ace-squatdepth': { org: 'ACE', title: '深蹲該蹲多深的文章', url: 'https://www.acefitness.org/resources/pros/expert-articles/7406/how-low-to-go-examining-squat-depth-from-a-safety-and-biomechanical-perspective/' },
   'nsca-zercher': { org: 'NSCA', title: 'Zercher 深蹲的教科書節錄', url: 'https://www.nsca.com/education/articles/kinetic-select/zercher-squat-field-alternative-for-front-squat/' },
+  'ace-dipsafety': { org: 'ACE', title: '撐體危不危險的問答', url: 'https://www.acefitness.org/certifiednewsarticle/1657/follow-up-q-and-a-dangerous-dips/' },
+  'ace-52': { org: 'ACE', title: '捲腹', url: 'https://www.acefitness.org/resources/everyone/exercise-library/52/crunch/' },
+  'acsm-activity': { org: 'ACSM', title: '身體活動指引', url: 'https://acsm.org/education-resources/trending-topics-resources/physical-activity-guidelines/' },
+  'acsm-activityfaq': { org: 'ACSM', title: '身體活動指引問答', url: 'https://acsm.org/physical-activity-guidelines-faqs/' },
+  'acsm-intensity': { org: 'ACSM', title: '有氧強度怎麼看', url: 'https://acsm.org/monitoring-aerobic-exercise-intensity/' },
+  'acsm-vest': { org: 'ACSM', title: '負重背心的文章', url: 'https://acsm.org/hot-topic-are-weighted-vests-worth-the-hype/' },
+  'nsca-safe6': { org: 'NSCA', title: '安全運動的 6 個要點（教科書節錄）', url: 'https://www.nsca.com/education/articles/kinetic-select/six-essentials-to-safe-participation/' },
+  'nsca-ms': { org: 'NSCA', title: '多發性硬化症運動的文章', url: 'https://www.nsca.com/education/articles/ptq/the-promotion-of-exercise-for-multiple-sclerosis/' },
+  'concept2-damper': { org: 'Concept2', title: '風門設定說明', url: 'https://www.concept2.com/training/articles/damper-setting' },
+  'ace-treadmill': { org: 'ACE', title: '跑步機間歇訓練', url: 'https://www.acefitness.org/resources/everyone/blog/4822/treadmill-interval-workout-try-this-fat-blasting-workout/' },
+  'ace-12330': { org: 'ACE', title: '12-3-30 走路法的研究', url: 'https://www.acefitness.org/continuing-education/certified/march-2025/8823/the-12-3-30-workout-ace-supported-research-puts-a-viral-workout-to-the-test/' },
+  'ace-hillrun': { org: 'ACE', title: '上坡跑訓練', url: 'https://www.acefitness.org/resources/everyone/blog/5890/hill-running-workout/' },
+  'ace-walkpace': { org: 'ACE', title: '走路速度的文章', url: 'https://www.acefitness.org/continuing-education/certified/october-2025/8981/faster-steps-greater-impact-how-walking-pace-enhances-longevity-and-functional-fitness/' },
+  'ace-grouprides': { org: 'ACE', title: '團體騎車的 5 個規則', url: 'https://www.acefitness.org/resources/pros/expert-articles/6044/top-5-rules-for-cycling-in-a-group/' },
+  'ace-ellhiit': { org: 'ACE', title: '橢圓機間歇訓練', url: 'https://www.acefitness.org/resources/everyone/blog/3768/try-this-hiit-workout-on-the-elliptical-trainer/' },
   'nsca-physique': { org: 'NSCA', title: '練出均衡體態的文章', url: 'https://www.nsca.com/education/articles/ptq/building-a-balanced-and-symmetrical-physique/' },
   'nsca-kbswing': { org: 'NSCA', title: '雙手壺鈴擺盪的教科書節錄', url: 'https://www.nsca.com/education/articles/kinetic-select/two-arm-kettlebell-swing/' },
   'nsca-youth': { org: 'NSCA', title: '教青少年運動員的文章', url: 'https://www.nsca.com/education/articles/nsca-coach/teaching-and-motivating-youth-athletesa-personal-perspective/' },
@@ -1845,6 +1984,20 @@ export const GENERAL_RULES = {
 };
 
 /** 這台器材的操作說明（沒有示意圖的器材回傳 null）。 */
+/** 每種有氧都一樣的部分：一天練多久、強度怎麼看、暖身、加量（v1.7.0）。gear: true 的那句只給有檔位的機器。 */
+export const CARDIO_GENERAL = {
+  time: ['有點喘、還能聊天的強度：每次至少 30 分鐘，一週 5 天。', '喘到只能講幾個字的強度：每次至少 20 分鐘，一週 3 天。'],
+  more: [
+    { text: '一次做不到 30 分鐘，分成幾次做也算。一週加起來：有點喘的 150～300 分鐘，或很喘的 75～150 分鐘。' },
+    { text: '用心率看：最大心率大約是 220 減年齡；有點喘是最大心率的 65～75%，很喘是 76～96%。' },
+    { text: '開始先輕鬆做 5～15 分鐘暖身，結束前再慢慢降 5～15 分鐘。' },
+    { text: '時間和強度慢慢加，每週最多比前一週多 10%（原文講跑步）。' },
+    { text: '檔位怎麼試：先用輕的檔位，一次加一格，加到有點喘、還能聊天就停。姿勢跑掉或要撐扶手，就退一格（這條是 Claude 照上面的強度推出來的）。', gear: true },
+    { text: '這是 18～65 歲健康成人的建議；有心臟病、高血壓或關節受傷，先問醫師。' },
+  ],
+  src: ['acsm-activity', 'acsm-activityfaq', 'acsm-intensity', 'nsca-safe6', 'ace-runform'],
+};
+
 export function motionGuide(motion) {
   return motion && MOTIONS[motion] ? { id: motion, ...MOTIONS[motion] } : null;
 }

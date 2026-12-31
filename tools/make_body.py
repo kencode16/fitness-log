@@ -42,6 +42,8 @@ FIGURES = {
     "glutes": {"front": [], "back": ["glutes"]},
     "abs": {"front": ["abs"], "back": []},
     "obliques": {"front": ["obliques"], "back": []},
+    "chest_triceps": {"front": ["chest"], "back": ["triceps"]},
+    "obliques_abs": {"front": ["obliques", "abs"], "back": []},
     "chest_lats": {"front": ["chest"], "back": ["lats"]},
     "glute_med": {"front": [], "back": ["glute_med"]},
     # 12-31 加的（v1.7.0）

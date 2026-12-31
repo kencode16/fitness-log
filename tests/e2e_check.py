@@ -49,7 +49,7 @@ def check(name, ok, info=None):
 ap = argparse.ArgumentParser()
 ap.add_argument("--port", type=int, default=9431)
 ap.add_argument("--part", choices=["all", "main", "anim", "history", "cardio"], default="all",
-                help="只跑一段：anim＝45 種動畫逐台點過和排版、history＝過往紀錄、cardio＝有氧、main＝其他")
+                help="只跑一段：anim＝重訓動畫逐台點過和排版、history＝過往紀錄、cardio＝有氧、main＝其他")
 a = ap.parse_args()
 PORT, PART = a.port, a.part
 if PART != "all":
@@ -104,10 +104,11 @@ PRESET = [(e["name"], e["bodyPart"]) for e in _eq]
 _gd = json.loads(subprocess.run(
     ["node", "--no-warnings", "--input-type=module", "-e",
      "import * as g from './js/guides.js'; console.log(JSON.stringify({motions: g.MOTIONS, videos: g.VIDEOS,"
-     " sources: g.SOURCES, general: g.GENERAL_SOURCES, rules: g.GENERAL_RULES, orgs: g.ORGS}))"],
+     " sources: g.SOURCES, general: g.GENERAL_SOURCES, rules: g.GENERAL_RULES, orgs: g.ORGS, cardio: g.CARDIO_GENERAL}))"],
     cwd=ROOT, capture_output=True, text=True, check=True).stdout)
 MOTIONS, VIDEOS = _gd["motions"], _gd["videos"]
 SOURCES, GENERAL_SOURCES, GENERAL_RULES, ORGS = _gd["sources"], _gd["general"], _gd["rules"], _gd["orgs"]
+CARDIO_GENERAL = _gd["cardio"]  # 有氧「一天練多久」每種都一樣的部分
 ANIM = sorted(m for m, v in MOTIONS.items() if v.get("anim"))  # 有動畫＋常見錯誤的動作
 BY_MOTION = {}  # 動作 → 用這個動作的第一台內建器材
 MULTI = {_e["name"]: _e["motions"] for _e in _eq if _e.get("motions")}  # 一台可以做兩種動作的（v1.7.0）
@@ -201,16 +202,25 @@ for m in ANIM:
         if b == "general" and (x.get("rule", "rom") not in GENERAL_RULES or any(i not in SOURCES for i in x.get("ref", []))):
             bad_mk.append([m, x.get("what"), "一般原則的依據查不到"])
 check("常見錯誤：每種 2 個（受傷、效果），出處查得到、找不到來源的不畫動畫", not bad_mk, bad_mk)
-check("每種動作都有動畫和常見錯誤（重訓 48 種、有氧 11 種）", set(ANIM) == used and len(ANIM) == 59, sorted(used - set(ANIM)))
+check("每種動作都有動畫和常見錯誤（重訓 50 種、有氧 11 種）", set(ANIM) == used and len(ANIM) == 61, sorted(used - set(ANIM)))
 check("內建的重訓器材每一台都有示意圖（v1.7.0 補完 17 台）", all(e.get("motion") for e in _eq), [e["name"] for e in _eq if not e.get("motion")])
 n_kind = {k: sum(x["basis"] == k for m in ANIM for x in MOTIONS[m]["mistakes"]) for k in ("source", "general", "none")}
-check("常見錯誤 118 格：有出處 92、一般原則 16、找不到來源 10（重訓 96 格＋有氧 22 格）",
-      n_kind == {"source": 92, "general": 16, "none": 10}, n_kind)
+check("常見錯誤 122 格：有出處 95、一般原則 17、找不到來源 10（重訓 100 格＋有氧 22 格）",
+      n_kind == {"source": 95, "general": 17, "none": 10}, n_kind)
 odd = [f for f in have_anim if re.search("[\u26a0\ufe0f]", open(os.path.join(anim_dir, f), encoding="utf-8").read())]
 check("動畫裡沒有手機字型可能缺的符號（⚠）", not odd, odd)
 bad_src = [k for k, v in SOURCES.items() if v.get("org") not in ORGS or not v.get("title")
-           or not re.match(r"https://(www\.acefitness\.org|www\.nsca\.com|acsm\.org|doi\.org|digitalcommons\.sacredheart\.edu)/", v.get("url", ""))]
-check("出處：機構是 ACE／NSCA／ACSM、網址是這幾個機構的網站", not bad_src and all(g in SOURCES for g in GENERAL_SOURCES), bad_src)
+           or not re.match(r"https://(www\.acefitness\.org|www\.nsca\.com|acsm\.org|doi\.org|digitalcommons\.sacredheart\.edu|www\.concept2\.com)/", v.get("url", ""))]
+check("出處：機構是 ACE／NSCA／ACSM／Concept2（划船機原廠）、網址是這幾個機構的網站", not bad_src and all(g in SOURCES for g in GENERAL_SOURCES), bad_src)
+# 有氧「一天練多久、阻力怎麼調」（v1.7.0，使用者 12-31 要的）
+DOSE = {m: MOTIONS[m].get("dose") or {} for m in CARDIO}
+bad_dose = [m for m, d in DOSE.items() if not d.get("adjust") or not d.get("src") or any(i not in SOURCES for i in d["src"]) or bool(d.get("gear")) != bool(d.get("set"))]
+check("有氧「一天練多久、阻力怎麼調」：11 種都有、出處查得到、有檔位的都寫了先設多少", len(DOSE) == 11 and not bad_dose, bad_dose)
+check("「一天練多久」只有有氧有；有檔位的 6 種機器跟表單的檔位欄位一樣", all(not v.get("dose") for m, v in MOTIONS.items() if m not in CARDIO)
+      and {m for m, d in DOSE.items() if d.get("gear")} == {"treadmill", "spin", "bike", "rower", "elliptical", "stair"}, [m for m, d in DOSE.items() if d.get("gear")])
+DUAL = {e["name"]: e["motions"] for e in _eq if e.get("motions")}
+check("一機兩用的 6 台都有兩種動作可以切換", sorted(DUAL.values()) == sorted([["assist_pullup", "assist_dip"], ["assist_pullup", "assist_dip"], ["pec_fly", "rear_delt"],
+      ["chest_press", "seated_row"], ["glute_ham", "reverse_hyper"], ["ab_crunch", "oblique_crunch"]]), DUAL)
 names = {n for n, _ in PRESET}
 bad_vid = [k for k, v in VIDEOS.items() if k not in names or not re.fullmatch(r"[\w-]{11}", v.get("id", ""))
            or not v.get("title") or not v.get("channel")]
@@ -229,7 +239,7 @@ check("人體小圖：寫了「練哪裡」的動作都有圖、沒有多餘的"
 bad_mu = [m for m, v in MUSC.items() if not v.get("names") or not all(len(n) == 2 and n[0] and (n[1] or "沒寫肌肉名稱" in v.get("note", "")) for n in v["names"])
           or not v.get("src") or not all(x in SOURCES for x in v["src"])]
 check("「練哪裡」：每項有白話位置和肌肉名稱（來源沒寫肌肉名稱的要註明）、出處查得到", bool(MUSC) and not bad_mu, bad_mu)
-check("「練哪裡」：59 種動作都寫了", set(MOTIONS) == set(MUSC) and len(MUSC) == 59, sorted(set(MOTIONS) - set(MUSC)))
+check("「練哪裡」：61 種動作都寫了", set(MOTIONS) == set(MUSC) and len(MUSC) == 61, sorted(set(MOTIONS) - set(MUSC)))
 check("來源說法不同的兩種（髖外展、仰臥拉舉）有註明", all("說法不同" in MUSC[m].get("note", "") for m in ("abductor", "pullover")))
 _mb = open(os.path.join(ROOT, "tools", "make_body.py"), encoding="utf-8").read()
 _mbns = {"__name__": "make_body", "__file__": os.path.join(ROOT, "tools", "make_body.py")}
@@ -385,8 +395,8 @@ try:
         return bad
 
     def test_anim():
-        """45 種動作逐台點過＋動畫排版（要先在新增紀錄的表單上）。"""
-        # 45 種動作逐台點過：正確動畫會動、錯誤示範張數對、出處或「一般原則」寫對
+        """重訓每種動作逐台點過＋動畫排版（要先在新增紀錄的表單上）。"""
+        # 逐台點過：正確動畫會動、錯誤示範張數對、出處或「一般原則」寫對
         per = []
         for m in sorted(BY_MOTION):
             click("#f-bodypart button[data-part='']")
@@ -699,9 +709,25 @@ try:
                 bad.append(["一般動作要點那行不對", text("#guide-note")])
             if not js(f"(()=>{{const i=document.querySelector('#c-types button[data-id={m}] img'); return !!i && i.naturalWidth > 0}})()"):
                 bad.append("項目按鈕沒有縮圖")
+            d, dose = DOSE[m], text("#guide-dose")
+            want_t = f"一天練多久、{d['gear']}怎麼調" if d.get("gear") else "一天練多久、強度怎麼抓"
+            links = js("[...document.querySelectorAll('#guide-dose > .mk-src a')].map(a=>a.href)")
+            if not shown("#guide-dose") or text("#guide-dose .dose-title") != want_t or not all(x in dose for x in
+                    CARDIO_GENERAL["time"] + d.get("time", []) + d.get("set", []) + d["adjust"]) or links != [SOURCES[i]["url"] for i in d["src"]]:
+                bad.append(["練多久、怎麼調那塊不對", text("#guide-dose .dose-title"), links])
             if bad:
                 per.append([m, bad])
         check(f"有氧逐項點過：縮圖、人體小圖、正確動畫、錯誤示範張數、出處都對（{len(CARDIO)} 種）", not per, per)
+        pick_type("rower")
+        check("划船機：寫一次至少 30 分鐘、風門先設 3 到 5、風門不是強度", all(x in text("#guide-dose") for x in ("每次至少 30 分鐘", "先設 3 到 5", "風門不是強度")), text("#guide-dose")[:200])
+        n_gear = js("document.querySelectorAll('.dose-more li').length")
+        check("「強度、暖身、怎麼慢慢加」先收起來，點了才打開", not js("document.querySelector('.dose-more').open"))
+        click("#guide-dose .dose-more summary")
+        check("點開看得到心率、暖身、檔位怎麼試和出處", js("document.querySelector('.dose-more').open") and all(x in text(".dose-more") for x in ("220 減年齡", "暖身", "一次加一格", "出處：")))
+        pg.pump(0.2)
+        check("小螢幕點開「怎麼慢慢加」也不會左右溢出", js("document.documentElement.scrollWidth") <= 320)
+        pick_type("swim")
+        check("沒有檔位的項目不寫「檔位怎麼試」", js("document.querySelectorAll('.dose-more li').length") == n_gear - 1 and "一次加一格" not in text("#guide-dose"))
         pick_type("other")
         check("「其他」沒有示意圖，不顯示「怎麼操作」", not shown("#guide"))
         pg.cmd("Emulation.setDeviceMetricsOverride", width=390, height=844, deviceScaleFactor=3, mobile=True)

@@ -239,6 +239,18 @@ button.cal-d.on { border-color: var(--card); box-shadow: 0 0 0 2px var(--text); 
 .guide-img { display: block; width: 100%; height: auto; border-radius: 8px; }
 .guide-tips { margin: 8px 0 4px; padding-left: 22px; font-size: 15px; }
 .guide-tips li { margin: 2px 0; }
+
+/* 有氧「一天練多久、阻力怎麼調」（v1.7.0） */
+.guide-dose { margin: 12px 0 8px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 12px; }
+.dose-title { margin: 0 0 4px; font-size: 16px; font-weight: 700; color: var(--accent); }
+.dose-label { margin: 8px 0 0; font-size: 15px; font-weight: 700; }
+.dose-lines { margin: 2px 0 4px; padding-left: 20px; font-size: 15px; }
+.dose-lines li { margin: 2px 0; }
+.dose-more { margin-top: 8px; }
+.dose-more summary { min-height: 44px; display: flex; align-items: center; font-size: 15px; font-weight: 600; color: var(--primary); cursor: pointer; }
+.dose-more summary::before { content: '▸'; margin-right: 6px; }
+.dose-more[open] summary::before { content: '▾'; }
+.dose-more summary::-webkit-details-marker { display: none; }
 .guide .btn.full { margin-top: 8px; }
 .guide a.btn { display: flex; text-decoration: none; }
 .guide-video-box iframe { display: block; width: 100%; aspect-ratio: 16 / 9; border: 0; border-radius: 8px; margin-top: 8px; }

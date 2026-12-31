@@ -3,7 +3,7 @@
 
 import * as db from './db.js';
 import { BODY_PARTS, BRANDS, allEquipment, findEquipment, findByOldName, sameMachineNames, searchQuery, normalizeBodyPart } from './equipment.js';
-import { motionGuide, VIDEOS, isVideoId, SOURCES, ORGS, GENERAL_RULES } from './guides.js';
+import { motionGuide, VIDEOS, isVideoId, SOURCES, ORGS, GENERAL_RULES, CARDIO_GENERAL } from './guides.js';
 import { preparePhoto, bufferToUrl, bufferToBase64 } from './image.js';
 import { recognize, describeError, needsKeyFix, checkKey, AI_MODEL } from './ai.js';
 import { buildBackupFile, importBackupFile } from './backup.js';
@@ -928,6 +928,7 @@ function showGuide(target, id = target.motions[0]) {
   else clearGuideAnim();
   $('guide-tips').replaceChildren(...(g ? g.tips.map((t) => el('li', null, t)) : []));
   $('guide-tips').hidden = !g;
+  renderDose(g);
   $('guide-note').hidden = !g;
   $('guide-note').textContent = g?.machine === false ? '一般動作要點。' : '一般動作要點；座椅、靠墊怎麼調以機台上的說明為準。';
   const v = VIDEOS[name];
@@ -1084,6 +1085,40 @@ function renderMuscles(g) {
   p.classList.toggle('with-body', !!g.cardio);
   p.replaceChildren(...(g.cardio ? [picImg('gm-body', `illus/body/${mu.fig}.svg`, 70, 85)] : []), text);
   p.hidden = false;
+}
+
+/** 有氧的「一天練多久、阻力怎麼調」（v1.7.0）：時間、檔位先設多少、怎麼調；每種都一樣的說明收在下面可以點開。 */
+function renderDose(g) {
+  const box = $('guide-dose');
+  const d = g?.dose;
+  box.hidden = !d;
+  if (!d) {
+    box.replaceChildren();
+    return;
+  }
+  const part = (label, lines) => {
+    const ul = el('ul', 'dose-lines');
+    ul.append(...lines.map((t) => el('li', null, t)));
+    return [el('h4', 'dose-label', label), ul];
+  };
+  const src = (ids, note) => {
+    const p = el('p', 'mk-src', '出處：');
+    appendByOrg(p, ids);
+    if (note) p.append(`（${note}）`);
+    return p;
+  };
+  const more = el('details', 'dose-more');
+  const ul = el('ul', 'dose-lines');
+  ul.append(...CARDIO_GENERAL.more.filter((x) => !x.gear || d.gear).map((x) => el('li', null, x.text)));
+  more.append(el('summary', null, '強度、暖身、怎麼慢慢加'), ul, src(CARDIO_GENERAL.src));
+  box.replaceChildren(
+    el('h3', 'dose-title', d.gear ? `一天練多久、${d.gear}怎麼調` : '一天練多久、強度怎麼抓'),
+    ...part('一天多久', [...CARDIO_GENERAL.time, ...(d.time || [])]),
+    ...(d.set ? part(`${d.gear}先設多少`, d.set) : []),
+    ...part(d.gear ? '怎麼調' : '強度怎麼抓', d.adjust),
+    src(d.src, d.note),
+    more,
+  );
 }
 
 function mistakeCard(g, m, i) {

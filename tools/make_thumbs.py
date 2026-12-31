@@ -20,7 +20,7 @@ HEAD = "<!-- 健身紀錄 器材清單縮圖（原創線條圖；tools/make_thum
 
 ARROW = 'stroke="#ffc928" stroke-width="3.5"'  # 黃色節奏箭頭的線（箭頭尖是黃色 polygon）
 TICK = 'stroke="#4b535e" stroke-width="3"'      # 會往後跑的地面記號（有氧）：縮圖太小，看起來像雜點
-INSET_X = {"jump_rope": 190}  # 右邊有「側面看」小框的動作：整個落在這條 x 右邊的東西都不放進縮圖，不然人會被縮得很小
+INSET_X = {"jump_rope": 190, "oblique_crunch": 210}  # 右邊有「側面看」「從上面看」小框的動作：整個落在這條 x 右邊的東西都不放進縮圖，不然人會被縮得很小
 ASPECT = 1.6  # 跟原圖一樣 320:200
 PAD = 8
 THICK = 1.6   # 縮小後線太細，線條加粗

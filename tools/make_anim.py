@@ -48,6 +48,8 @@ OWNERS = {
     "tibia": "joints", "rotary_hip": "joints", "neck4": "joints",
     # 12-31 最後 3 台（v1.7.0，Q27：史密斯機畫深蹲、繩索滑輪機畫夾胸、壺鈴畫擺盪）
     "smith_squat": "smith", "cable_fly": "cable", "kettlebell_swing": "kettlebell",
+    # 12-31 兩用器材的另一種用法（v1.7.0，Q55）
+    "assist_dip": "dip", "oblique_crunch": "oblique",
     # 12-31 有氧 11 種（v1.7.0；連續動作，共用小工具在 cardio_core.py）
     "treadmill": "cardio_gait", "outdoor_run": "cardio_gait", "walk_hike": "cardio_gait",
     "spin": "cardio_pedal", "bike": "cardio_pedal", "outdoor_cycle": "cardio_pedal",

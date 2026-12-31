@@ -10,7 +10,7 @@ export const BODY_PARTS = ['胸', '背', '肩', '手臂', '腿', '臀', '核心'
 export const BRANDS = ['HOIST', 'Matrix', 'Hammer Strength'];
 
 // 每筆：[中文, 英文, 部位, 動作類型（對應 illus/<動作>.svg 示意圖和 js/guides.js 的操作要點；null＝沒有示意圖）, 舊名稱（可省略）]
-// 一台機器能做兩種動作的（臀腿／反向挺髖），動作類型寫成陣列：第一種是 motion（清單縮圖、練哪裡用這種），全部在 motions（「怎麼操作」可以切換）。
+// 一台機器能做兩種動作的（臀腿／反向挺髖、胸推／划船兩用、輔助引體向上／撐體…），動作類型寫成陣列：第一種是 motion（清單縮圖、練哪裡用這種），全部在 motions（「怎麼操作」可以切換）。
 function brandItems(brand, token, rows) {
   return rows.map(([zh, en, bodyPart, motion, oldNames]) => ({
     name: `${zh}（${token} ${en}）`,
@@ -31,7 +31,7 @@ const HOIST = [
   ['滑輪下拉', 'Lat Pulldown', '背', 'lat_pulldown'],
   ['坐姿划船', 'Seated Mid Row', '背', 'seated_row'],
   ['下背伸展', 'Low Back', '背', 'back_ext'],
-  ['輔助引體向上／撐體', 'Chin/Dip Assist', '背', 'assist_pullup'],
+  ['輔助引體向上／撐體', 'Chin/Dip Assist', '背', ['assist_pullup', 'assist_dip']],
   ['肩推機', 'Shoulder Press', '肩', 'shoulder_press'],
   ['側平舉', 'Lateral Raise', '肩', 'lateral_raise'],
   ['二頭彎舉', 'Biceps Curl', '手臂', 'biceps_curl'],
@@ -68,11 +68,11 @@ const HOIST = [
 // 中文：Ultra 是官方台灣中文名；照片上看過的 3 台用機台貼紙上的中文；臀推、Aura 的 2 種是 Claude 翻的。
 const MATRIX = [
   ['合式胸推訓練機', 'Converging Chest Press', '胸', 'chest_press'],
-  ['蝴蝶機及後三角訓練機', 'Pec Fly Rear Delt', '胸', 'pec_fly'],
+  ['蝴蝶機及後三角訓練機', 'Pec Fly Rear Delt', '胸', ['pec_fly', 'rear_delt']],
   ['高拉划船機', 'Diverging Lat Pulldown', '背', 'lat_pulldown'],
   ['低拉划船機', 'Diverging Seated Row', '背', 'seated_row'],
   ['背部訓練機', 'Back Extension', '背', 'back_ext'],
-  ['輔助引體向上機', 'Dip Chin Assist', '背', 'assist_pullup'], // Aura
+  ['輔助引體向上機', 'Dip Chin Assist', '背', ['assist_pullup', 'assist_dip']], // Aura
   ['合式肩推訓練機', 'Converging Shoulder Press', '肩', 'shoulder_press'],
   ['肩側平舉訓練機', 'Lateral Raise', '肩', 'lateral_raise'],
   ['二頭彎舉訓練機', 'Biceps Curl', '手臂', 'biceps_curl', ['二頭彎舉訓練機']], // 12-12 照片上的機台
@@ -102,7 +102,7 @@ const HAMMER = [
   ['超級上斜胸推', 'Iso-Lateral Super Incline Press', '胸', 'incline_press'],
   ['下斜胸推', 'Iso-Lateral Decline Chest Press', '胸', 'decline_press'],
   ['寬胸推', 'Iso-Lateral Wide Chest', '胸', 'chest_press'],
-  ['胸推／划船兩用', 'Iso-Lateral Chest / Back', '胸', 'chest_press'],
+  ['胸推／划船兩用', 'Iso-Lateral Chest / Back', '胸', ['chest_press', 'seated_row']],
   ['超級夾胸', 'Super Fly', '胸', 'pec_fly'],
   ['前下拉', 'Iso-Lateral Front Lat Pulldown', '背', 'lat_pulldown'],
   ['寬握下拉', 'Iso-Lateral Wide Pulldown', '背', 'lat_pulldown'],
@@ -134,7 +134,7 @@ const HAMMER = [
   ['脛前肌訓練機', 'Tibia Dorsi-Flexion', '腿', 'tibia'],
   ['臀推機', 'Glute Drive', '臀', 'hip_thrust'],
   ['臀腿／反向挺髖', 'Glute Ham / Reverse Hyper', '臀', ['glute_ham', 'reverse_hyper']],
-  ['腹斜肌訓練機', 'Abdominal / Oblique Crunch', '核心', 'ab_crunch'],
+  ['腹斜肌訓練機', 'Abdominal / Oblique Crunch', '核心', ['ab_crunch', 'oblique_crunch']],
   ['站地式轉體', 'Ground Base Combo Twist', '核心', 'combo_twist'],
   ['站地式推舉', 'Ground Base Jammer', '其他', 'jammer'],
   ['站地式深蹲高拉', 'Ground Base Squat / High Pull', '其他', 'high_pull'],
