@@ -169,14 +169,14 @@ const GENERIC = [
   { name: '髖外展訓練機', bodyPart: '腿', motion: 'abductor' },
   { name: '小腿提踵機', bodyPart: '腿', motion: 'calf' },
   { name: '深蹲（槓鈴）', bodyPart: '腿', motion: 'barbell_squat' },
-  { name: '史密斯機', bodyPart: '腿' },
+  { name: '史密斯機', bodyPart: '腿', motion: 'smith_squat' },
 
   { name: '臀推機', bodyPart: '臀', motion: 'hip_thrust' },
 
   { name: '轉體機', bodyPart: '核心', motion: 'rotary_torso' },
 
-  { name: '繩索滑輪機', bodyPart: '其他' },
-  { name: '壺鈴', bodyPart: '其他' },
+  { name: '繩索滑輪機', bodyPart: '其他', motion: 'cable_fly' },
+  { name: '壺鈴', bodyPart: '其他', motion: 'kettlebell_swing' },
 ];
 
 export const PRESET_EQUIPMENT = [

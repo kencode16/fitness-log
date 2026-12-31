@@ -1,0 +1,40 @@
+<!-- 健身紀錄 器材示意圖（原創線條圖，Claude 繪製；tools/make_anim.py 產生，不要手改） -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 200" width="320" height="200" role="img" aria-label="繩索夾胸動畫（正面）：站在兩邊高處滑輪中間，雙腳前後站穩、身體直立，手肘微彎，把兩邊握把往前下方夾 2 秒、兩手在比胸口低的位置碰在一起停 1 秒、慢慢打開 3 秒">
+  <polyline points="12,182 308,182" stroke="#3a414b" stroke-width="4" stroke-linecap="round" fill="none"/>
+  <polyline points="21,182 21,7.5 40,7.5" stroke="#3a414b" stroke-width="4" stroke-linecap="round" fill="none"/>
+  <polyline points="12,172 30,172" stroke="#5b6470" stroke-width="9" stroke-linecap="round" fill="none"/>
+  <polyline points="12,139.3 30,139.3" stroke="#5b6470" stroke-width="9" stroke-linecap="round" fill="none"/>
+  <polyline points="12,127.3 30,127.3" stroke="#5b6470" stroke-width="9" stroke-linecap="round" fill="none"/>
+  <polyline points="299,182 299,7.5 280,7.5" stroke="#3a414b" stroke-width="4" stroke-linecap="round" fill="none"/>
+  <polyline points="290,172 308,172" stroke="#5b6470" stroke-width="9" stroke-linecap="round" fill="none"/>
+  <polyline points="290,139.3 308,139.3" stroke="#5b6470" stroke-width="9" stroke-linecap="round" fill="none"/>
+  <polyline points="290,127.3 308,127.3" stroke="#5b6470" stroke-width="9" stroke-linecap="round" fill="none"/>
+  <polyline points="169,102.5 173.2,140.7 175,172.3" stroke="#eef0f3" stroke-width="7" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+  <polyline points="175,173.8 181,175.3" stroke="#eef0f3" stroke-width="7" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+  <polyline points="151,102.5 147.1,140.5 145,177.7" stroke="#eef0f3" stroke-width="7" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+  <polyline points="145,179.2 139,180.7" stroke="#eef0f3" stroke-width="7" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+  <polyline points="151,102.5 169,102.5" stroke="#eef0f3" stroke-width="7" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+  <polyline points="160,102.5 160,54.5" stroke="#eef0f3" stroke-width="7" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+  <polyline points="140,54.5 180,54.5" stroke="#eef0f3" stroke-width="7" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+  <circle cx="160" cy="33.5" r="12" fill="#eef0f3"/>
+  <polyline points="152,63.5 144,63.5 144.5,70.5 149,74.5 152,73 152,63.5 148.5,69" stroke="#ffc928" stroke-width="7" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+  <polyline points="168,63.5 176,63.5 175.5,70.5 171,74.5 168,73 168,63.5 171.5,69" stroke="#ffc928" stroke-width="7" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+  <polyline points="40,12.5 97.2,67.9" stroke="#3a414b" stroke-width="2.5" stroke-linecap="round" fill="none"/>
+  <polyline points="110.3,71.6 97.2,67.9 101.3,80.9" stroke="#3a414b" stroke-width="2.5" stroke-linecap="round" fill="none"/>
+  <polyline points="110.3,71.6 101.3,80.9" stroke="#5b6470" stroke-width="9" stroke-linecap="round" fill="none"/>
+  <circle cx="40" cy="12.5" r="6" fill="#5b6470"/>
+  <polyline points="140,54.5 117.9,68.6 105.8,76.2" stroke="#eef0f3" stroke-width="7" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+  <polyline points="280,12.5 222.8,67.9" stroke="#3a414b" stroke-width="2.5" stroke-linecap="round" fill="none"/>
+  <polyline points="218.7,80.9 222.8,67.9 209.7,71.6" stroke="#3a414b" stroke-width="2.5" stroke-linecap="round" fill="none"/>
+  <polyline points="218.7,80.9 209.7,71.6" stroke="#5b6470" stroke-width="9" stroke-linecap="round" fill="none"/>
+  <circle cx="280" cy="12.5" r="6" fill="#5b6470"/>
+  <polyline points="180,54.5 202.1,68.6 214.2,76.2" stroke="#eef0f3" stroke-width="7" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+  <polyline points="80,92 110,110" stroke="#ffc928" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+  <polygon points="118.6,115.1 106.4,116 113.6,104" fill="#ffc928"/>
+  <polyline points="240,92 210,110" stroke="#ffc928" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+  <polygon points="201.4,115.1 206.4,104 213.6,116" fill="#ffc928"/>
+  <text x="41" y="144" fill="#ffc928" font-size="15" font-weight="700" font-family="-apple-system, PingFang TC, Noto Sans TC, sans-serif" text-anchor="start">往中間夾 2 秒</text>
+  <circle cx="160" cy="88.5" r="8" fill="#ff5a5a"/>
+  <text x="160" y="92.5" fill="#ffffff" font-size="11" font-weight="700" font-family="-apple-system, PingFang TC, Noto Sans TC, sans-serif" text-anchor="middle">1</text>
+  <text x="196" y="144" fill="#ff5a5a" font-size="13" font-weight="700" font-family="-apple-system, PingFang TC, Noto Sans TC, sans-serif" text-anchor="start">①身體直立</text>
+</svg>

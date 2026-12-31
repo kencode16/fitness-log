@@ -14,7 +14,7 @@
 - 先點部位，器材選單就只列那個部位的器材；點「全部」列回全部（v1.1.0）
 - 內建 127 台器材：HOIST、Matrix、Hammer Strength 三個品牌＋通用名稱，名稱寫成「中文（品牌 機台英文名）」，選單按品牌分組（v1.2.0）
 - 選了器材會顯示「怎麼操作」：示意圖（原創線條圖，30 種動作）、4 點操作要點、YouTube 搜尋連結；常用的 5 台可以直接在 App 裡播挑好的教學影片（要網路）（v1.3.0）
-- 示意圖做成動畫（照節奏：用力 2 秒、停 1 秒、慢慢放回 3 秒，可暫停），加「⚠ 常見錯誤」：每種動作 2 個錯誤示範（最容易受傷、效果最差）和出處；v1.4.0 做 30 種動作，v1.7.0 補到重訓 45 種（史密斯機、繩索滑輪機、壺鈴還沒有）、有氧 11 種（連續動作，放慢播放）
+- 示意圖做成動畫（照節奏：用力 2 秒、停 1 秒、慢慢放回 3 秒，可暫停），加「⚠ 常見錯誤」：每種動作 2 個錯誤示範（最容易受傷、效果最差）和出處；v1.4.0 做 30 種動作，v1.7.0 補到重訓 48 種（內建的器材每一台都有）、有氧 11 種（連續動作，放慢播放）
 - 選器材用有縮圖的全螢幕清單：動作縮圖、人體小圖（練到的肌肉塗黃）、「練：…」（v1.5.0 先做 4 種動作，v1.6.0 補到全部 30 種）
 - 主畫面三顆大按鈕：「＋ 新增重訓」「＋ 新增有氧」「查看過往紀錄」（v1.7.0；v1.6.0 是兩顆）
 - 有氧紀錄（v1.7.0）：跑步機、室外跑步、健走／爬山、飛輪、健身車、室外騎車、划船機、橢圓機、登階機、游泳、跳繩、其他；記時間（必填）、距離、檔位（坡度、速度、阻力）、平均心率、熱量，自動算配速；中途換檔位可以「加一段」
@@ -93,9 +93,9 @@ wait
 
 看示意圖：`python3 -I tests/illus_sheet.py --port 9471 --out tests/output/illus.png [動作名稱…]`（不給名稱＝全部排成一張圖）。
 
-改動畫：改 `tools/animkit/` 裡那種動作的檔後跑 `python3 -I tools/make_anim.py [動作…]`（例如 `chest_press`，不給＝全部 56 種；會重寫 illus/anim/ 和那幾種動作的靜態圖），再跑 `python3 -I tools/make_thumbs.py [動作…]` 重產縮圖。
+改動畫：改 `tools/animkit/` 裡那種動作的檔後跑 `python3 -I tools/make_anim.py [動作…]`（例如 `chest_press`，不給＝全部 59 種；會重寫 illus/anim/ 和那幾種動作的靜態圖），再跑 `python3 -I tools/make_thumbs.py [動作…]` 重產縮圖。
 人體小圖：要塗黃的部位寫在 `tools/make_body.py` 的 FIGURES，跑 `python3 -I tools/make_body.py`；哪個動作用哪張、練哪裡、出處寫在 js/guides.js 的 `muscles`。新增或刪除圖之後跑 `python3 -I tools/make_sw_assets.py`，把圖列進 sw.js 的離線快取清單（e2e 測試會檢查）。
-看各時間點的畫面：`python3 -I tests/anim_frames.py --port 9472 --out tests/output/anim_frames.png [檔名…]`（例如 `seated_row seated_row-1`，不給＝全部）；檢查字有沒有超出畫面或疊在一起：`python3 -I tests/anim_layout.py --port 9473 [檔名…]`（e2e 測試也會跑）。改 core.py 會影響全部 56 種（有氧共用的小工具在 cardio_core.py），要重產全部、逐張看。
+看各時間點的畫面：`python3 -I tests/anim_frames.py --port 9472 --out tests/output/anim_frames.png [檔名…]`（例如 `seated_row seated_row-1`，不給＝全部）；檢查字有沒有超出畫面或疊在一起：`python3 -I tests/anim_layout.py --port 9473 [檔名…]`（e2e 測試也會跑）。改 core.py 會影響全部 59 種（有氧共用的小工具在 cardio_core.py），要重產全部、逐張看。
 
 手動看畫面：`python3 -I tests/mock_server.py 9431`，瀏覽器開 `http://127.0.0.1:9431/index.html?devapi=/mock-api`（AI 會打到假伺服器，不花錢）。控制假 AI 的回答見 `tests/mock_server.py` 開頭說明。
 

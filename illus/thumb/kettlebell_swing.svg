@@ -1,0 +1,15 @@
+<!-- 健身紀錄 器材清單縮圖（原創線條圖；tools/make_thumbs.py 從 illus/ 的靜態示意圖產生，不要手改） -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="32.2 4.2 297.4 185.9" width="160" height="100" aria-hidden="true">
+  <polyline points="25,182 300,182" stroke="#3a414b" stroke-width="6.4" stroke-linecap="round" fill="none"/>
+  <polyline points="147.2,96.2 155.8,101.2 158.6,133.1 156,170" stroke="#eef0f3" stroke-width="11.2" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+  <polyline points="149,174.5 178,174.5" stroke="#eef0f3" stroke-width="11.2" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+  <circle cx="147.2" cy="27.2" r="15" fill="#eef0f3"/>
+  <polyline points="147.2,96.2 147.2,93.2 147.2,90.2 147.2,87.2 147.2,84.2 147.2,81.2 147.2,78.2 147.2,75.2 147.2,72.2 147.2,69.2 147.2,66.2 147.2,63.2 147.2,60.2 147.2,57.2 147.2,54.2 147.2,51.2 147.2,48.2" stroke="#eef0f3" stroke-width="11.2" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+  <polyline points="213.9,70.7 207.5,66.7 202.5,66.3 198.5,68.8 196.1,73.9 196.8,78.6 200.4,82.1 207.6,84.3" stroke="#9aa3ae" stroke-width="4.8" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+  <circle cx="217.1" cy="80.5" r="12.5" fill="#5b6470"/>
+  <polyline points="147.2,48.2 198,71.7" stroke="#eef0f3" stroke-width="11.2" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+  <polyline points="150.6,135.1 148,172" stroke="#eef0f3" stroke-width="11.2" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+  <polyline points="141,176.5 170,176.5" stroke="#eef0f3" stroke-width="11.2" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+  <polyline points="145.2,83.2 142.7,86 140.8,88.7 139.4,91.5 138.7,94.3 138.5,97.1 138.9,99.9 140,102.8 141.5,105.6 143.7,108.5 146.5,111.4" stroke="#ffc928" stroke-width="11.2" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+  <polyline points="147.2,96.2 150.6,135.1" stroke="#ffc928" stroke-width="11.2" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+</svg>

@@ -1,0 +1,31 @@
+<!-- 健身紀錄 器材示意圖（原創線條圖，Claude 繪製；tools/make_anim.py 產生，不要手改） -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 200" width="320" height="200" role="img" aria-label="史密斯機深蹲動畫：槓沿著直立的軌道，從大腿接近平行的蹲姿往上站 2 秒、停 1 秒、慢慢蹲下 3 秒">
+  <polyline points="25,182 300,182" stroke="#3a414b" stroke-width="4" stroke-linecap="round" fill="none"/>
+  <polyline points="28,182 28,10 134,10 134,182" stroke="#3a414b" stroke-width="4" stroke-linecap="round" fill="none"/>
+  <circle cx="134" cy="30" r="3" fill="#5b6470"/>
+  <circle cx="134" cy="46" r="3" fill="#5b6470"/>
+  <circle cx="134" cy="62" r="3" fill="#5b6470"/>
+  <circle cx="134" cy="78" r="3" fill="#5b6470"/>
+  <circle cx="134" cy="94" r="3" fill="#5b6470"/>
+  <polyline points="129,135.1 139,135.1" stroke="#5b6470" stroke-width="9" stroke-linecap="round" fill="none"/>
+  <circle cx="134" cy="95.6" r="12" fill="#262b33"/>
+  <polyline points="147.5,95.6 147,99.1 145.7,102.3 143.5,105.1 140.7,107.3 137.5,108.6 134,109.1 130.5,108.6 127.2,107.3 124.5,105.1 122.3,102.3 121,99.1 120.5,95.6 121,92.1 122.3,88.8 124.5,86 127.2,83.9 130.5,82.5 134,82.1 137.5,82.5 140.7,83.9 143.5,86 145.7,88.8 147,92.1 147.5,95.6" stroke="#5b6470" stroke-width="9" stroke-linecap="round" fill="none"/>
+  <circle cx="149.1" cy="81" r="12" fill="#eef0f3"/>
+  <polyline points="115.9,122.3 112.4,124.7 109.9,126.9 108.2,128.7 107.5,130.3 107.6,131.6 108.6,132.6 110.5,133.3 113.4,133.7 117.1,133.8 121.7,133.7" stroke="#ffc928" stroke-width="7" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+  <polyline points="153.3,137.2 128,172" stroke="#eef0f3" stroke-width="7" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+  <polyline points="121,176.5 150,176.5" stroke="#eef0f3" stroke-width="7" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+  <polyline points="108.7,130.9 153.3,137.2" stroke="#ffc928" stroke-width="7" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+  <polyline points="128.2,110.9 129.6,109.4 131,108 132.4,106.6 133.8,105.1 135.2,103.7 136.6,102.2 138,100.8 139.4,99.4 140.8,97.9 142.1,96.5" stroke="#eef0f3" stroke-width="7" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+  <polyline points="108.7,130.9 110.1,129.5 111.5,128.1 112.9,126.6 114.3,125.2 115.7,123.8 117.1,122.3 118.5,120.9 119.9,119.5 121.3,118 122.6,116.6 124,115.2 125.4,113.7 126.8,112.3 128.2,110.9" stroke="#eef0f3" stroke-width="7" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+  <polyline points="135.9,104.4 113,102.1 134,95.6" stroke="#eef0f3" stroke-width="7" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+  <circle cx="134" cy="95.6" r="5" fill="#5b6470"/>
+  <polyline points="184,100 184,68" stroke="#ffc928" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+  <polygon points="184,58 191,68 177,68" fill="#ffc928"/>
+  <text x="202" y="74" fill="#ffc928" font-size="15" font-weight="700" font-family="-apple-system, PingFang TC, Noto Sans TC, sans-serif" text-anchor="start">往上站 2 秒</text>
+  <circle cx="108.7" cy="130.9" r="8" fill="#ff5a5a"/>
+  <text x="108.7" y="134.9" fill="#ffffff" font-size="11" font-weight="700" font-family="-apple-system, PingFang TC, Noto Sans TC, sans-serif" text-anchor="middle">1</text>
+  <text x="36" y="164" fill="#ff5a5a" font-size="13" font-weight="700" font-family="-apple-system, PingFang TC, Noto Sans TC, sans-serif" text-anchor="start">①腰快彎就停</text>
+  <circle cx="153.3" cy="137.2" r="8" fill="#ff5a5a"/>
+  <text x="153.3" y="141.2" fill="#ffffff" font-size="11" font-weight="700" font-family="-apple-system, PingFang TC, Noto Sans TC, sans-serif" text-anchor="middle">2</text>
+  <text x="170" y="142" fill="#ff5a5a" font-size="13" font-weight="700" font-family="-apple-system, PingFang TC, Noto Sans TC, sans-serif" text-anchor="start">②膝蓋對準腳尖</text>
+</svg>

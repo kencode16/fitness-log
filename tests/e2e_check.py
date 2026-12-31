@@ -201,10 +201,11 @@ for m in ANIM:
         if b == "general" and (x.get("rule", "rom") not in GENERAL_RULES or any(i not in SOURCES for i in x.get("ref", []))):
             bad_mk.append([m, x.get("what"), "一般原則的依據查不到"])
 check("常見錯誤：每種 2 個（受傷、效果），出處查得到、找不到來源的不畫動畫", not bad_mk, bad_mk)
-check("每種動作都有動畫和常見錯誤（重訓 45 種、有氧 11 種）", set(ANIM) == used and len(ANIM) == 56, sorted(used - set(ANIM)))
+check("每種動作都有動畫和常見錯誤（重訓 48 種、有氧 11 種）", set(ANIM) == used and len(ANIM) == 59, sorted(used - set(ANIM)))
+check("內建的重訓器材每一台都有示意圖（v1.7.0 補完 17 台）", all(e.get("motion") for e in _eq), [e["name"] for e in _eq if not e.get("motion")])
 n_kind = {k: sum(x["basis"] == k for m in ANIM for x in MOTIONS[m]["mistakes"]) for k in ("source", "general", "none")}
-check("常見錯誤 112 格：有出處 87、一般原則 15、找不到來源 10（重訓 90 格＋有氧 22 格，跟審核通過的草稿一樣）",
-      n_kind == {"source": 87, "general": 15, "none": 10}, n_kind)
+check("常見錯誤 118 格：有出處 92、一般原則 16、找不到來源 10（重訓 96 格＋有氧 22 格）",
+      n_kind == {"source": 92, "general": 16, "none": 10}, n_kind)
 odd = [f for f in have_anim if re.search("[\u26a0\ufe0f]", open(os.path.join(anim_dir, f), encoding="utf-8").read())]
 check("動畫裡沒有手機字型可能缺的符號（⚠）", not odd, odd)
 bad_src = [k for k, v in SOURCES.items() if v.get("org") not in ORGS or not v.get("title")
@@ -228,7 +229,7 @@ check("人體小圖：寫了「練哪裡」的動作都有圖、沒有多餘的"
 bad_mu = [m for m, v in MUSC.items() if not v.get("names") or not all(len(n) == 2 and n[0] and (n[1] or "沒寫肌肉名稱" in v.get("note", "")) for n in v["names"])
           or not v.get("src") or not all(x in SOURCES for x in v["src"])]
 check("「練哪裡」：每項有白話位置和肌肉名稱（來源沒寫肌肉名稱的要註明）、出處查得到", bool(MUSC) and not bad_mu, bad_mu)
-check("「練哪裡」：56 種動作都寫了", set(MOTIONS) == set(MUSC) and len(MUSC) == 56, sorted(set(MOTIONS) - set(MUSC)))
+check("「練哪裡」：59 種動作都寫了", set(MOTIONS) == set(MUSC) and len(MUSC) == 59, sorted(set(MOTIONS) - set(MUSC)))
 check("來源說法不同的兩種（髖外展、仰臥拉舉）有註明", all("說法不同" in MUSC[m].get("note", "") for m in ("abductor", "pullover")))
 _mb = open(os.path.join(ROOT, "tools", "make_body.py"), encoding="utf-8").read()
 _mbns = {"__name__": "make_body", "__file__": os.path.join(ROOT, "tools", "make_body.py")}
@@ -742,7 +743,7 @@ try:
         check("照項目每列：中文名、品牌英文、上次日期和重量", all(x in legrow for x in ("腿推機", "HOIST Leg Press", "上次：", "1月18日", "70 kg")), legrow)
         check("照項目：有示意圖的放縮圖；清單裡沒有的器材放部位方塊（用紀錄的部位）",
               js(f"[...document.querySelectorAll('#hist-equip .item')].map(b=>b.querySelector('img.eq-thumb')?.getAttribute('src')||b.querySelector('.eq-part').textContent)")
-              == ["其他", "illus/thumb/leg_press.svg", "illus/thumb/chest_press.svg", "臀"])
+              == ["illus/thumb/kettlebell_swing.svg", "illus/thumb/leg_press.svg", "illus/thumb/chest_press.svg", "臀"])
         pg.shot(os.path.join(OUT, "07_照項目.png"))
         js(f"[...document.querySelectorAll('#hist-equip .item')].find(b=>b.dataset.name==={q(LEG)}).click(); 1")
         wait_view("machine")
