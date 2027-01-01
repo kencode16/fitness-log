@@ -210,13 +210,17 @@ check("常見錯誤 122 格：有出處 95、一般原則 17、找不到來源 1
 odd = [f for f in have_anim if re.search("[\u26a0\ufe0f]", open(os.path.join(anim_dir, f), encoding="utf-8").read())]
 check("動畫裡沒有手機字型可能缺的符號（⚠）", not odd, odd)
 bad_src = [k for k, v in SOURCES.items() if v.get("org") not in ORGS or not v.get("title")
-           or not re.match(r"https://(www\.acefitness\.org|www\.nsca\.com|acsm\.org|doi\.org|digitalcommons\.sacredheart\.edu|www\.concept2\.com)/", v.get("url", ""))]
-check("出處：機構是 ACE／NSCA／ACSM／Concept2（划船機原廠）、網址是這幾個機構的網站", not bad_src and all(g in SOURCES for g in GENERAL_SOURCES), bad_src)
+           or not re.match(r"https://(www\.acefitness\.org|www\.nsca\.com|acsm\.org|doi\.org|digitalcommons\.sacredheart\.edu|www\.concept2\.com|www\.usms\.org|www\.nhs\.uk|health\.clevelandclinic\.org|news\.hss\.edu|www\.cyclinguk\.org|spinning\.com)/", v.get("url", ""))]
+check("出處：機構查得到中文名稱、網址是這幾個機構自己的網站", not bad_src and all(g in SOURCES for g in GENERAL_SOURCES), bad_src)
 # 有氧「一天練多久、阻力怎麼調」（v1.7.0，使用者 12-31 要的）
 DOSE = {m: MOTIONS[m].get("dose") or {} for m in CARDIO}
-bad_dose = [m for m, d in DOSE.items() if not d.get("adjust") or not d.get("src") or any(i not in SOURCES for i in d["src"]) or bool(d.get("gear")) != bool(d.get("set"))]
-check("有氧「一天練多久、阻力怎麼調」：11 種都有、出處查得到、有檔位的都寫了先設多少", len(DOSE) == 11 and not bad_dose, bad_dose)
-check("「一天練多久」只有有氧有；有檔位的 6 種機器跟表單的檔位欄位一樣", all(not v.get("dose") for m, v in MOTIONS.items() if m not in CARDIO)
+bad_dose = [m for m, d in DOSE.items() if not d.get("time") or not d.get("adjust") or not d.get("src") or any(i not in SOURCES for i in d["src"]) or bool(d.get("gear")) != bool(d.get("set"))]
+check("有氧「練多久、阻力怎麼調」：11 種都有、出處查得到、有檔位的都寫了先設多少", len(DOSE) == 11 and not bad_dose, bad_dose)
+_t = [tuple(d.get("time", [])) for d in DOSE.values()]
+check("每種有氧的時間都是自己的，沒有兩種整組一樣（使用者 12-31 指出的）", len(set(_t)) == 11, [t for t in _t if _t.count(t) > 1])
+check("游泳沒有叫人邊游邊聊天，也沒有用 220 減年齡", DOSE["swim"].get("water") is True and "看呼吸" in "".join(DOSE["swim"]["adjust"])
+      and all(x.get("land") for x in CARDIO_GENERAL["more"] if "220" in x["text"]))
+check("「練多久」只有有氧有；有檔位的 6 種機器跟表單的檔位欄位一樣", all(not v.get("dose") for m, v in MOTIONS.items() if m not in CARDIO)
       and {m for m, d in DOSE.items() if d.get("gear")} == {"treadmill", "spin", "bike", "rower", "elliptical", "stair"}, [m for m, d in DOSE.items() if d.get("gear")])
 DUAL = {e["name"]: e["motions"] for e in _eq if e.get("motions")}
 check("一機兩用的 6 台都有兩種動作可以切換", sorted(DUAL.values()) == sorted([["assist_pullup", "assist_dip"], ["assist_pullup", "assist_dip"], ["pec_fly", "rear_delt"],
@@ -710,24 +714,31 @@ try:
             if not js(f"(()=>{{const i=document.querySelector('#c-types button[data-id={m}] img'); return !!i && i.naturalWidth > 0}})()"):
                 bad.append("項目按鈕沒有縮圖")
             d, dose = DOSE[m], text("#guide-dose")
-            want_t = f"一天練多久、{d['gear']}怎麼調" if d.get("gear") else "一天練多久、強度怎麼抓"
+            want_t = f"練多久、{d['gear']}怎麼調" if d.get("gear") else "練多久、強度怎麼抓"
             links = js("[...document.querySelectorAll('#guide-dose > .mk-src a')].map(a=>a.href)")
             if not shown("#guide-dose") or text("#guide-dose .dose-title") != want_t or not all(x in dose for x in
-                    CARDIO_GENERAL["time"] + d.get("time", []) + d.get("set", []) + d["adjust"]) or links != [SOURCES[i]["url"] for i in d["src"]]:
+                    d["time"] + d.get("set", []) + d["adjust"]) or links != [SOURCES[i]["url"] for i in d["src"]]:
                 bad.append(["練多久、怎麼調那塊不對", text("#guide-dose .dose-title"), links])
             if bad:
                 per.append([m, bad])
         check(f"有氧逐項點過：縮圖、人體小圖、正確動畫、錯誤示範張數、出處都對（{len(CARDIO)} 種）", not per, per)
         pick_type("rower")
-        check("划船機：寫一次至少 30 分鐘、風門先設 3 到 5、風門不是強度", all(x in text("#guide-dose") for x in ("每次至少 30 分鐘", "先設 3 到 5", "風門不是強度")), text("#guide-dose")[:200])
-        n_gear = js("document.querySelectorAll('.dose-more li').length")
-        check("「強度、暖身、怎麼慢慢加」先收起來，點了才打開", not js("document.querySelector('.dose-more').open"))
+        check("划船機：寫第一次划 3～5 分鐘、風門先設 3 到 5、風門不是強度", all(x in text("#guide-dose") for x in ("第一次划 3～5 分鐘", "先設 3 到 5", "風門不是強度")), text("#guide-dose")[:200])
+        n_gear = js("document.querySelectorAll('#guide-dose .dose-more li').length")
+        check("「暖身、心率、怎麼慢慢加」先收起來，點了才打開", not js("document.querySelector('#guide-dose .dose-more').open"))
         click("#guide-dose .dose-more summary")
-        check("點開看得到心率、暖身、檔位怎麼試和出處", js("document.querySelector('.dose-more').open") and all(x in text(".dose-more") for x in ("220 減年齡", "暖身", "一次加一格", "出處：")))
+        check("點開看得到心率、暖身、檔位怎麼試和出處", js("document.querySelector('#guide-dose .dose-more').open") and all(x in text("#guide-dose .dose-more") for x in ("220 減年齡", "暖身", "一次加一格", "出處：")))
         pg.pump(0.2)
         check("小螢幕點開「怎麼慢慢加」也不會左右溢出", js("document.documentElement.scrollWidth") <= 320)
         pick_type("swim")
-        check("沒有檔位的項目不寫「檔位怎麼試」", js("document.querySelectorAll('.dose-more li').length") == n_gear - 1 and "一次加一格" not in text("#guide-dose"))
+        check("游泳：看呼吸判斷，不寫心率、不寫檔位怎麼試", js("document.querySelectorAll('#guide-dose .dose-more li').length") == n_gear - 2
+              and "看呼吸" in text("#guide-dose") and "220" not in text("#guide-dose") and "一次加一格" not in text("#guide-dose"))
+        pick_type("walk_hike")
+        check("健走：有心率，沒有檔位怎麼試", js("document.querySelectorAll('#guide-dose .dose-more li').length") == n_gear - 1 and "一次加一格" not in text("#guide-dose"))
+        week0 = js("document.querySelector('#c-week').open")
+        click("#c-week summary")
+        check("一週總量只放在項目下面一次，點了才打開，附出處", not week0 and all(x in text("#c-week") for x in ("150～300 分鐘", "全部加起來", "出處："))
+              and js("document.querySelector('#c-week').open") and "150～300" not in text("#guide-dose"))
         pick_type("other")
         check("「其他」沒有示意圖，不顯示「怎麼操作」", not shown("#guide"))
         pg.cmd("Emulation.setDeviceMetricsOverride", width=390, height=844, deviceScaleFactor=3, mobile=True)

@@ -13,8 +13,8 @@
 //   note 是出處寫的版本跟這台不一樣時的說明。來源只寫部位、沒寫肌肉名稱的，肌肉名稱留空字串（畫面只顯示白話位置）。
 
 // dose＝有氧「一天練多久、阻力怎麼調」（v1.7.0，使用者 12-31 要的）：gear 是檔位的叫法（沒有＝沒有檔位），
-//   time＝這種運動另外寫的時間（沒有＝只有通則 CARDIO_GENERAL），set＝檔位先設多少，adjust＝怎麼調（沒有檔位的是強度怎麼抓）；
-//   查不到數字的直接寫沒查到，不自己補。
+//   time＝這種運動自己的時間和次數，set＝檔位先設多少，adjust＝怎麼調（沒有檔位的是強度怎麼抓），water＝在水裡做的；
+//   每種只寫查得到的、講這種運動的數字；查不到就直接寫沒查到，不拿通則來頂（使用者 12-31 指出每種都一樣）。
 
 export const MOTIONS = {
   // ── 胸 ──
@@ -1383,7 +1383,7 @@ export const MOTIONS = {
     mistakes: [
       {
         what: '下得太深，肩膀往前掉',
-        why: 'ACE 的問答寫撐體會讓肩膀前側受力，往下時手臂往內轉，可能夾到肩膀。下到上臂跟地面平行就停（停的深度是 Claude 依板凳版推論）。',
+        why: 'ACE 的問答寫撐體會讓肩膀前側受力，往下時手臂往內轉，可能夾到肩膀。下到上臂跟地面平行就停（這個深度是照板凳版寫的）。ACE 也說撐體不是每個人都適合，肩膀不舒服就換別的動作。',
         basis: 'source',
         src: ['ace-dipsafety', 'ace-triceps'],
         anim: true,
@@ -1438,11 +1438,11 @@ export const MOTIONS = {
     ],
     dose: {
       gear: '坡度和速度',
-      time: ['體能比較差的人，時間、速度、坡度都要慢慢加。'],
+      time: ['新手先從 10 分鐘開始，習慣了再加長。', '想練跑步：一週 3 次，隔天休息。第 1 週：跑 1 分鐘、走 1 分半，重複 7 次，最後再跑 1 分鐘；前後各慢走 5 分鐘，全部約 30 分鐘。'],
       set: ['坡度 2% 的感覺接近在戶外平路跑。'],
-      adjust: ['還不熟時先自己手動調速度和坡度，不要用自動程式。', '走坡度先用 5% 走幾次，習慣了再加到 10%。', '結束時速度慢慢降，不要從很快一下子變很慢。'],
-      src: ['ace-treadmill', 'ace-machines', 'ace-12330', 'ace-equip', 'acsm-vest'],
-      note: '坡度 5% 到 10% 那句，原文講的是穿負重背心走跑步機',
+      adjust: ['還不熟時先自己手動調速度和坡度，不要用自動程式。', '走坡度先用 5% 走幾次，習慣了再加到 10%。', '體能比較差的人，時間、速度、坡度都要慢慢加。'],
+      src: ['cc-elliptical', 'nhs-c25k', 'ace-treadmill', 'ace-machines', 'ace-12330', 'acsm-vest'],
+      note: '跑步的計畫沒有分室內外；坡度 5% 到 10% 那句，原文講的是穿負重背心走跑步機',
     },
     anim: true,
     cardio: true,
@@ -1474,9 +1474,9 @@ export const MOTIONS = {
       '腳落在身體正下方，落地輕；每週跑量最多比前一週多 10%。',
     ],
     dose: {
-      time: ['新手先做 30 分鐘走跑交替：每 5 分鐘慢跑 1 分鐘，再慢慢把跑加長、走縮短。'],
-      adjust: ['每週的跑量不要比前一週多超過 10%。', '跑完再慢走 10～15 分鐘。'],
-      src: ['ace-runform', 'ace-hillrun'],
+      time: ['新手一週 3 次，每跑一次就休息一天。', '第 1 週：跑 1 分鐘、走 1 分半，重複 7 次，最後再跑 1 分鐘；前後各慢走 5 分鐘，全部約 30 分鐘。', '之後每週跑長一點、走短一點，大約 9 週練到連續跑 30 分鐘。'],
+      adjust: ['用自己舒服的速度跑：先求跑得久，不求跑得快。', '每週的跑量不要比前一週多超過 10%。'],
+      src: ['nhs-c25k', 'ace-runform'],
     },
     anim: true,
     cardio: true,
@@ -1509,9 +1509,9 @@ export const MOTIONS = {
       '強度和時間慢慢加，帶水和點心。',
     ],
     dose: {
-      time: ['30 分鐘大約走 3,000 步。'],
-      adjust: ['每分鐘 100 步大約就是中等強度。', '先快走一兩個街口，再用舒服的速度走一段，慢慢把快走的距離拉長。'],
-      src: ['ace-walkpace', 'acsm-intensity'],
+      time: ['快走一次 30 分鐘、一週 5 天；一次走不到 30 分鐘，分成幾次走也算。', '時間不夠，每天快走 15 分鐘也有好處。'],
+      adjust: ['數步數：每分鐘走到 100 步，大約就是中等強度。', '先快走一兩個街口，再用舒服的速度走一段，慢慢把快走的距離拉長。'],
+      src: ['acsm-activity', 'acsm-activityfaq', 'ace-walkpace'],
     },
     anim: true,
     cardio: true,
@@ -1540,14 +1540,16 @@ export const MOTIONS = {
     tips: [
       '調坐墊：踏板在最低點時，腿接近伸直。',
       '屁股往後坐，坐在坐墊最寬的地方。',
-      '每分鐘踩 70～100 圈，阻力要加夠。',
+      '阻力要加夠，踩的時候感覺得到，不要空轉。',
       '要站起來騎之前，先把阻力加上去。',
     ],
     dose: {
       gear: '阻力',
-      set: ['沒查到該設第幾格。看踏頻：每分鐘踩 70～100 圈，而且踩得到阻力。'],
-      adjust: ['先輕鬆踩，再慢慢加踏頻和阻力。', '踩得很快卻很輕鬆，就是阻力太小。', '要站起來騎，先加阻力再離開坐墊。'],
-      src: ['ace-groupfit', 'ace-equip'],
+      time: ['沒查到可靠的單位寫新手該騎多久。'],
+      set: ['沒查到該設第幾格，用踏頻來抓：平路每分鐘踩 80～110 圈；爬坡把阻力加重，慢到 60～80 圈。'],
+      adjust: ['沒有踏頻錶：數一隻腳 15 秒踩幾圈，乘以 4。', '踩超過 110 圈就是太快，把阻力加重。', '先輕鬆踩，再慢慢加踏頻和阻力。', '要站起來騎，先加阻力再離開坐墊。'],
+      src: ['spinning-cadence', 'ace-groupfit', 'ace-equip'],
+      note: '圈數照 Spinning 飛輪課的寫法；ACE 寫 70～100 圈',
     },
     anim: true,
     cardio: true,
@@ -1580,6 +1582,7 @@ export const MOTIONS = {
     ],
     dose: {
       gear: '阻力',
+      time: ['沒查到專門寫健身車該騎多久的資料。'],
       set: ['沒查到健身車該設第幾格。可以參考飛輪：每分鐘踩 70～100 圈，而且踩得到阻力。'],
       adjust: ['先把坐墊調到適合的高度，再調阻力。', '膝蓋不舒服，就把阻力調低。'],
       src: ['ace-groupfit', 'nsca-ms'],
@@ -1615,8 +1618,9 @@ export const MOTIONS = {
       '帶夠水、備用內胎和打氣筒，體力留給難騎的路段。',
     ],
     dose: {
-      adjust: ['輕鬆的路段不要衝，力氣留給難騎的路段。'],
-      src: ['ace-grouprides'],
+      time: ['先從 20～30 分鐘開始，再慢慢加長距離和強度。', '想維持健康：一週騎 3 次，加起來 3～6 小時。'],
+      adjust: ['踏頻常見的目標是每分鐘 90 圈。數一隻腳 15 秒踩幾圈，乘以 4 就知道。', '輕鬆的路段不要衝，力氣留給難騎的路段。'],
+      src: ['cyclinguk-fit', 'spinning-cadence', 'ace-grouprides'],
     },
     anim: true,
     cardio: true,
@@ -1649,9 +1653,10 @@ export const MOTIONS = {
     ],
     dose: {
       gear: '阻力',
+      time: ['第一次划 3～5 分鐘就停，走一走、伸展一下；還有力氣再划，最多 4 段。', '熟了以後，一次划 10 分鐘，再慢慢加長。'],
       set: ['風門（飛輪旁邊的撥桿，數字 1～10）先設 3 到 5。'],
-      adjust: ['風門不是強度：想更累，就腿、背、手用力一點，不是把風門開大。', '開太高，肌肉會先累，心肺反而練不夠；練有氧用低的數字，數字高比較像練力氣。', '每一台的感覺不一樣，換機器時重新試。'],
-      src: ['concept2-damper', 'ace-rowing'],
+      adjust: ['先練每分鐘拉 20～24 下。Concept2 的機器看螢幕右上角的 s/m。', '風門不是強度：想更累，就腿、背、手用力一點，不是把風門開大。', '開太高，肌肉會先累，心肺反而練不夠；練有氧用低的數字，數字高比較像練力氣。', '每一台的感覺不一樣，換機器時重新試。'],
+      src: ['concept2-start', 'concept2-workouts', 'concept2-damper', 'ace-rowing'],
     },
     anim: true,
     cardio: true,
@@ -1685,9 +1690,10 @@ export const MOTIONS = {
     ],
     dose: {
       gear: '阻力和坡道',
+      time: ['新手先從 10 分鐘開始，習慣了再加長。'],
       set: ['沒查到該設第幾格，照下面的方法試出來。'],
       adjust: ['先用低到中等速度踩 5 分鐘暖身。', '再花 3 分鐘試阻力、坡道、速度，找出自己最多能到哪裡。', '一般人容易踩得太輕鬆，要檢查有沒有「有點喘」。'],
-      src: ['ace-ellhiit', 'ace-machines'],
+      src: ['cc-elliptical', 'ace-ellhiit', 'ace-machines'],
     },
     anim: true,
     cardio: true,
@@ -1719,9 +1725,10 @@ export const MOTIONS = {
     ],
     dose: {
       gear: '速度',
-      set: ['沒查到該設第幾格。調到手只要輕放扶手，也能站直的速度。'],
+      time: ['新手先爬 15 分鐘，或把級數調低。', '網路上常見的練法是第 7 級爬 25 分鐘、一週 2 次，很吃力，有體力再試。'],
+      set: ['沒查到新手該設第幾級。調到手只要輕放扶手，也能站直的速度。'],
       adjust: ['先輕鬆踩 5 分鐘暖身。', '第一次用先慢慢來，做幾次固定速度再說。', '要撐住扶手才站得住，就是太快，往下調。'],
-      src: ['ace-stepmill', 'ace-mistakes10'],
+      src: ['cc-stair', 'ace-stepmill', 'ace-mistakes10'],
     },
     anim: true,
     cardio: true,
@@ -1750,12 +1757,14 @@ export const MOTIONS = {
       '身體保持一直線，水的阻力比較小。',
       '從髖部帶動身體轉動。',
       '核心繃緊，上下半身連成一體再踢水。',
-      '自由式游 4～6 趟，中間穿插仰式或側泳當休息。',
+      '自由式游累了，換成仰式或側泳當休息。',
     ],
     dose: {
-      adjust: ['游泳時不好說話，停在池邊時試：還能聊天是中等，只能講幾個字是高強度。'],
-      src: ['acsm-intensity'],
-      note: '把聊天測試用在游泳是 Claude 的建議',
+      water: true,
+      time: ['先一週 1～2 次，每次 30 分鐘。', '不用一直游：游 30 秒、休息 30 秒，輪流做。', '變強以後，改成游 45 秒、休息 15 秒；再慢慢加到一週 3～4 次。'],
+      adjust: ['游泳不能聊天，看呼吸：會喘，但呼吸還穩，就剛好。', '大口喘氣、很用力撐，或姿勢跑掉，就游慢一點或多休息。', '用 1～10 分打分數：剛開始游 2～4 分，游完覺得還能再游。'],
+      src: ['usms-start', 'usms-return'],
+      note: '呼吸和打分數那篇，寫的是停很久再回來游的人',
     },
     anim: true,
     cardio: true,
@@ -1784,12 +1793,13 @@ export const MOTIONS = {
       '量繩長：站在繩子中間，握把拉到腋下的高度。',
       '手臂靠近身體、手肘微彎，挺胸。',
       '雙腳一起跳、一起落地；落地要輕，前腳掌先著地再讓腳跟落下。',
-      '先跳 15 秒、休息 15 秒，再慢慢加長。',
+      '先跳短短的，跳多久就休息多久，再慢慢加長。',
     ],
     dose: {
-      time: ['一回：初學 15 秒、中級 30 秒、進階 60 秒，跳多久就休息多久。'],
-      adjust: ['一定要先暖身，跳完也要緩和。'],
-      src: ['ace-jumprope'],
+      time: ['跳 20～30 秒就休息，做 3～5 回，一週先 2 次。', '不要一開始就跳太久，肌肉可能痠痛到兩天。'],
+      adjust: ['熟了再加長：初學 15 秒、中級 30 秒、進階 60 秒，跳多久就休息多久。', '一定要先暖身，跳完也要緩和。'],
+      src: ['hss-jumprope', 'ace-jumprope'],
+      note: 'HSS 那篇寫的是停經後的女性',
     },
     anim: true,
     cardio: true,
@@ -1834,6 +1844,12 @@ export const ORGS = {
   NSCA: '美國肌力與體能協會',
   ACSM: '美國運動醫學會',
   Concept2: '划船機原廠',
+  USMS: '美國成人游泳協會',
+  NHS: '英國國民保健署',
+  'Cleveland Clinic': '克里夫蘭醫學中心',
+  HSS: '美國特種外科醫院',
+  'Cycling UK': '英國自行車推廣組織',
+  Spinning: '飛輪課程品牌',
 };
 export const SOURCES = {
   'ace-168': { org: 'ACE', title: '坐姿划船（器材）', url: 'https://www.acefitness.org/resources/everyone/exercise-library/168/seated-row/' },
@@ -1920,10 +1936,19 @@ export const SOURCES = {
   'acsm-vest': { org: 'ACSM', title: '負重背心的文章', url: 'https://acsm.org/hot-topic-are-weighted-vests-worth-the-hype/' },
   'nsca-safe6': { org: 'NSCA', title: '安全運動的 6 個要點（教科書節錄）', url: 'https://www.nsca.com/education/articles/kinetic-select/six-essentials-to-safe-participation/' },
   'nsca-ms': { org: 'NSCA', title: '多發性硬化症運動的文章', url: 'https://www.nsca.com/education/articles/ptq/the-promotion-of-exercise-for-multiple-sclerosis/' },
+  'concept2-start': { org: 'Concept2', title: '划船機入門', url: 'https://www.concept2.com/rowerg-start' },
+  'concept2-workouts': { org: 'Concept2', title: '新手的前幾次練習', url: 'https://www.concept2.com/blog/getting-started-try-these-workouts' },
+  'usms-start': { org: 'USMS', title: '怎麼開始游泳', url: 'https://www.usms.org/fitness-and-training/articles-and-videos/articles/how-to-start-a-swimming-routine' },
+  'usms-return': { org: 'USMS', title: '停很久再回來游的 5 份練習', url: 'https://www.usms.org/fitness-and-training/articles-and-videos/articles/five-swim-workouts-for-returning-to-swimming-after-a-long-break' },
+  'nhs-c25k': { org: 'NHS', title: '新手跑到 5 公里的 9 週計畫', url: 'https://www.nhs.uk/better-health/get-active/get-running-with-couch-to-5k/couch-to-5k-running-plan/' },
+  'cc-elliptical': { org: 'Cleveland Clinic', title: '橢圓機和跑步機怎麼選', url: 'https://health.clevelandclinic.org/treadmill-or-elliptical-how-to-decide-whats-your-best-workout' },
+  'cc-stair': { org: 'Cleveland Clinic', title: '登階機的好處和練法', url: 'https://health.clevelandclinic.org/stairmaster-benefits-and-workouts' },
+  'hss-jumprope': { org: 'HSS', title: '跳繩和骨骼健康', url: 'https://news.hss.edu/why-jumping-rope-is-the-ideal-post-menopausal-workout-for-your-bones-according-to-an-exercise-scientist/' },
+  'cyclinguk-fit': { org: 'Cycling UK', title: '騎車練體能', url: 'https://www.cyclinguk.org/article/getting-fit-through-cycling' },
+  'spinning-cadence': { org: 'Spinning', title: '踏頻的說明', url: 'https://spinning.com/blogs/default-blog/understanding-cadence-indoors-and-out' },
   'concept2-damper': { org: 'Concept2', title: '風門設定說明', url: 'https://www.concept2.com/training/articles/damper-setting' },
   'ace-treadmill': { org: 'ACE', title: '跑步機間歇訓練', url: 'https://www.acefitness.org/resources/everyone/blog/4822/treadmill-interval-workout-try-this-fat-blasting-workout/' },
   'ace-12330': { org: 'ACE', title: '12-3-30 走路法的研究', url: 'https://www.acefitness.org/continuing-education/certified/march-2025/8823/the-12-3-30-workout-ace-supported-research-puts-a-viral-workout-to-the-test/' },
-  'ace-hillrun': { org: 'ACE', title: '上坡跑訓練', url: 'https://www.acefitness.org/resources/everyone/blog/5890/hill-running-workout/' },
   'ace-walkpace': { org: 'ACE', title: '走路速度的文章', url: 'https://www.acefitness.org/continuing-education/certified/october-2025/8981/faster-steps-greater-impact-how-walking-pace-enhances-longevity-and-functional-fitness/' },
   'ace-grouprides': { org: 'ACE', title: '團體騎車的 5 個規則', url: 'https://www.acefitness.org/resources/pros/expert-articles/6044/top-5-rules-for-cycling-in-a-group/' },
   'ace-ellhiit': { org: 'ACE', title: '橢圓機間歇訓練', url: 'https://www.acefitness.org/resources/everyone/blog/3768/try-this-hiit-workout-on-the-elliptical-trainer/' },
@@ -1983,21 +2008,23 @@ export const GENERAL_RULES = {
   both: { text: 'ACE 提到借力、沒做完整範圍效果較差，NSCA、ACSM 也提到完整範圍效果較好', src: GENERAL_SOURCES },
 };
 
-/** 這台器材的操作說明（沒有示意圖的器材回傳 null）。 */
-/** 每種有氧都一樣的部分：一天練多久、強度怎麼看、暖身、加量（v1.7.0）。gear: true 的那句只給有檔位的機器。 */
+/**
+ * 有氧共用的說明（v1.7.0）。week＝所有有氧加起來一週要多少，只放在新增有氧的項目下面一次，不寫進每一種（使用者 12-31：「怎麼每個都一樣」）；
+ * more＝暖身、心率、怎麼慢慢加。gear: true 的只給有檔位的機器；land: true 的游泳不放（在水裡不能聊天，心率的算法也是陸上運動用的）。
+ */
 export const CARDIO_GENERAL = {
-  time: ['有點喘、還能聊天的強度：每次至少 30 分鐘，一週 5 天。', '喘到只能講幾個字的強度：每次至少 20 分鐘，一週 3 天。'],
+  week: ['不管做哪幾種，一週全部加起來：有點喘的 150～300 分鐘，或很喘的 75～150 分鐘，兩種可以混著算。', '有點喘是還能聊天；很喘是只能講幾個字。游泳不能聊天，看呼吸穩不穩。', '這是 18～65 歲健康成人的建議；有心臟病、高血壓或關節受傷，先問醫師。'],
+  weekSrc: ['acsm-activity', 'acsm-activityfaq', 'acsm-intensity'],
   more: [
-    { text: '一次做不到 30 分鐘，分成幾次做也算。一週加起來：有點喘的 150～300 分鐘，或很喘的 75～150 分鐘。' },
-    { text: '用心率看：最大心率大約是 220 減年齡；有點喘是最大心率的 65～75%，很喘是 76～96%。' },
     { text: '開始先輕鬆做 5～15 分鐘暖身，結束前再慢慢降 5～15 分鐘。' },
     { text: '時間和強度慢慢加，每週最多比前一週多 10%（原文講跑步）。' },
-    { text: '檔位怎麼試：先用輕的檔位，一次加一格，加到有點喘、還能聊天就停。姿勢跑掉或要撐扶手，就退一格（這條是 Claude 照上面的強度推出來的）。', gear: true },
-    { text: '這是 18～65 歲健康成人的建議；有心臟病、高血壓或關節受傷，先問醫師。' },
+    { text: '用心率看：最大心率大約是 220 減年齡；有點喘是最大心率的 65～75%，很喘是 76～96%。', land: true },
+    { text: '檔位怎麼試：先用輕的檔位，一次加一格，加到有點喘、還能聊天就停。姿勢跑掉或要撐扶手，就退一格（這條是 Claude 照強度的說明推出來的）。', gear: true },
   ],
-  src: ['acsm-activity', 'acsm-activityfaq', 'acsm-intensity', 'nsca-safe6', 'ace-runform'],
+  src: ['nsca-safe6', 'ace-runform', 'acsm-intensity'],
 };
 
+/** 這台器材的操作說明（沒有示意圖的器材回傳 null）。 */
 export function motionGuide(motion) {
   return motion && MOTIONS[motion] ? { id: motion, ...MOTIONS[motion] } : null;
 }

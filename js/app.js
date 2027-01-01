@@ -1087,7 +1087,20 @@ function renderMuscles(g) {
   p.hidden = false;
 }
 
-/** 有氧的「一天練多久、阻力怎麼調」（v1.7.0）：時間、檔位先設多少、怎麼調；每種都一樣的說明收在下面可以點開。 */
+function doseList(lines) {
+  const ul = el('ul', 'dose-lines');
+  ul.append(...lines.map((t) => el('li', null, t)));
+  return ul;
+}
+
+function doseSource(ids, note) {
+  const p = el('p', 'mk-src', '出處：');
+  appendByOrg(p, ids);
+  if (note) p.append(`（${note}）`);
+  return p;
+}
+
+/** 有氧的「練多久、阻力怎麼調」（v1.7.0）：每種運動自己的時間、檔位先設多少、怎麼調；暖身、心率、怎麼慢慢加收在下面可以點開。 */
 function renderDose(g) {
   const box = $('guide-dose');
   const d = g?.dose;
@@ -1096,27 +1109,17 @@ function renderDose(g) {
     box.replaceChildren();
     return;
   }
-  const part = (label, lines) => {
-    const ul = el('ul', 'dose-lines');
-    ul.append(...lines.map((t) => el('li', null, t)));
-    return [el('h4', 'dose-label', label), ul];
-  };
-  const src = (ids, note) => {
-    const p = el('p', 'mk-src', '出處：');
-    appendByOrg(p, ids);
-    if (note) p.append(`（${note}）`);
-    return p;
-  };
+  const part = (label, lines) => [el('h4', 'dose-label', label), doseList(lines)];
   const more = el('details', 'dose-more');
-  const ul = el('ul', 'dose-lines');
-  ul.append(...CARDIO_GENERAL.more.filter((x) => !x.gear || d.gear).map((x) => el('li', null, x.text)));
-  more.append(el('summary', null, '強度、暖身、怎麼慢慢加'), ul, src(CARDIO_GENERAL.src));
+  const lines = CARDIO_GENERAL.more.filter((x) => (!x.gear || d.gear) && !(x.land && d.water)).map((x) => x.text);
+  const moreSrc = CARDIO_GENERAL.src.filter((id) => !(d.water && id === 'acsm-intensity')); // 游泳沒有放心率那條
+  more.append(el('summary', null, d.water ? '暖身、怎麼慢慢加' : '暖身、心率、怎麼慢慢加'), doseList(lines), doseSource(moreSrc));
   box.replaceChildren(
-    el('h3', 'dose-title', d.gear ? `一天練多久、${d.gear}怎麼調` : '一天練多久、強度怎麼抓'),
-    ...part('一天多久', [...CARDIO_GENERAL.time, ...(d.time || [])]),
+    el('h3', 'dose-title', d.gear ? `練多久、${d.gear}怎麼調` : '練多久、強度怎麼抓'),
+    ...part('一次多久、一週幾次', d.time),
     ...(d.set ? part(`${d.gear}先設多少`, d.set) : []),
     ...part(d.gear ? '怎麼調' : '強度怎麼抓', d.adjust),
-    src(d.src, d.note),
+    doseSource(d.src, d.note),
     more,
   );
 }
@@ -1293,6 +1296,8 @@ function chooseCardio(type, segs = null) {
   const before = segs || (cardioForm.type ? readSegInputs() : [{}]);
   const same = cardioForm.type && type && cardioForm.type.unit === type.unit; // 單位不同（公里、公尺）時距離不能照搬
   cardioForm.type = type;
+  // 一週總量是所有有氧加起來的，只在這裡放一次
+  $('c-week').replaceChildren(el('summary', null, '所有有氧加起來，一週要多少？'), doseList(CARDIO_GENERAL.week), doseSource(CARDIO_GENERAL.weekSrc));
   $('c-types').replaceChildren(...cardio.CARDIO_TYPES.map((t) => {
     const b = radioChip('', t === type, () => {
       if (t === cardioForm.type) return;

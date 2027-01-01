@@ -240,7 +240,7 @@ button.cal-d.on { border-color: var(--card); box-shadow: 0 0 0 2px var(--text); 
 .guide-tips { margin: 8px 0 4px; padding-left: 22px; font-size: 15px; }
 .guide-tips li { margin: 2px 0; }
 
-/* 有氧「一天練多久、阻力怎麼調」（v1.7.0） */
+/* 有氧「練多久、阻力怎麼調」和一週總量（v1.7.0） */
 .guide-dose { margin: 12px 0 8px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 12px; }
 .dose-title { margin: 0 0 4px; font-size: 16px; font-weight: 700; color: var(--accent); }
 .dose-label { margin: 8px 0 0; font-size: 15px; font-weight: 700; }
